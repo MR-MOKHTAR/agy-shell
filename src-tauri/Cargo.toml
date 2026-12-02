@@ -2,6 +2,7 @@
 name = "agyshell"
 version = "0.1.0"
 description = "AgyShell — a desktop front-end for the Antigravity CLI (agy)"
+license = "MIT"
 authors = ["mtr"]
 edition = "2024"
 
