@@ -157,7 +157,7 @@ export function AdvancedTab() {
           placeholder={"--sandbox\n--agent\nmy-agent"}
           value={settings.extraArgs}
           onChange={(e) => updateSettings({ extraArgs: e.target.value })}
-          className="min-h-20 w-full resize-y rounded-xl border border-input bg-background/80 p-2.5 font-mono text-xs leading-6 outline-none placeholder:font-sans placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="min-h-20 w-full resize-y rounded-xl border border-input bg-background p-2.5 font-mono text-xs leading-6 outline-none placeholder:font-sans placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
         />
       </div>
 
@@ -192,7 +192,7 @@ export function AdvancedTab() {
           rows={4}
           value={settings.preamble}
           onChange={(e) => updateSettings({ preamble: e.target.value })}
-          className="min-h-24 w-full resize-y rounded-xl border border-input bg-background/80 p-3 text-xs leading-6 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="min-h-24 w-full resize-y rounded-xl border border-input bg-background p-3 text-xs leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
         />
       </div>
 

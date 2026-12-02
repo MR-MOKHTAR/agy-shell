@@ -296,7 +296,7 @@ export function PromptsTab() {
                 {preview ? (
                   <pre
                     dir="auto"
-                    className="max-h-72 min-h-40 overflow-y-auto rounded-xl border border-border/60 bg-background/60 p-3 font-sans text-xs leading-6 whitespace-pre-wrap"
+                    className="max-h-72 min-h-40 overflow-y-auto rounded-xl border border-border bg-background p-3 font-sans text-xs leading-6 whitespace-pre-wrap"
                   >
                     {samplePrompt}
                   </pre>
@@ -308,7 +308,7 @@ export function PromptsTab() {
                     onChange={(e) => patchForm({ prompt: e.target.value })}
                     dir="auto"
                     rows={7}
-                    className="min-h-40 w-full resize-y rounded-xl border border-input bg-background/80 p-3 text-xs leading-6 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
+                    className="min-h-40 w-full resize-y rounded-xl border border-input bg-background p-3 text-xs leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
                   />
                 )}
               </section>
@@ -333,7 +333,7 @@ export function PromptsTab() {
                           id="task-icon-trigger"
                           type="button"
                           aria-label={t("settings.prompts.details.iconTriggerAria")}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input bg-background/70 px-2.5 text-foreground transition-colors outline-none hover:border-primary/50 hover:bg-background focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-foreground transition-colors outline-none hover:border-ring hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
                           <TaskIcon icon={form.icon} id={form.id} className="size-4 text-primary" />
                           <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -359,8 +359,8 @@ export function PromptsTab() {
                                 className={cn(
                                   "grid size-8 place-items-center rounded-lg border transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                                   active
-                                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                                    : "border-border/70 bg-background/40 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                                    ? "border-primary-solid bg-primary-solid text-primary-foreground shadow-xs"
+                                    : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground",
                                 )}
                               >
                                 <TaskIcon icon={iconName} className="size-4" />
@@ -407,7 +407,7 @@ export function PromptsTab() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/40 px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
                   <div>
                     <div className="text-xs font-medium">{t("settings.prompts.behavior.inputTypeLabel")}</div>
                     <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
@@ -415,7 +415,7 @@ export function PromptsTab() {
                     </div>
                   </div>
                   <div
-                    className="inline-grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-background/55 p-0.5"
+                    className="inline-grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-0.5"
                     role="radiogroup"
                     aria-label={t("settings.prompts.behavior.inputTypeLabel")}
                   >
@@ -436,8 +436,8 @@ export function PromptsTab() {
                           className={cn(
                             "rounded-lg px-3 py-1 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                             active
-                              ? "bg-primary text-primary-foreground shadow-xs"
-                              : "text-muted-foreground hover:bg-foreground/6 hover:text-foreground",
+                              ? "bg-primary-solid text-primary-foreground shadow-xs"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground",
                           )}
                         >
                           {opt.label}
@@ -448,7 +448,7 @@ export function PromptsTab() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/40 px-3 py-2.5">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
                     <div className="min-w-0">
                       <div className="text-xs font-medium">{t("settings.prompts.behavior.targetLanguageTitle")}</div>
                       <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
@@ -469,7 +469,7 @@ export function PromptsTab() {
                     />
                   </label>
 
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/40 px-3 py-2.5">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
                     <div className="min-w-0">
                       <div className="text-xs font-medium">{t("settings.prompts.behavior.showDiffTitle")}</div>
                       <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
@@ -676,7 +676,7 @@ export function PromptsTab() {
 
       {/* Sticky footer bar */}
       {form && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-background/75 px-5 py-3 backdrop-blur-md">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-sidebar px-5 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"

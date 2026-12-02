@@ -10,7 +10,20 @@ import {
   type TaskPreset,
 } from "./tasks";
 
-export type BackgroundId = "jade" | "aurora" | "girih" | "quantum" | "helix" | "cosmos" | "plain";
+export type BackgroundId = "github" | "dracula" | "catppuccin" | "nord" | "one" | "neutral";
+
+const VALID_BACKGROUNDS: ReadonlySet<string> = new Set<BackgroundId>([
+  "github",
+  "dracula",
+  "catppuccin",
+  "nord",
+  "one",
+  "neutral",
+]);
+
+function coerceBackgroundId(id?: string): BackgroundId {
+  return id && VALID_BACKGROUNDS.has(id) ? (id as BackgroundId) : "github";
+}
 export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
 export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
@@ -34,7 +47,6 @@ export interface Settings {
   preamble: string;
   theme: ThemeMode;
   background: BackgroundId;
-  backgroundMotion: boolean;
   uiScale: number;
   uiLanguage: "fa" | "ar" | "en" | "";
   quickTranslateLanguage: string;
@@ -57,8 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   extraArgs: "",
   preamble: DEFAULT_PREAMBLE,
   theme: "system",
-  background: "jade",
-  backgroundMotion: true,
+  background: "github",
   uiScale: 100,
   uiLanguage: "",
   quickTranslateLanguage: "",
@@ -437,19 +448,26 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "agyshell-v2",
-      version: 5,
+      version: 6,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return persisted as AppState;
         let next: Partial<AppState> = { ...(persisted as Partial<AppState>) };
-        const bg = next.settings?.background as string | undefined;
-        if (next.settings && (bg === "anar" || (version < 3 && bg === "quantum"))) {
-          next = {
-            ...next,
-            settings: {
-              ...next.settings,
-              background: "jade",
-            },
-          };
+        if (next.settings) {
+          const bg = next.settings.background as string | undefined;
+          const coerced = coerceBackgroundId(bg);
+          if (version < 6 || coerced !== bg) {
+            const { backgroundMotion: _dropped, ...rest } = next.settings as Settings & {
+              backgroundMotion?: boolean;
+            };
+            void _dropped;
+            next = {
+              ...next,
+              settings: {
+                ...rest,
+                background: coerced,
+              },
+            };
+          }
         }
         if (version < 5 && Array.isArray(next.tasks)) {
           next = {
@@ -493,7 +511,11 @@ export const useApp = create<AppState>()(
         return {
           ...current,
           ...p,
-          settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
+          settings: {
+            ...DEFAULT_SETTINGS,
+            ...(p.settings ?? {}),
+            background: coerceBackgroundId(p.settings?.background),
+          },
           tasks: mergedTasks,
           sessions: (p.sessions ?? []).map((sess) => ({
             ...sess,

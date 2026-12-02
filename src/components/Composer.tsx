@@ -35,7 +35,8 @@ import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 function SendButton({ ready }: { ready: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const uiDir = isRtlLang(i18n.language) ? "rtl" : "ltr";
   const busy = useApp((s) => !!s.running);
   const here = useApp((s) => !!s.running && s.running.sessionId === s.activeSessionId);
 
@@ -50,7 +51,7 @@ function SendButton({ ready }: { ready: boolean }) {
             <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
           </span>
         </TooltipTrigger>
-        <TooltipContent side="top" align="end" collisionPadding={8}>
+        <TooltipContent side="top" align="end" collisionPadding={8} dir={uiDir}>
           {t("composer.busyOtherChat")}
         </TooltipContent>
       </Tooltip>
@@ -71,7 +72,7 @@ function SendButton({ ready }: { ready: boolean }) {
             <Square className="size-3 fill-current" />
           </button>
         </TooltipTrigger>
-        <TooltipContent side="top" align="end" collisionPadding={8}>
+        <TooltipContent side="top" align="end" collisionPadding={8} dir={uiDir}>
           {t("composer.stop")} <Kbd dir="ltr">Ctrl+Enter</Kbd>
         </TooltipContent>
       </Tooltip>
@@ -88,14 +89,14 @@ function SendButton({ ready }: { ready: boolean }) {
           className={cn(
             "grid size-8 shrink-0 place-items-center rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95",
             ready
-              ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : "bg-transparent text-muted-foreground/55 hover:bg-foreground/6 hover:text-muted-foreground",
+              ? "bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
+              : "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
           <CornerDownLeft className="size-4" strokeWidth={2.1} />
         </button>
       </TooltipTrigger>
-      <TooltipContent side="top" align="end" collisionPadding={8}>
+      <TooltipContent side="top" align="end" collisionPadding={8} dir={uiDir}>
         {t("composer.run")} <Kbd dir="ltr">Ctrl+Enter</Kbd>
       </TooltipContent>
     </Tooltip>
@@ -216,7 +217,7 @@ export function Composer({ large = false }: { large?: boolean }) {
     >
       {/* Main rounded input box */}
       <section className={cn("composer relative w-full overflow-hidden", dragging && "min-h-28")}>
-        <div className="flex items-end gap-1.5 py-2 ps-3.5 pe-2">
+        <div dir="ltr" className="flex items-end gap-1.5 py-2 pl-3.5 pr-2">
           <textarea
             id={INPUT_ID}
             ref={box}

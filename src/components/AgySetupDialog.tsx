@@ -516,7 +516,8 @@ export function AgySetupDialog() {
   const handleAuthUrl = useCallback(
     (url: string) => {
       setAuthUrl(url);
-      void openExternalUrl(url);
+      // agy itself opens this URL in the default browser (verified: it calls xdg-open on
+      // Linux), so opening it here too gave a second tab. Only offer to open it again.
       toast.info(t("setup.login.browserOpened"), {
         action: {
           label: t("setup.login.openAgain"),

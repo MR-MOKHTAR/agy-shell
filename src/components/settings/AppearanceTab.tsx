@@ -1,8 +1,8 @@
 import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 
-import { BACKGROUNDS, BackdropArt, normalizeBackdropId } from "@/components/Backdrop";
+import { BACKGROUNDS, normalizeBackdropId } from "@/components/Backdrop";
 import { PageHeader, Row } from "@/components/settings/shared";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -151,7 +151,7 @@ export function AppearanceTab() {
           <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.language.hint")}</div>
         </div>
         <div
-          className="inline-flex items-center gap-1 rounded-xl border border-border/60 bg-background/45 p-1"
+          className="inline-flex items-center gap-1 rounded-xl border border-border bg-background p-1"
           role="radiogroup"
           aria-label={t("settings.appearance.language.title")}
         >
@@ -169,8 +169,8 @@ export function AppearanceTab() {
                 className={cn(
                   "inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                   active
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:bg-foreground/6 hover:text-foreground",
+                    ? "bg-primary-solid text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 {opt.label}
@@ -186,7 +186,7 @@ export function AppearanceTab() {
           <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.themeMode.hint")}</div>
         </div>
         <div
-          className="inline-flex items-center gap-1 rounded-xl border border-border/60 bg-background/45 p-1"
+          className="inline-flex items-center gap-1 rounded-xl border border-border bg-background p-1"
           role="radiogroup"
           aria-label={t("settings.appearance.themeMode.title")}
         >
@@ -208,8 +208,8 @@ export function AppearanceTab() {
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                   active
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:bg-foreground/6 hover:text-foreground",
+                    ? "bg-primary-solid text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 {m.icon}
@@ -232,7 +232,7 @@ export function AppearanceTab() {
         >
           {BACKGROUNDS.map((b, idx) => {
             const active = normalizedBg === b.id;
-            const featured = idx === 0;
+            const isDefault = idx === 0;
             return (
               <button
                 key={b.id}
@@ -241,82 +241,117 @@ export function AppearanceTab() {
                 aria-checked={active}
                 onClick={() => updateSettings({ background: b.id })}
                 className={cn(
-                  "group flex flex-col overflow-hidden rounded-xl border text-start transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                  featured && "col-span-2 sm:col-span-3 sm:flex-row",
+                  "group flex flex-col overflow-hidden rounded-xl border bg-background text-start transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
                   active
-                    ? "border-primary bg-primary/6 ring-2 ring-primary/30"
-                    : "border-border/80 bg-background/30 hover:border-primary/45",
+                    ? "border-primary ring-2 ring-primary/35"
+                    : "border-border hover:border-primary/55",
                 )}
               >
                 <div
                   className={cn(
-                    "backdrop-thumb relative h-24 w-full border-b border-border/40",
-                    featured && "sm:h-auto sm:min-h-24 sm:w-56 sm:shrink-0 sm:border-e sm:border-b-0",
+                    "theme-preview relative flex h-24 w-full overflow-hidden border-b",
                     `theme-${b.id}`,
                   )}
+                  style={{
+                    background: "var(--th-base)",
+                    borderColor: "var(--th-border)",
+                  }}
                   aria-hidden
                 >
-                  <div className="backdrop-thumb-inner">
-                    <BackdropArt id={b.id} />
+                  {/* mini sidebar */}
+                  <div
+                    className="flex w-9 shrink-0 flex-col gap-1.5 border-e p-1.5"
+                    style={{
+                      background: "var(--th-sidebar)",
+                      borderColor: "var(--th-border)",
+                    }}
+                  >
+                    <div
+                      className="h-2 w-full rounded-sm"
+                      style={{ background: "var(--th-primary-bg)" }}
+                    />
+                    <div
+                      className="h-1 w-4/5 rounded-full"
+                      style={{ background: "var(--th-fg)", opacity: 0.7 }}
+                    />
+                    <div
+                      className="h-1 w-3/5 rounded-full"
+                      style={{ background: "var(--th-fg-muted)" }}
+                    />
                   </div>
-                  {/* small preview: a message and an answer in this theme's colours */}
-                  <div className="relative z-10 flex h-full flex-col justify-between p-2.5">
+                  {/* mini chat area: user bubble + answer card */}
+                  <div className="flex min-w-0 flex-1 flex-col justify-between p-2">
                     <div className="flex justify-start">
                       <div
-                        className="rounded-lg rounded-ee-[3px] border px-2 py-1 shadow-xs"
+                        className="rounded-md border px-2 py-1"
                         style={{
-                          background: "color-mix(in oklch, var(--th-accent-1) 18%, var(--th-elevated))",
-                          borderColor: "color-mix(in oklch, var(--th-accent-1) 32%, transparent)",
+                          background: "var(--user-bubble)",
+                          borderColor: "var(--user-bubble-border)",
                         }}
                       >
-                        <div className="h-1 w-9 rounded-full opacity-75" style={{ background: "var(--th-fg)" }} />
+                        <div className="h-1 w-8 rounded-full" style={{ background: "var(--th-fg)" }} />
                       </div>
                     </div>
                     <div
-                      className="w-4/5 max-w-44 rounded-xl rounded-ss-[3px] border p-1.5 shadow-sm"
+                      className="w-11/12 rounded-lg border p-1.5"
                       style={{
                         background: "var(--th-elevated)",
-                        borderColor: "color-mix(in oklch, var(--th-fg) 14%, transparent)",
+                        borderColor: "var(--th-border)",
                       }}
                     >
-                      <div className="mb-1 h-1 w-5 rounded-full" style={{ background: "var(--th-accent-1)" }} />
-                      <div className="mb-0.5 h-1 w-14 rounded-full opacity-55" style={{ background: "var(--th-fg)" }} />
-                      <div className="h-1 w-10 rounded-full opacity-30" style={{ background: "var(--th-fg)" }} />
+                      <div className="mb-1 h-1 w-6 rounded-full" style={{ background: "var(--th-accent-1)" }} />
+                      <div className="mb-0.5 h-1 w-14 rounded-full" style={{ background: "var(--th-fg)", opacity: 0.85 }} />
+                      <div className="h-1 w-10 rounded-full" style={{ background: "var(--th-fg-muted)" }} />
                     </div>
                   </div>
+                  {/* light & dark mini swatches (bg, accent, accent-2) */}
                   <span
-                    className="absolute end-2 bottom-2 z-10 flex items-center gap-1 rounded-full border px-1.5 py-1 shadow-xs"
+                    className="absolute end-1.5 bottom-1.5 flex items-center gap-1 rounded-full border px-1.5 py-0.5"
                     style={{
-                      background: "color-mix(in oklch, var(--th-elevated) 88%, transparent)",
-                      borderColor: "color-mix(in oklch, var(--th-fg) 14%, transparent)",
+                      background: "var(--th-float)",
+                      borderColor: "var(--th-float-border)",
                     }}
                   >
-                    {b.swatches.map((c, i) => (
-                      <span key={i} className="size-2.5 rounded-full ring-1 ring-white/25" style={{ backgroundColor: c }} />
-                    ))}
+                    <span className="flex items-center gap-0.5">
+                      {b.swatches.light.map((c, i) => (
+                        <span
+                          key={`l-${i}`}
+                          className="size-2 rounded-full ring-1 ring-black/20"
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                    </span>
+                    <span
+                      className="h-2.5 w-px"
+                      style={{ background: "var(--th-border)" }}
+                    />
+                    <span className="flex items-center gap-0.5">
+                      {b.swatches.dark.map((c, i) => (
+                        <span
+                          key={`d-${i}`}
+                          className="size-2 rounded-full ring-1 ring-white/25"
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                    </span>
                   </span>
                 </div>
-                <div className={cn("px-2.5 py-2", featured && "flex flex-1 flex-col justify-center sm:px-4 sm:py-3")}>
+                <div className="px-2.5 py-2">
                   <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className={cn("text-xs font-bold", featured && "sm:text-sm", active && "text-primary")}>
-                        {t(b.titleKey)}
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className={cn("truncate text-xs font-bold", active && "text-primary")}>
+                        <Trans i18nKey={b.titleKey} components={{ bdi: <bdi dir="ltr" /> }} />
                       </span>
-                      {featured && (
-                        <span className="rounded-full bg-primary/12 px-1.5 py-0.5 text-[0.625rem] font-medium text-primary">
+                      {isDefault && (
+                        <span className="shrink-0 rounded-full bg-primary/12 px-1.5 py-0.5 text-[0.625rem] font-medium text-primary">
                           {t("common.default")}
                         </span>
                       )}
                     </div>
                     {active && <Check className="size-3.5 shrink-0 text-primary" />}
                   </div>
-                  <div
-                    className={cn(
-                      "mt-0.5 text-[0.6875rem] text-muted-foreground",
-                      featured ? "sm:mt-1 sm:text-xs" : "truncate",
-                    )}
-                  >
-                    {t(b.hintKey)}
+                  <div className="mt-0.5 truncate text-[0.6875rem] text-muted-foreground">
+                    <Trans i18nKey={b.hintKey} components={{ bdi: <bdi dir="ltr" /> }} />
                   </div>
                 </div>
               </button>
@@ -325,19 +360,7 @@ export function AppearanceTab() {
         </div>
       </div>
 
-      <div className="settings-card divide-y divide-border/45 px-4">
-        <Row
-          label={t("settings.appearance.motion.label")}
-          htmlFor="settings-bg-motion"
-          hint={t("settings.appearance.motion.hint")}
-        >
-          <Switch
-            id="settings-bg-motion"
-            checked={settings.backgroundMotion}
-            disabled={normalizedBg === "plain"}
-            onCheckedChange={(v) => updateSettings({ backgroundMotion: v })}
-          />
-        </Row>
+      <div className="settings-card px-4">
         <Row label={t("settings.appearance.uiScale.label")} htmlFor="settings-ui-scale">
           <Select value={String(settings.uiScale)} onValueChange={(v) => updateSettings({ uiScale: Number(v) })}>
             <SelectTrigger id="settings-ui-scale" className="min-w-36">

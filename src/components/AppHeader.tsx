@@ -103,7 +103,7 @@ function AgyStatusDot() {
         status === "ready" && "bg-success ring-2 ring-success/25",
         status === "running" && "bg-primary text-primary",
         status === "checking" && "bg-warning text-warning",
-        status === "unauthenticated" && "bg-amber-500 ring-2 ring-amber-500/25",
+        status === "unauthenticated" && "bg-warning ring-2 ring-warning/25",
         status === "exhausted" && "bg-warning ring-2 ring-warning/25",
         status === "error" && "bg-destructive ring-2 ring-destructive/25",
         pulsing && "agy-dot-pulse",

@@ -156,7 +156,7 @@ const SessionItem = memo(function SessionItem({
       <span
         className={cn(
           "relative grid size-7 shrink-0 place-items-center rounded-lg",
-          active ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-muted-foreground",
+          active ? "bg-primary-solid text-primary-foreground" : "bg-muted text-muted-foreground",
         )}
       >
         <TaskIcon icon={task?.icon || ""} id={task?.id || ""} className="size-3.5" />
@@ -448,9 +448,9 @@ export function Sidebar() {
                 size="icon-sm"
                 onClick={() => newChat()}
                 aria-label={t("sidebar.newChat")}
-                className="size-8 rounded-xl shadow-sm shadow-primary/25 dark:border dark:border-primary/25 dark:bg-[color-mix(in_oklch,var(--primary)_30%,var(--th-elevated))] dark:text-foreground dark:shadow-black/20 dark:hover:bg-[color-mix(in_oklch,var(--primary)_38%,var(--th-elevated))]"
+                className="size-8 rounded-xl shadow-xs"
               >
-                <SquarePen className="size-4 dark:text-primary" />
+                <SquarePen className="size-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side={tooltipSide}>
@@ -473,15 +473,15 @@ export function Sidebar() {
               newChat();
               if (narrow) close();
             }}
-            className="h-10 w-full justify-between rounded-xl px-3 text-[0.8125rem] font-bold shadow-md shadow-primary/25 dark:border dark:border-primary/25 dark:bg-[color-mix(in_oklch,var(--primary)_30%,var(--th-elevated))] dark:text-foreground dark:shadow-black/20 dark:hover:bg-[color-mix(in_oklch,var(--primary)_38%,var(--th-elevated))]"
+            className="h-10 w-full justify-between rounded-xl px-3 text-[0.8125rem] font-bold shadow-xs"
           >
             <span className="flex items-center gap-2">
-              <SquarePen className="size-4 dark:text-primary" />
+              <SquarePen className="size-4" />
               {t("sidebar.newChat")}
             </span>
             <Kbd
               dir="ltr"
-              className="border-0 bg-white/15 text-[0.625rem] text-primary-foreground dark:bg-background/25 dark:text-foreground/85"
+              className="border-0 bg-primary-foreground/15 text-[0.625rem] text-primary-foreground"
             >
               Ctrl+N
             </Kbd>
@@ -489,7 +489,7 @@ export function Sidebar() {
 
           {(sessions.length > 0 || groups.length > 0) && (
             <div className="mt-1.5 flex items-center gap-1.5">
-              <label className="flex h-8.5 min-w-0 flex-1 items-center gap-2 rounded-xl bg-foreground/5 px-2.5 text-muted-foreground focus-within:ring-2 focus-within:ring-ring/40">
+              <label className="flex h-8.5 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-background px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
                 <Search className="size-3.5 shrink-0" />
                 <input
                   value={query}

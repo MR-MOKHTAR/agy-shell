@@ -46,7 +46,7 @@ export function SettingsDialog() {
         showCloseButton={false}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <DialogHeader className="shrink-0 flex-row items-center justify-between space-y-0 border-b border-border/50 px-5 py-3">
+        <DialogHeader className="shrink-0 flex-row items-center justify-between space-y-0 border-b border-border bg-sidebar px-5 py-3">
           <DialogTitle className="text-base font-semibold">{t("settings.title")}</DialogTitle>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -69,7 +69,7 @@ export function SettingsDialog() {
         <div className="flex min-h-0 flex-1">
           <nav
             aria-label={t("settings.navAria")}
-            className="flex w-56 shrink-0 flex-col gap-1 border-e border-border/50 bg-muted/25 p-3"
+            className="flex w-56 shrink-0 flex-col gap-1 border-e border-border bg-sidebar p-3"
           >
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
@@ -93,8 +93,8 @@ export function SettingsDialog() {
                       className={cn(
                         "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                         active
-                          ? "bg-primary/14 font-semibold text-primary shadow-xs ring-1 ring-primary/20"
-                          : "text-muted-foreground hover:bg-foreground/6 hover:text-foreground",
+                          ? "bg-muted font-semibold text-foreground ring-1 ring-primary/35"
+                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                       )}
                     >
                       {tab.icon}
@@ -112,7 +112,7 @@ export function SettingsDialog() {
               );
             })}
             <DialogDescription
-              className="mt-auto border-t border-border/40 px-3 pt-2.5 pb-1 text-xs text-muted-foreground"
+              className="mt-auto border-t border-border px-3 pt-2.5 pb-1 text-xs text-muted-foreground"
               dir="ltr"
             >
               AgyShell 0.1.0

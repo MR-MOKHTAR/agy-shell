@@ -273,6 +273,13 @@ export const AgyTerminal = forwardRef<AgyTerminalHandle, AgyTerminalProps>(funct
     lastCols = initCols;
     lastRows = initRows;
 
+    // Start the session on the next tick: React may mount, unmount and remount this effect
+    // right away (StrictMode in development, or a quick dialog re-render). Starting
+    // synchronously spawned a second agy process each time — for sign-in that meant several
+    // browser tabs, each with a different OAuth state, and only the newest one could accept
+    // the code. A cancelled tick never spawns anything.
+    const startTimer = window.setTimeout(() => {
+    if (disposed) return;
     void ptyStart(kind, initCols, initRows, bin, (ev) => {
       if (disposed) return;
       if (ev.type === "data") {
@@ -313,9 +320,11 @@ export const AgyTerminal = forwardRef<AgyTerminalHandle, AgyTerminalProps>(funct
         term.writeln(`\x1b[31m${msg}\x1b[0m`);
         onStartErrorRef.current?.(msg);
       });
+    }, 0);
 
     return () => {
       disposed = true;
+      window.clearTimeout(startTimer);
       window.clearTimeout(focusTimer);
       if (urlFlushTimer !== undefined) {
         window.clearTimeout(urlFlushTimer);

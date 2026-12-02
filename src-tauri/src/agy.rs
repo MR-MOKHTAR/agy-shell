@@ -195,9 +195,66 @@ pub(crate) fn resolve_bin(bin: Option<&str>) -> Result<PathBuf, String> {
     })
 }
 
+/// Marker at the start of the error returned when a headless `agy` run stops because the
+/// user is not signed in. The frontend treats it as "not signed in" (see `isNotSignedInError`).
+pub(crate) const AUTH_REQUIRED_MARKER: &str = "AUTH_REQUIRED:";
+
+/// When the user is signed out, every headless `agy` run prints "Authentication required.
+/// Please visit the URL to log in" and opens the sign-in page in the default browser, then
+/// waits. Background checks (quota, models) would each open a new browser tab. These phrases
+/// let us stop such a run at once.
+pub(crate) fn is_auth_required_text(text: &str) -> bool {
+    let t = text.to_lowercase();
+    t.contains("authentication required")
+        || t.contains("please visit the url to log in")
+        || t.contains("open this link in a browser to log in")
+}
+
+/// A folder of no-op "browser opener" commands put first on PATH for headless runs, so agy
+/// cannot pop up sign-in tabs on its own (Linux/macOS; on Windows the run is just stopped
+/// as soon as the sign-in notice appears). Sign-in itself runs in the PTY flow, not here.
+fn no_browser_dir() -> Option<PathBuf> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join("AgyShell").join("no-browser");
+        std::fs::create_dir_all(&dir).ok()?;
+        let names: &[&str] = if cfg!(target_os = "macos") {
+            &["open"]
+        } else {
+            &["xdg-open", "gio", "gnome-open", "kde-open", "kde-open5", "sensible-browser", "x-www-browser", "www-browser"]
+        };
+        for name in names {
+            let path = dir.join(name);
+            if !path.exists() {
+                std::fs::write(&path, "#!/bin/sh\nexit 0\n").ok()?;
+                let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755));
+            }
+        }
+        Some(dir)
+    }
+    #[cfg(not(unix))]
+    {
+        None
+    }
+}
+
+pub(crate) fn headless_path() -> OsString {
+    let base = augmented_path();
+    match no_browser_dir() {
+        Some(dir) => {
+            let mut paths = vec![dir];
+            paths.extend(std::env::split_paths(&base));
+            std::env::join_paths(paths).unwrap_or(base)
+        }
+        None => base,
+    }
+}
+
 fn base_command(bin: &Path) -> Command {
     let mut cmd = Command::new(bin);
-    cmd.env("PATH", augmented_path())
+    cmd.env("PATH", headless_path())
+        .env("BROWSER", if cfg!(windows) { "" } else { "true" })
         .env("NO_COLOR", "1")
         .env("TERM", "dumb")
         .kill_on_drop(true);
@@ -222,16 +279,68 @@ async fn run_simple_raw(bin: &Path, args: &[&str], timeout: Duration) -> Result<
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let out = tokio::time::timeout(timeout, cmd.output())
-        .await
-        .map_err(|_| "زمان اجرای فرمان به پایان رسید".to_string())?
-        .map_err(|e| e.to_string())?;
-    Ok(SimpleOutput {
-        code: out.status.code(),
-        success: out.status.success(),
-        stdout: String::from_utf8_lossy(&out.stdout).trim().to_string(),
-        stderr: String::from_utf8_lossy(&out.stderr).trim().to_string(),
-    })
+    let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+
+    // Read both streams line by line; stop as soon as agy says it needs a sign-in, instead
+    // of waiting for the timeout while it sits on its login prompt.
+    let (auth_tx, mut auth_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+    let collect = |stream: Option<Box<dyn tokio::io::AsyncRead + Unpin + Send>>,
+                   tx: tokio::sync::mpsc::UnboundedSender<()>| {
+        tokio::spawn(async move {
+            let mut text = String::new();
+            if let Some(stream) = stream {
+                let mut lines = BufReader::new(stream).lines();
+                while let Ok(Some(line)) = lines.next_line().await {
+                    if is_auth_required_text(&line) {
+                        let _ = tx.send(());
+                    }
+                    text.push_str(&line);
+                    text.push('\n');
+                }
+            }
+            text
+        })
+    };
+    let out_task = collect(stdout.map(|s| Box::new(s) as _), auth_tx.clone());
+    let err_task = collect(stderr.map(|s| Box::new(s) as _), auth_tx);
+
+    enum Ended {
+        Exited(std::io::Result<std::process::ExitStatus>),
+        AuthRequired,
+        TimedOut,
+    }
+    let ended = tokio::select! {
+        status = child.wait() => Ended::Exited(status),
+        Some(()) = auth_rx.recv() => Ended::AuthRequired,
+        _ = tokio::time::sleep(timeout) => Ended::TimedOut,
+    };
+    match ended {
+        Ended::Exited(status) => {
+            let status = status.map_err(|e| e.to_string())?;
+            let stdout = out_task.await.unwrap_or_default();
+            let stderr = err_task.await.unwrap_or_default();
+            Ok(SimpleOutput {
+                code: status.code(),
+                success: status.success(),
+                stdout: stdout.trim().to_string(),
+                stderr: stderr.trim().to_string(),
+            })
+        }
+        Ended::AuthRequired => {
+            let _ = child.kill().await;
+            out_task.abort();
+            err_task.abort();
+            Err(format!("{AUTH_REQUIRED_MARKER} agy is not signed in (Authentication required)"))
+        }
+        Ended::TimedOut => {
+            let _ = child.kill().await;
+            out_task.abort();
+            err_task.abort();
+            Err("زمان اجرای فرمان به پایان رسید".to_string())
+        }
+    }
 }
 
 async fn run_simple(bin: &Path, args: &[&str], timeout: Duration) -> Result<String, String> {
@@ -963,6 +1072,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn detects_auth_required_notice() {
+        assert!(is_auth_required_text("Authentication required. Please visit the URL to log in:"));
+        assert!(is_auth_required_text("Open this link in a browser to log in with Google:"));
+        assert!(!is_auth_required_text("Gemini Models\tWeekly Limit Remaining\t90%"));
+    }
+
+    #[test]
     fn parses_model_table() {
         let out = "gemini-4-neon-high            Gemini 4 Neon (High)\n\
                    gemini-3.8-flash-medium       Gemini 3.8 Flash (Medium)\n...\n";
@@ -1157,6 +1273,32 @@ mod tests {
         use super::super::*;
         use std::time::Instant;
         use tokio::sync::mpsc;
+
+        /// A signed-out agy prints a sign-in notice and then waits; background runs must stop
+        /// at once instead of hanging until their timeout.
+        #[cfg(unix)]
+        #[tokio::test]
+        async fn signed_out_run_stops_immediately() {
+            use std::os::unix::fs::PermissionsExt;
+            let dir = std::env::temp_dir().join(format!("agyshell-auth-test-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let script = dir.join("fake-agy.sh");
+            std::fs::write(
+                &script,
+                "#!/bin/sh\necho 'Authentication required. Please visit the URL to log in:'\necho '  https://accounts.google.com/o/oauth2/auth?x=1'\nsleep 30\n",
+            )
+            .unwrap();
+            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let started = Instant::now();
+            let res = run_simple_raw(&script, &["-p", "/usage"], Duration::from_secs(20)).await;
+            let err = match res {
+                Err(e) => e,
+                Ok(_) => panic!("expected an auth-required error"),
+            };
+            assert!(err.starts_with(AUTH_REQUIRED_MARKER), "{err}");
+            assert!(started.elapsed() < Duration::from_secs(5), "took {:?}", started.elapsed());
+            let _ = std::fs::remove_dir_all(&dir);
+        }
 
         fn mock_bin() -> String {
             concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/mock-agy.sh").to_string()

@@ -450,33 +450,29 @@
     "cardSubline": "Left-to-right interface"
   },
   "backdrop": {
-    "jade": {
-      "title": "Jade",
-      "hint": "Calm petrol teal with a touch of saffron; crisp and legible"
+    "github": {
+      "title": "<bdi>GitHub</bdi>",
+      "hint": "Official <bdi>GitHub</bdi> palette; crisp contrast and clean borders"
     },
-    "aurora": {
-      "title": "Aurora",
-      "hint": "Soft blue and violet"
+    "dracula": {
+      "title": "<bdi>Dracula</bdi>",
+      "hint": "Classic dark purple & pink; warm <bdi>Alucard</bdi> light variant"
     },
-    "girih": {
-      "title": "Parchment",
-      "hint": "Warm cream and terracotta"
+    "catppuccin": {
+      "title": "<bdi>Catppuccin</bdi>",
+      "hint": "Soothing pastel palette; <bdi>Latte</bdi> for light and <bdi>Mocha</bdi> for dark"
     },
-    "quantum": {
-      "title": "Turquoise",
-      "hint": "Cyan and indigo"
+    "nord": {
+      "title": "<bdi>Nord</bdi>",
+      "hint": "Arctic north-bluish palette; calm for long reading sessions"
     },
-    "helix": {
-      "title": "Emerald",
-      "hint": "Soft green"
+    "one": {
+      "title": "<bdi>One</bdi>",
+      "hint": "Iconic <bdi>Atom</bdi> One palette; balanced and easy on the eyes"
     },
-    "cosmos": {
-      "title": "Starry Night",
-      "hint": "Deep violet and gold"
-    },
-    "plain": {
-      "title": "Plain",
-      "hint": "Pattern-free, for focus"
+    "neutral": {
+      "title": "Neutral (<bdi>Tailwind</bdi>)",
+      "hint": "Pure zinc grayscale; minimal and distraction-free"
     }
   },
   "settings": {
@@ -494,7 +490,7 @@
       },
       "appearance": {
         "label": "Appearance",
-        "hint": "Theme, backdrop, and text size"
+        "hint": "Theme, color mode, and text size"
       },
       "prompts": {
         "label": "Tasks",
@@ -548,7 +544,7 @@
     },
     "appearance": {
       "title": "Appearance",
-      "hint": "Choose light or dark mode, backdrop palette, and text size.",
+      "hint": "Choose light or dark mode, color theme, and text size.",
       "language": {
         "title": "Interface language",
         "hint": "Display language, numerals, and layout direction"
@@ -561,13 +557,9 @@
         "system": "System"
       },
       "backdrop": {
-        "title": "Backdrop & colors",
-        "hint": "The entire app palette updates with the backdrop.",
-        "ariaLabel": "Theme and backdrop"
-      },
-      "motion": {
-        "label": "Subtle backdrop motion",
-        "hint": "Turn off on slower computers."
+        "title": "Theme",
+        "hint": "Updates the palette for pages, cards, borders, and controls across the app.",
+        "ariaLabel": "Color theme"
       },
       "uiScale": {
         "label": "Text size"

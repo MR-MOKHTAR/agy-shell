@@ -136,16 +136,16 @@ export function LanguageOnboarding() {
                 onClick={() => handleSelect(opt.id)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 className={cn(
-                  "group flex w-full items-center justify-between gap-4 rounded-2xl border border-border/75 bg-background/45 px-4 py-3.5 text-start transition-all outline-none",
-                  "hover:border-primary/55 hover:bg-primary/8 hover:shadow-sm",
-                  "focus-visible:border-primary focus-visible:bg-primary/8 focus-visible:ring-3 focus-visible:ring-primary/30",
+                  "group flex w-full items-center justify-between gap-4 rounded-2xl border border-border bg-card px-4 py-3.5 text-start transition-all outline-none",
+                  "hover:border-primary/60 hover:bg-muted hover:shadow-xs",
+                  "focus-visible:border-primary focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-primary/30",
                   "active:scale-[0.995]",
                 )}
               >
                 <div className="flex min-w-0 items-center gap-3.5">
                   <span
                     dir="ltr"
-                    className="grid size-10 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-xs font-bold tracking-wider text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground"
+                    className="grid size-10 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-xs font-bold tracking-wider text-primary transition-colors group-hover:bg-primary-solid group-hover:text-primary-foreground group-focus-visible:bg-primary-solid group-focus-visible:text-primary-foreground"
                     style={{ fontFamily: "'Geist Variable', system-ui, sans-serif" }}
                   >
                     {opt.code}

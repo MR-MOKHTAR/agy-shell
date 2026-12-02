@@ -38,14 +38,24 @@ pub struct PtyCommandSpec {
 }
 
 impl PtyCommandSpec {
-    fn into_command_builder(self, cwd: Option<&Path>) -> CommandBuilder {
+    /// `block_browser`: put no-op browser openers first on PATH so this process cannot open
+    /// sign-in tabs by itself (used for the logout TUI and the account probe, which must never
+    /// start a sign-in; only the explicit sign-in flow may open the browser).
+    fn into_command_builder(self, cwd: Option<&Path>, block_browser: bool) -> CommandBuilder {
         let mut cmd = CommandBuilder::new(&self.program);
         for arg in &self.args {
             cmd.arg(arg);
         }
         cmd.env("TERM", "xterm-256color");
         cmd.env("COLORTERM", "truecolor");
-        cmd.env("PATH", crate::agy::augmented_path());
+        if block_browser {
+            cmd.env("PATH", crate::agy::headless_path());
+            if !cfg!(windows) {
+                cmd.env("BROWSER", "true");
+            }
+        } else {
+            cmd.env("PATH", crate::agy::augmented_path());
+        }
         if let Some(dir) = cwd {
             cmd.cwd(dir);
         }
@@ -145,6 +155,7 @@ pub fn build_command_spec(
 }
 
 struct PtySession {
+    kind: PtyKind,
     master: Mutex<Box<dyn MasterPty + Send>>,
     writer: Mutex<Box<dyn Write + Send>>,
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
@@ -175,6 +186,26 @@ impl Default for PtyState {
 }
 
 impl PtyState {
+    /// Terminates any running sessions of the given kind, so a flow (e.g. sign-in) never runs
+    /// twice at once: two `agy acp --login` processes would each open a browser tab with a
+    /// different OAuth state, and only the newest one could accept the pasted code.
+    fn kill_kind(&self, kind: PtyKind) {
+        let same: Vec<Arc<PtySession>> = {
+            let Ok(mut map) = self.sessions.lock() else {
+                return;
+            };
+            let ids: Vec<String> = map
+                .iter()
+                .filter(|(_, s)| s.kind == kind)
+                .map(|(id, _)| id.clone())
+                .collect();
+            ids.iter().filter_map(|id| map.remove(id)).collect()
+        };
+        for session in same {
+            session.kill();
+        }
+    }
+
     /// Terminates every active PTY child process (called on app exit).
     pub fn kill_all(&self) {
         let all: Vec<Arc<PtySession>> = {
@@ -258,7 +289,11 @@ pub async fn pty_start(
         PtyKind::Install | PtyKind::Login | PtyKind::Update => crate::agy::home_dir(),
     };
     let spec = build_command_spec(kind, resolved_bin.as_deref(), cfg!(windows))?;
-    let cmd = spec.into_command_builder(cwd.as_deref());
+    let cmd = spec.into_command_builder(cwd.as_deref(), kind == PtyKind::Logout);
+
+    // One session per flow: a leftover or duplicate start (e.g. a dialog reopened, or React
+    // mounting the terminal twice in development) must not leave a second process running.
+    state.kill_kind(kind);
 
     let pty_system = native_pty_system();
     let size = PtySize {
@@ -291,6 +326,7 @@ pub async fn pty_start(
 
     let id = format!("pty-{}", state.next_id.fetch_add(1, Ordering::Relaxed));
     let session = Arc::new(PtySession {
+        kind,
         master: Mutex::new(pair.master),
         writer: Mutex::new(writer),
         killer: Mutex::new(killer),
@@ -542,7 +578,7 @@ pub async fn probe_account_tui(bin: Option<String>) -> Option<AccountTuiProbe> {
             program: resolved_bin.display().to_string(),
             args: Vec::new(),
         };
-        let cmd = spec.into_command_builder(Some(&probe_dir));
+        let cmd = spec.into_command_builder(Some(&probe_dir), true);
 
         let pty_system = native_pty_system();
         let size = PtySize {
