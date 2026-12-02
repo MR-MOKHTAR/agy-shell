@@ -204,6 +204,107 @@ export async function checkAgyUpdate(bin: string): Promise<AgyUpdateInfo> {
   return invoke<AgyUpdateInfo>("check_agy_update", { bin });
 }
 
+// ---------------------------------------------------------------------------
+// Native installer (`install_agy`): manifest → download (resumable) → SHA-512 → place → setup
+// ---------------------------------------------------------------------------
+
+export type InstallStage = "manifest" | "download" | "verify" | "extract" | "configure";
+
+export type InstallEvent =
+  | { type: "stage"; stage: InstallStage }
+  | { type: "manifest"; version: string; url: string; host: string | null }
+  | { type: "progress"; downloaded: number; total: number | null; speed: number; resumed: boolean }
+  | { type: "retry"; attempt: number; max: number; reason: string }
+  | { type: "log"; line: string };
+
+export type InstallFailCode =
+  | "network"
+  | "stalled"
+  | "http"
+  | "manifest"
+  | "checksum"
+  | "extract"
+  | "write"
+  | "unsupported"
+  | "cancelled"
+  | "other";
+
+export interface InstallFailure {
+  code: InstallFailCode;
+  message: string;
+  host: string | null;
+}
+
+export interface InstallResult {
+  path: string;
+  version: string;
+}
+
+export function toInstallFailure(err: unknown): InstallFailure {
+  if (err && typeof err === "object" && "code" in err) {
+    const e = err as Partial<InstallFailure>;
+    return { code: (e.code as InstallFailCode) ?? "other", message: String(e.message ?? ""), host: e.host ?? null };
+  }
+  return { code: "other", message: String(err), host: null };
+}
+
+export async function installAgy(onEvent: (ev: InstallEvent) => void): Promise<InstallResult> {
+  if (!inTauri) {
+    return mockInstallAgy(onEvent);
+  }
+  const channel = new Channel<InstallEvent>();
+  channel.onmessage = onEvent;
+  return invoke<InstallResult>("install_agy", { onEvent: channel });
+}
+
+export async function cancelInstallAgy(): Promise<void> {
+  if (!inTauri) {
+    mockInstallCancel?.();
+    return;
+  }
+  await invoke("install_agy_cancel");
+}
+
+let mockInstallCancel: (() => void) | null = null;
+
+function mockInstallAgy(onEvent: (ev: InstallEvent) => void): Promise<InstallResult> {
+  return new Promise((resolve, reject) => {
+    const total = 104_935_968;
+    let downloaded = 0;
+    let timer: number | undefined;
+    const fail = (f: InstallFailure) => {
+      window.clearInterval(timer);
+      mockInstallCancel = null;
+      reject(f);
+    };
+    mockInstallCancel = () => fail({ code: "cancelled", message: "cancelled", host: null });
+    onEvent({ type: "stage", stage: "manifest" });
+    window.setTimeout(() => {
+      onEvent({
+        type: "manifest",
+        version: "1.5.22",
+        url: "https://storage.googleapis.com/antigravity-public/cli_linux_x64.tar.gz",
+        host: "storage.googleapis.com",
+      });
+      onEvent({ type: "stage", stage: "download" });
+      timer = window.setInterval(() => {
+        downloaded = Math.min(total, downloaded + 2_600_000);
+        onEvent({ type: "progress", downloaded, total, speed: 330_000, resumed: false });
+        if (downloaded >= total) {
+          window.clearInterval(timer);
+          onEvent({ type: "stage", stage: "verify" });
+          window.setTimeout(() => onEvent({ type: "stage", stage: "extract" }), 500);
+          window.setTimeout(() => onEvent({ type: "stage", stage: "configure" }), 900);
+          window.setTimeout(() => {
+            mockInstallCancel = null;
+            resolve({ path: "~/.local/bin/agy", version: "1.5.22" });
+          }, 1400);
+        }
+      }, 250);
+    }, 600);
+  });
+}
+
 export async function ptyStart(
   kind: PtyKind,
   cols: number,

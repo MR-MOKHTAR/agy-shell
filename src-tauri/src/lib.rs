@@ -1,5 +1,6 @@
 mod agy;
 mod export;
+mod install;
 mod pty;
 mod skills;
 
@@ -13,6 +14,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(agy::AgyState::default())
         .manage(pty::PtyState::default())
+        .manage(install::InstallState::default())
         .setup(|_app| {
             export::cleanup_temp_exports();
             Ok(())
@@ -33,6 +35,8 @@ pub fn run() {
             export::temp_export_path,
             export::pdf::export_pdf,
             export::pdf::pdf_browser_available,
+            install::install_agy,
+            install::install_agy_cancel,
             pty::pty_start,
             pty::pty_write,
             pty::pty_resize,
@@ -45,6 +49,7 @@ pub fn run() {
         .run(|app_handle, event| {
             if let tauri::RunEvent::Exit = event {
                 app_handle.state::<pty::PtyState>().kill_all();
+                app_handle.state::<install::InstallState>().cancel();
             }
         });
 }

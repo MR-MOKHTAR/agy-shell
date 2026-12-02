@@ -511,7 +511,7 @@ fn is_musl_runtime() -> bool {
     }
 }
 
-fn current_manifest_url() -> Option<String> {
+pub(crate) fn current_manifest_url() -> Option<String> {
     let platform = manifest_platform_for(
         std::env::consts::OS,
         std::env::consts::ARCH,
