@@ -1,0 +1,518 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import i18n from "@/i18n";
+import type { FileAttachment } from "./io";
+import {
+  DEFAULT_PREAMBLE,
+  DEFAULT_TASKS,
+  isBuiltinTaskId,
+  LEGACY_DEFAULT_PROMPTS,
+  type TaskPreset,
+} from "./tasks";
+
+export type BackgroundId = "jade" | "aurora" | "girih" | "quantum" | "helix" | "cosmos" | "plain";
+export type ThemeMode = "light" | "dark" | "system";
+export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
+export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
+export type ExportFormat = "docx" | "pdf" | "txt" | "md";
+
+export interface ChatGroup {
+  id: string;
+  name: string;
+  color: GroupColor;
+}
+
+export interface Settings {
+  bin: string;
+  model: string;
+  effort: string;
+  mode: string;
+  timeout: string;
+  cwd: string;
+  skipPermissions: boolean;
+  extraArgs: string;
+  preamble: string;
+  theme: ThemeMode;
+  background: BackgroundId;
+  backgroundMotion: boolean;
+  uiScale: number;
+  uiLanguage: "fa" | "ar" | "en" | "";
+  quickTranslateLanguage: string;
+  exportFont: string;
+  exportFontSize: number;
+  exportJustify: boolean;
+  lastExportDir: string;
+  lastExportFormat: ExportFormat;
+  groups: ChatGroup[];
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  bin: "agy",
+  model: "",
+  effort: "",
+  mode: "",
+  timeout: "",
+  cwd: "",
+  skipPermissions: false,
+  extraArgs: "",
+  preamble: DEFAULT_PREAMBLE,
+  theme: "system",
+  background: "jade",
+  backgroundMotion: true,
+  uiScale: 100,
+  uiLanguage: "",
+  quickTranslateLanguage: "",
+  exportFont: "B Nazanin",
+  exportFontSize: 14,
+  exportJustify: true,
+  lastExportDir: "",
+  lastExportFormat: "docx",
+  groups: [],
+};
+
+export type MessageStatus = "running" | "done" | "error" | "canceled";
+
+export interface StepInfo {
+  index: number;
+  type: string;
+  state: string;
+  tool?: string;
+  detail?: string;
+  duration?: number;
+}
+
+export interface Usage {
+  input_tokens?: number;
+  output_tokens?: number;
+  thinking_tokens?: number;
+  cache_read_tokens?: number;
+  total_tokens?: number;
+}
+
+export type QuickActionKind = "correct" | "translate" | "summarize";
+
+export interface QuickActionMeta {
+  fromMessageId: string;
+  kind: QuickActionKind;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  file?: FileAttachment;
+  taskId?: string;
+  taskTitle?: string;
+  language?: string;
+  timestamp: number;
+  status?: MessageStatus;
+  error?: string;
+  stderr?: string[];
+  steps?: StepInfo[];
+  usage?: Usage;
+  duration?: number;
+  finishedAt?: number;
+  command?: string;
+  prompt?: string;
+  conversationId?: string;
+  model?: string;
+  effort?: string;
+  showDiff?: boolean;
+  sourceText?: string;
+  quickAction?: QuickActionMeta;
+}
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  taskId: string;
+  createdAt: number;
+  updatedAt: number;
+  pinned?: boolean;
+  groupId?: string;
+  conversationId?: string;
+  messages: ChatMessage[];
+}
+
+export interface RunningInfo {
+  runId: string;
+  sessionId: string;
+  messageId: string;
+  startedAt: number;
+}
+
+export const INPUT_ID = "agyshell-input";
+
+export function focusInput() {
+  const tryFocus = (retries: number) => {
+    const el = document.getElementById(INPUT_ID) as HTMLTextAreaElement | null;
+    if (!el) return;
+    if (el.closest("[inert]") && retries > 0) {
+      requestAnimationFrame(() => tryFocus(retries - 1));
+      return;
+    }
+    el.focus();
+    const len = el.value.length;
+    el.setSelectionRange(len, len);
+  };
+  requestAnimationFrame(() => tryFocus(1));
+}
+
+interface AppState {
+  settings: Settings;
+  tasks: TaskPreset[];
+  taskId: string;
+  sessions: ChatSession[];
+  activeSessionId: string | null;
+
+  text: string;
+  file: FileAttachment | null;
+  languages: Record<string, string>;
+
+  sidebarOpen: boolean;
+  settingsOpen: boolean;
+  settingsTab: SettingsTab;
+  editingTaskId: string | null;
+  dragging: boolean;
+  running: RunningInfo | null;
+
+  set: (patch: Partial<AppState>) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  resetSettings: () => void;
+
+  selectTask: (id: string) => void;
+  upsertTask: (task: TaskPreset) => void;
+  deleteTask: (id: string) => void;
+  resetTask: (id: string) => void;
+  resetAllTasks: () => void;
+  replaceTasks: (tasks: TaskPreset[]) => void;
+
+  setText: (text: string) => void;
+  setFile: (file: FileAttachment | null) => void;
+  setLanguage: (taskId: string, lang: string) => void;
+  clearInput: () => void;
+  sendToComposer: (text: string, taskId?: string) => void;
+
+  setSidebarOpen: (open: boolean) => void;
+  toggleSidebar: () => void;
+  openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
+
+  newChat: () => void;
+  selectSession: (id: string) => void;
+  renameSession: (id: string, title: string) => void;
+  togglePin: (id: string) => void;
+  setSessionGroup: (id: string, groupId: string | undefined) => void;
+  deleteSession: (id: string) => void;
+  clearAllSessions: () => void;
+
+  createGroup: (name: string, color: GroupColor) => ChatGroup;
+  renameGroup: (id: string, name: string, color: GroupColor) => void;
+  deleteGroup: (id: string) => void;
+
+  upsertSession: (session: ChatSession) => void;
+  patchSession: (id: string, fn: (s: ChatSession) => Partial<ChatSession>) => void;
+  patchMessage: (sessionId: string, messageId: string, fn: (m: ChatMessage) => Partial<ChatMessage>) => void;
+  deleteExchange: (sessionId: string, assistantMsgId: string) => void;
+  setRunning: (running: RunningInfo | null) => void;
+}
+
+const MAX_SESSIONS = 150;
+
+export const useApp = create<AppState>()(
+  persist(
+    (set, get) => ({
+      settings: DEFAULT_SETTINGS,
+      tasks: DEFAULT_TASKS,
+      taskId: DEFAULT_TASKS[0].id,
+      sessions: [],
+      activeSessionId: null,
+
+      text: "",
+      file: null,
+      languages: {},
+
+      sidebarOpen: true,
+      settingsOpen: false,
+      settingsTab: "model",
+      editingTaskId: null,
+      dragging: false,
+      running: null,
+
+      set: (patch) => set(patch),
+      updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      resetSettings: () =>
+        set((s) => ({
+          settings: {
+            ...DEFAULT_SETTINGS,
+            groups: s.settings.groups,
+            uiLanguage: s.settings.uiLanguage,
+          },
+        })),
+
+      selectTask: (id) =>
+        set((s) => {
+          const t = s.tasks.find((x) => x.id === id);
+          if (!t) return {};
+          return {
+            taskId: id,
+            file: t.input === "audio" ? s.file : null,
+          };
+        }),
+
+      upsertTask: (task) =>
+        set((s) => {
+          const exists = s.tasks.some((t) => t.id === task.id);
+          return {
+            tasks: exists ? s.tasks.map((t) => (t.id === task.id ? task : t)) : [...s.tasks, task],
+          };
+        }),
+
+      deleteTask: (id) =>
+        set((s) => {
+          const tasks = s.tasks.filter((t) => t.id !== id);
+          return {
+            tasks,
+            taskId: s.taskId === id ? (tasks[0]?.id ?? "") : s.taskId,
+          };
+        }),
+
+      resetTask: (id) =>
+        set((s) => {
+          const def = DEFAULT_TASKS.find((t) => t.id === id);
+          if (!def) return {};
+          return { tasks: s.tasks.map((t) => (t.id === id ? def : t)) };
+        }),
+
+      resetAllTasks: () =>
+        set((s) => {
+          const custom = s.tasks.filter((t) => !DEFAULT_TASKS.some((d) => d.id === t.id));
+          return { tasks: [...DEFAULT_TASKS, ...custom] };
+        }),
+
+      replaceTasks: (tasks) =>
+        set((s) => ({
+          tasks,
+          taskId: tasks.some((t) => t.id === s.taskId) ? s.taskId : (tasks[0]?.id ?? ""),
+        })),
+
+      setText: (text) => set({ text }),
+      setFile: (file) => set({ file }),
+      setLanguage: (taskId, lang) => set((s) => ({ languages: { ...s.languages, [taskId]: lang } })),
+      clearInput: () => set({ text: "", file: null }),
+      sendToComposer: (text, taskId) => {
+        set((s) => ({
+          text,
+          ...(taskId && s.tasks.some((t) => t.id === taskId) ? { taskId } : {}),
+        }));
+        focusInput();
+      },
+
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
+      toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+      openSettings: (tab = "model", taskId = null) =>
+        set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
+
+      newChat: () => {
+        set({ activeSessionId: null });
+        focusInput();
+      },
+
+      selectSession: (id) =>
+        set((s) => {
+          const sess = s.sessions.find((x) => x.id === id);
+          if (!sess) return {};
+          const taskExists = s.tasks.some((t) => t.id === sess.taskId);
+          return {
+            activeSessionId: id,
+            taskId: taskExists ? sess.taskId : s.taskId,
+          };
+        }),
+
+      renameSession: (id, title) => {
+        const clean = title.trim();
+        if (!clean) return;
+        set((s) => ({
+          sessions: s.sessions.map((x) => (x.id === id ? { ...x, title: clean } : x)),
+        }));
+      },
+
+      togglePin: (id) =>
+        set((s) => ({
+          sessions: s.sessions.map((x) => (x.id === id ? { ...x, pinned: !x.pinned } : x)),
+        })),
+
+      setSessionGroup: (id, groupId) =>
+        set((s) => ({
+          sessions: s.sessions.map((x) => (x.id === id ? { ...x, groupId } : x)),
+        })),
+
+      deleteSession: (id) =>
+        set((s) => {
+          const sessions = s.sessions.filter((x) => x.id !== id);
+          return {
+            sessions,
+            activeSessionId: s.activeSessionId === id ? null : s.activeSessionId,
+          };
+        }),
+
+      clearAllSessions: () =>
+        set((s) => {
+          const runningSid = s.running?.sessionId;
+          const kept = runningSid ? s.sessions.filter((x) => x.id === runningSid) : [];
+          return {
+            sessions: kept,
+            activeSessionId: runningSid && s.activeSessionId === runningSid ? runningSid : null,
+          };
+        }),
+
+      createGroup: (name, color) => {
+        const group: ChatGroup = { id: `grp-${Date.now().toString(36)}`, name: name.trim(), color };
+        set((s) => ({
+          settings: { ...s.settings, groups: [...s.settings.groups, group] },
+        }));
+        return group;
+      },
+
+      renameGroup: (id, name, color) =>
+        set((s) => ({
+          settings: {
+            ...s.settings,
+            groups: s.settings.groups.map((g) => (g.id === id ? { ...g, name: name.trim(), color } : g)),
+          },
+        })),
+
+      deleteGroup: (id) =>
+        set((s) => ({
+          settings: {
+            ...s.settings,
+            groups: s.settings.groups.filter((g) => g.id !== id),
+          },
+          sessions: s.sessions.map((x) => (x.groupId === id ? { ...x, groupId: undefined } : x)),
+        })),
+
+      upsertSession: (session) =>
+        set((s) => {
+          const exists = s.sessions.some((x) => x.id === session.id);
+          const next = exists
+            ? s.sessions.map((x) => (x.id === session.id ? session : x))
+            : [session, ...s.sessions].slice(0, MAX_SESSIONS);
+          return { sessions: next };
+        }),
+
+      patchSession: (id, fn) =>
+        set((s) => ({
+          sessions: s.sessions.map((x) => (x.id === id ? { ...x, ...fn(x) } : x)),
+        })),
+
+      patchMessage: (sessionId, messageId, fn) =>
+        set((s) => ({
+          sessions: s.sessions.map((x) =>
+            x.id === sessionId
+              ? {
+                  ...x,
+                  messages: x.messages.map((m) => (m.id === messageId ? { ...m, ...fn(m) } : m)),
+                }
+              : x,
+          ),
+        })),
+
+      deleteExchange: (sessionId, assistantMsgId) => {
+        const sess = get().sessions.find((x) => x.id === sessionId);
+        if (!sess) return;
+        const idx = sess.messages.findIndex((m) => m.id === assistantMsgId);
+        if (idx < 0) return;
+        const dropIds = new Set<string>([assistantMsgId]);
+        if (idx > 0 && sess.messages[idx - 1].role === "user") {
+          dropIds.add(sess.messages[idx - 1].id);
+        }
+        const remaining = sess.messages.filter((m) => !dropIds.has(m.id));
+        if (remaining.length === 0) {
+          get().deleteSession(sessionId);
+        } else {
+          get().patchSession(sessionId, () => ({ messages: remaining, updatedAt: Date.now() }));
+        }
+      },
+
+      setRunning: (running) => set({ running }),
+    }),
+    {
+      name: "agyshell-v2",
+      version: 5,
+      migrate: (persisted, version) => {
+        if (!persisted || typeof persisted !== "object") return persisted as AppState;
+        let next: Partial<AppState> = { ...(persisted as Partial<AppState>) };
+        const bg = next.settings?.background as string | undefined;
+        if (next.settings && (bg === "anar" || (version < 3 && bg === "quantum"))) {
+          next = {
+            ...next,
+            settings: {
+              ...next.settings,
+              background: "jade",
+            },
+          };
+        }
+        if (version < 5 && Array.isArray(next.tasks)) {
+          next = {
+            ...next,
+            tasks: next.tasks.map((task) => {
+              if (!isBuiltinTaskId(task.id)) return task;
+              const legacyPrompt = LEGACY_DEFAULT_PROMPTS[task.id];
+              const def = DEFAULT_TASKS.find((d) => d.id === task.id);
+              if (!legacyPrompt || !def || task.prompt !== legacyPrompt) return task;
+              return {
+                ...task,
+                prompt: def.prompt,
+                description: def.description,
+                placeholder: def.placeholder,
+                icon: def.icon,
+                defaultLanguage: def.defaultLanguage,
+                ...(def.transcribeStyle ? { transcribeStyle: task.transcribeStyle ?? def.transcribeStyle } : {}),
+              };
+            }),
+          };
+        }
+        return next as AppState;
+      },
+      partialize: (s) => ({
+        settings: s.settings,
+        tasks: s.tasks,
+        taskId: s.taskId,
+        sessions: s.sessions,
+        languages: s.languages,
+        sidebarOpen: s.sidebarOpen,
+      }),
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<AppState>;
+        const mergedTasks =
+          p.tasks && p.tasks.length > 0
+            ? [
+                ...p.tasks,
+                ...DEFAULT_TASKS.filter((d) => d.id === "free" && !p.tasks!.some((t) => t.id === "free")),
+              ]
+            : DEFAULT_TASKS;
+        return {
+          ...current,
+          ...p,
+          settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
+          tasks: mergedTasks,
+          sessions: (p.sessions ?? []).map((sess) => ({
+            ...sess,
+            messages: sess.messages.map((m) =>
+              m.status === "running"
+                ? { ...m, status: "canceled" as const, error: i18n.t("chat.closedBeforeFinish") }
+                : m,
+            ),
+          })),
+        };
+      },
+    },
+  ),
+);
+
+export function useActiveSession(): ChatSession | undefined {
+  return useApp((s) => (s.activeSessionId ? s.sessions.find((x) => x.id === s.activeSessionId) : undefined));
+}
+
+export function useActiveTask(): TaskPreset | undefined {
+  return useApp((s) => s.tasks.find((t) => t.id === s.taskId) ?? s.tasks[0]);
+}

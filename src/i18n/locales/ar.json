@@ -1,0 +1,965 @@
+{
+  "common": {
+    "cancel": "إلغاء",
+    "default": "افتراضي",
+    "loadingApp": "جارٍ فتح AgyShell",
+    "percent": "{{value}}٪",
+    "listSeparator": "، ",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "saved": "تم الحفظ",
+    "saveFailed": "فشل الحفظ",
+    "toasts": {
+      "noAudioTask": "لم يتم تعريف أي مهمة صوتية",
+      "fileSelected": "تم اختيار «{{name}}»",
+      "fileLoaded": "تم تحميل «{{name}}»",
+      "fileReadFailed": "تعذّرت قراءة الملف",
+      "copiedResponse": "تم نسخ الرد إلى الحافظة",
+      "copyFailed": "فشل النسخ"
+    }
+  },
+  "units": {
+    "bytes_zero": "{{n}} بايت",
+    "bytes_one": "بايت واحد",
+    "bytes_two": "بايتان",
+    "bytes_few": "{{n}} بايت",
+    "bytes_many": "{{n}} بايت",
+    "bytes_other": "{{n}} بايت",
+    "kb": "{{n}} كيلوبايت",
+    "mb": "{{n}} ميغابايت",
+    "second_zero": "{{n}} ثانية",
+    "second_one": "ثانية واحدة",
+    "second_two": "ثانيتان",
+    "second_few": "{{n}} ثوانٍ",
+    "second_many": "{{n}} ثانية",
+    "second_other": "{{n}} ثانية",
+    "minute_zero": "{{n}} دقيقة",
+    "minute_one": "دقيقة واحدة",
+    "minute_two": "دقيقتان",
+    "minute_few": "{{n}} دقائق",
+    "minute_many": "{{n}} دقيقة",
+    "minute_other": "{{n}} دقيقة",
+    "minutesAndSeconds": "{{minutes}} و{{seconds}}",
+    "word_zero": "{{n}} كلمة",
+    "word_one": "كلمة واحدة",
+    "word_two": "كلمتان",
+    "word_few": "{{n}} كلمات",
+    "word_many": "{{n}} كلمة",
+    "word_other": "{{n}} كلمة",
+    "char_zero": "{{n}} حرف",
+    "char_one": "حرف واحد",
+    "char_two": "حرفان",
+    "char_few": "{{n}} أحرف",
+    "char_many": "{{n}} حرفًا",
+    "char_other": "{{n}} حرف",
+    "token_zero": "{{n}} رمز",
+    "token_one": "رمز واحد",
+    "token_two": "رمزان",
+    "token_few": "{{n}} رموز",
+    "token_many": "{{n}} رمزًا",
+    "token_other": "{{n}} رمز",
+    "line_zero": "{{n}} سطر",
+    "line_one": "سطر واحد",
+    "line_two": "سطران",
+    "line_few": "{{n}} أسطر",
+    "line_many": "{{n}} سطرًا",
+    "line_other": "{{n}} سطر",
+    "shortSec": "{{n}} ث"
+  },
+  "languages": {
+    "fa": "الفارسية",
+    "prs": "الدرية",
+    "ps": "البشتوية",
+    "en": "الإنجليزية",
+    "ar": "العربية",
+    "tr": "التركية",
+    "ur": "الأردية",
+    "ru": "الروسية",
+    "de": "الألمانية",
+    "fr": "الفرنسية",
+    "es": "الإسبانية",
+    "zh": "الصينية"
+  },
+  "tasks": {
+    "correct": {
+      "name": "التصحيح الكتابي",
+      "description": "تحويل النص المفرّغ من الدرس والحديث إلى تقريرات كتابية (فصيحة ومرتّبة وكاملة)",
+      "placeholder": "الصق النص المفرّغ من الدرس أو الحديث هنا…"
+    },
+    "transcribe": {
+      "name": "تفريغ الصوت",
+      "description": "تحويل الملف الصوتي إلى نص مكتوب بدقّة",
+      "placeholder": "ملاحظات أو سياق اختياري (مثل الأسماء الخاصة أو موضوع الدرس)…"
+    },
+    "translate": {
+      "name": "ترجمة",
+      "description": "ترجمة سلسة ودقيقة للنص إلى اللغة المطلوبة",
+      "placeholder": "اكتب النص المراد ترجمته أو الصقه هنا…"
+    },
+    "summarize": {
+      "name": "تلخيص",
+      "description": "ملخّص منظّم لأهم أفكار النص ونقاطه",
+      "placeholder": "ضع النص الطويل هنا لتلخيصه…"
+    },
+    "free": {
+      "name": "سؤال حر",
+      "description": "محادثة مباشرة أو متابعة للرسالة دون قالب محدّد",
+      "placeholder": "اكتب رسالتك أو سؤالك هنا…"
+    }
+  },
+  "io": {
+    "filters": {
+      "text": "نص",
+      "audio": "صوت",
+      "allFiles": "جميع الملفات"
+    }
+  },
+  "agy": {
+    "browserPreviewPath": "/usr/local/bin/agy (معاينة المتصفح)",
+    "toasts": {
+      "cancelFailed": "تعذّر إيقاف التشغيل",
+      "alreadyRunning": "هناك عملية تشغيل قيد التنفيذ حاليًا",
+      "selectAudioFirst": "اختر ملفًا صوتيًا أولًا",
+      "emptyInput": "نص الإدخال فارغ"
+    },
+    "errors": {
+      "status": "الحالة: {{status}}",
+      "exitedNoResponse": "توقّف agy بالرمز {{code}} دون إرجاع رد.",
+      "unknownCode": "غير معروف"
+    },
+    "mock": {
+      "translate": "هذه **ترجمة تجريبية** ({{language}}) أُنتجت في وضع معاينة المتصفح.\n\nشغّل تطبيق سطح المكتب عبر `pnpm tauri dev` لتشغيل `agy` CLI الحقيقي.",
+      "transcribe": "**المتحدث ١:** مرحبًا وأهلًا بكم. سنتحدث اليوم عن واجهة AgyShell الجديدة وتكاملها مع Antigravity CLI.\n\n**المتحدث ٢:** رائع جدًا؛ في الوضع الفعلي، يُقرأ الملف الصوتي ويُفرّغ نصيًا عبر `agy`.",
+      "correct": "مرحبًا! سنتحدث اليوم عن تطبيق **AgyShell** الجديد.\n\nأُنتج هذا النص التجريبي في وضع معاينة المتصفح؛ للتشغيل الفعلي استخدم الأمر `pnpm tauri dev`.",
+      "default": "هذا **رد تجريبي** في وضع معاينة المتصفح.\n\n- يُبث المخرج بشكل فوري وتدريجي من `agy`.\n- للاتصال الفعلي، شغّل تطبيق سطح المكتب عبر `pnpm tauri dev`."
+    }
+  },
+  "models": {
+    "smart": "ذكي",
+    "agyDefault": "افتراضي agy",
+    "effort": {
+      "low": {
+        "label": "منخفض",
+        "hint": "سريع وخفيف؛ مناسب للأسئلة اليومية"
+      },
+      "medium": {
+        "label": "متوسط",
+        "hint": "توازن بين السرعة والدقة؛ مناسب للترجمة والتلخيص"
+      },
+      "high": {
+        "label": "عالٍ",
+        "hint": "دقيق وعميق؛ مناسب للتصحيح والنصوص الحساسة"
+      },
+      "xhigh": {
+        "label": "عالٍ جدًا",
+        "hint": "أقصى عمق في الاستدلال؛ وقت استجابة أطول"
+      },
+      "max": {
+        "label": "الأقصى",
+        "hint": "أقصى قدرة تحليلية للنموذج"
+      }
+    },
+    "profiles": {
+      "correct": "لتصحيح النص بدقة، تُختار نماذج أقوى (مثل Neon أو Carbon) بمستوى تفكير عالٍ.",
+      "transcribe": "لتفريغ الصوت، يُختار نموذج دقيق بمستوى تفكير متوسط.",
+      "translate": "لترجمة سلسة ومتوازنة، يُختار مستوى تفكير متوسط.",
+      "summarize": "لتلخيص سريع ومنظّم، يُختار نموذج متوازن بمستوى تفكير متوسط.",
+      "free": "للأسئلة السريعة، يُختار نموذج خفيف (مثل Hydrogen) بمستوى تفكير منخفض.",
+      "default": "اختيار تلقائي لنموذج متوازن بمستوى تفكير متوسط."
+    },
+    "reasons": {
+      "manualTask": "اختيار يدوي لهذه المهمة",
+      "globalDefault": "النموذج الافتراضي في الإعدادات"
+    },
+    "picker": {
+      "ariaLabel": "اختيار النموذج ومستوى التفكير",
+      "thisTaskFallback": "هذه المهمة",
+      "tooltipSmartFor": "اختيار ذكي لمهمة «{{task}}»",
+      "tooltipManualFor": "النموذج المختار لمهمة «{{task}}»",
+      "heading": "النموذج",
+      "refresh": "تحديث قائمة النماذج",
+      "smartRecommended": "ذكي (موصى به لهذه المهمة)",
+      "unavailableHint": "تعذّر جلب قائمة النماذج؛ يمكنك إدخال اسم النموذج يدويًا من الإعدادات.",
+      "thinkingEffort": "مستوى التفكير",
+      "variant": "الإصدار",
+      "thinkingHint": "مستوى التفكير الأعلى يعطي إجابات أدق لكنه يستغرق وقتًا أطول.",
+      "settingsAndCustom": "إعدادات النموذج والاسم المخصّص…"
+    }
+  },
+  "composer": {
+    "busyOtherChat": "هناك رد قيد الكتابة في محادثة أخرى؛ أرسل بعد انتهائه.",
+    "stop": "إيقاف",
+    "run": "تشغيل",
+    "audioPlaceholder": "اختر ملفًا صوتيًا عبر + أو اسحبه وأفلته على النافذة…",
+    "followUpPlaceholder": "اكتب رسالتك التالية…",
+    "defaultPlaceholder": "اكتب رسالتك…",
+    "addAria": "إضافة",
+    "addTooltipAudio": "اختيار ملف صوتي وخيارات أخرى",
+    "addTooltipText": "القراءة من ملف واللصق والمسح",
+    "replaceAudioEllipsis": "استبدال الملف الصوتي…",
+    "selectAudioEllipsis": "اختيار ملف صوتي…",
+    "readTextFile": "قراءة نص من ملف",
+    "textExtensionsHint": "TXT، MD",
+    "pasteClipboard": "لصق من الحافظة",
+    "clearInput": "مسح الإدخال",
+    "toasts": {
+      "pickAudioFailed": "تعذّر اختيار الملف الصوتي.",
+      "readFileFailed": "تعذّرت قراءة الملف.",
+      "clipboardEmpty": "الحافظة فارغة.",
+      "clipboardReadFailed": "تعذّرت قراءة الحافظة."
+    },
+    "taskPicker": {
+      "heading": "ما المهمة المطلوبة؟",
+      "managePrompts": "تعديل وإدارة الأوامر…"
+    },
+    "languagePicker": {
+      "label": "اللغة المستهدفة",
+      "labelColon": "اللغة المستهدفة:",
+      "chipTitle": "اللغة المستهدفة: {{language}}",
+      "customPlaceholder": "أو اكتبها…"
+    },
+    "attachments": {
+      "removeAria": "إزالة {{name}}",
+      "dropAudio": "أفلت الملف الصوتي هنا",
+      "dropText": "أفلت الملف النصي هنا",
+      "dropTextHint": "سيُحمَّل نص الملف في مربع الإدخال ({{extensions}})"
+    }
+  },
+  "chat": {
+    "welcomeSubtitle": "تصحيح النصوص وتفريغ الصوتيات والترجمة والتلخيص عبر <cli>Antigravity CLI</cli>",
+    "closedBeforeFinish": "أُغلق التطبيق قبل اكتمال الرد",
+    "followUpHint": {
+      "sendingWithTask": "ستُرسل الرسالة بمهمة «{{task}}».",
+      "switchToFree": "متابعة المحادثة كسؤال حر"
+    },
+    "olderMessages_zero": "عرض {{batch}} رسالة سابقة ({{total}} أقدم)",
+    "olderMessages_one": "عرض رسالة سابقة واحدة ({{total}} أقدم)",
+    "olderMessages_two": "عرض رسالتين سابقتين ({{total}} أقدم)",
+    "olderMessages_few": "عرض {{batch}} رسائل سابقة ({{total}} أقدم)",
+    "olderMessages_many": "عرض {{batch}} رسالة سابقة ({{total}} أقدم)",
+    "olderMessages_other": "عرض {{batch}} رسالة سابقة ({{total}} أقدم)",
+    "nav": {
+      "ariaLabel": "الانتقال إلى الرسائل المرسلة",
+      "messageNumber": "رسالة {{n}}",
+      "messageWithFile": "رسالة {{n}} ({{file}})",
+      "jumpToAria": "الانتقال إلى الرسالة {{n}}: {{label}}",
+      "scrollToBottomAria": "الانتقال إلى آخر رسالة"
+    },
+    "userMessage": {
+      "showLess": "عرض أقل",
+      "showMore": "عرض الكل",
+      "editAndResend": "تعديل وإعادة إرسال",
+      "showText": "عرض النص",
+      "hideText": "إخفاء النص",
+      "jumpToSource": "الانتقال إلى الرد المرجعي",
+      "quickAction": {
+        "correct": "تصحيح كتابي للرد أعلاه",
+        "translate": "ترجمة الرد أعلاه إلى {{language}}",
+        "translateNoLang": "ترجمة الرد أعلاه",
+        "summarize": "تلخيص الرد أعلاه"
+      }
+    },
+    "assistant": {
+      "resultTitle": "النتيجة",
+      "usingToolPrefix": "جارٍ استخدام الأداة",
+      "agyProcessing": "agy قيد المعالجة…",
+      "writingResponse": "جارٍ كتابة الرد…",
+      "loadingDiff": "جارٍ تحميل المقارنة…",
+      "errorTitle": "خطأ في تشغيل <agy>agy</agy>",
+      "tryAgain": "أعد المحاولة",
+      "stoppedDefault": "توقّف الرد.",
+      "resend": "أعد الإرسال",
+      "saveToFile": "حفظ في ملف",
+      "normalView": "العرض العادي",
+      "compareOriginal": "مقارنة مع النص الأصلي",
+      "closeCliDetails": "إغلاق تفاصيل CLI",
+      "cliDetails": "تفاصيل CLI",
+      "regenerate": "إعادة التوليد",
+      "moreOptions": "خيارات إضافية",
+      "saveMarkdown": "حفظ بصيغة Markdown",
+      "sendToInput": "نقل الرد إلى الإدخال",
+      "sendToTask": "إرسال إلى مهمة أخرى",
+      "deleteExchange": "حذف هذا السؤال والرد",
+      "nextSteps": {
+        "ariaLabel": "الخطوة التالية",
+        "correct": "تصحيح كتابي",
+        "translate": "ترجمة",
+        "summarize": "تلخيص",
+        "translateTitle": "ترجمة إلى {{language}}",
+        "chooseLanguageAria": "اختيار لغة الترجمة"
+      },
+      "suggestions": {
+        "toggle": "اقتراحات",
+        "shorter": "اجعله أقصر",
+        "formal": "اجعله أكثر رسمية",
+        "simpler": "اشرحه ببساطة",
+        "toEnglish": "إلى الإنجليزية"
+      },
+      "cli": {
+        "executedCommand": "الأمر المُنفَّذ",
+        "conversationId": "معرّف المحادثة",
+        "thinkingEffort": "مستوى التفكير",
+        "inputTokens": "الإدخال",
+        "outputTokens": "الإخراج",
+        "thinkingTokens": "التفكير",
+        "totalTokens": "المجموع",
+        "toolSteps": "خطوات الأدوات ({{n}})",
+        "sentPrompt": "الأمر المُرسَل",
+        "stderrLog": "سجل stderr ({{lines}})"
+      }
+    },
+    "diff": {
+      "tooLong": "النص أطول من اللازم لعرض المقارنة.",
+      "added": "+ {{n}} مُضاف",
+      "removed": "− {{n}} محذوف",
+      "noDiff": "لم يُعثر على اختلافات"
+    }
+  },
+  "windowControls": {
+    "minimize": "تصغير",
+    "restore": "استعادة الحجم",
+    "maximize": "تكبير",
+    "close": "إغلاق"
+  },
+  "header": {
+    "recheck": "إعادة الفحص",
+    "toggleTheme": "تبديل المظهر",
+    "lightTheme": "المظهر الفاتح",
+    "darkTheme": "المظهر الداكن",
+    "settings": "الإعدادات",
+    "settingsUpdateAria": "الإعدادات (يتوفر تحديث لـ agy)",
+    "settingsUpdateTooltip": "الإعدادات — يتوفر إصدار جديد من <agy>agy</agy>",
+    "status": {
+      "running": "قيد التشغيل",
+      "runningDetail": "جارٍ تنفيذ أمر <agy>agy</agy>…",
+      "checkingAria": "جارٍ التحقق من agy",
+      "checkingTitle": "جارٍ التحقق من <agy>agy</agy>",
+      "checkingDetail": "جارٍ التحقق من توفر <cli>Antigravity CLI</cli>…",
+      "notSignedInAria": "لم يتم تسجيل الدخول",
+      "notSignedInTooltip": "لم تسجّل الدخول بعد — انقر للاتصال بحسابك",
+      "exhausted": "نفدت حصة هذا النموذج",
+      "exhaustedGroup": "نفدت حصة المجموعة <bdi>{{group}}</bdi>.",
+      "readyAria": "agy جاهز",
+      "readyTitle": "<agy>agy</agy> جاهز",
+      "notFoundAria": "لم يتم العثور على agy",
+      "notFoundTitle": "لم يتم العثور على <agy>agy</agy>",
+      "notFoundDetail": "لم يتم العثور على الملف التنفيذي <agy>agy</agy>. انقر لضبط المسار.",
+      "versionLabel": "الإصدار:",
+      "pathLabel": "المسار:",
+      "accountLabel": "الحساب:"
+    }
+  },
+  "quota": {
+    "usageAria": "حصة استخدام agy",
+    "title": "حصة استخدام <agy>agy</agy>",
+    "exhausted": "نفدت",
+    "loading": "جارٍ جلب الحصة…",
+    "loadingAgy": "جارٍ جلب حصة <agy>agy</agy>…",
+    "groupExhausted": "حصة <bdi>{{group}}</bdi>: نفدت",
+    "groupRemaining": "حصة <bdi>{{group}}</bdi>: متبقي {{value}}٪",
+    "refresh": "تحديث الحصة",
+    "currentModel": "النموذج الحالي",
+    "unavailable": "لم يتم استلام بيانات الحصة.",
+    "lastUpdated": "آخر تحديث: {{time}}",
+    "buckets": {
+      "5h": "حد ٥ ساعات",
+      "weekly": "الحد الأسبوعي"
+    },
+    "reset": {
+      "imminent": "على وشك إعادة التعيين",
+      "lessThanMinute": "إعادة التعيين خلال أقل من دقيقة",
+      "inSingle": "إعادة التعيين خلال {{part}}",
+      "inDouble": "إعادة التعيين خلال {{first}} و{{second}}",
+      "day_zero": "{{n}} يوم",
+      "day_one": "يوم واحد",
+      "day_two": "يومين",
+      "day_few": "{{n}} أيام",
+      "day_many": "{{n}} يومًا",
+      "day_other": "{{n}} يوم",
+      "hour_zero": "{{n}} ساعة",
+      "hour_one": "ساعة واحدة",
+      "hour_two": "ساعتين",
+      "hour_few": "{{n}} ساعات",
+      "hour_many": "{{n}} ساعة",
+      "hour_other": "{{n}} ساعة",
+      "minute_zero": "{{n}} دقيقة",
+      "minute_one": "دقيقة واحدة",
+      "minute_two": "دقيقتين",
+      "minute_few": "{{n}} دقائق",
+      "minute_many": "{{n}} دقيقة",
+      "minute_other": "{{n}} دقيقة"
+    },
+    "updated": {
+      "justNow": "الآن",
+      "secondsAgo_zero": "منذ {{n}} ثانية",
+      "secondsAgo_one": "منذ ثانية واحدة",
+      "secondsAgo_two": "منذ ثانيتين",
+      "secondsAgo_few": "منذ {{n}} ثوانٍ",
+      "secondsAgo_many": "منذ {{n}} ثانية",
+      "secondsAgo_other": "منذ {{n}} ثانية",
+      "minutesAgo_zero": "منذ {{n}} دقيقة",
+      "minutesAgo_one": "منذ دقيقة واحدة",
+      "minutesAgo_two": "منذ دقيقتين",
+      "minutesAgo_few": "منذ {{n}} دقائق",
+      "minutesAgo_many": "منذ {{n}} دقيقة",
+      "minutesAgo_other": "منذ {{n}} دقيقة",
+      "atTime": "الساعة {{time}}"
+    }
+  },
+  "sidebar": {
+    "brandAria": "AgyShell — مساعد ذكي للنصوص والصوتيات",
+    "brandTooltip": "<brand>AgyShell</brand> — مساعد ذكي للنصوص والصوتيات",
+    "collapse": "إغلاق الشريط الجانبي",
+    "expand": "فتح الشريط الجانبي",
+    "newChat": "محادثة جديدة",
+    "searchPlaceholder": "بحث…",
+    "clearSearch": "مسح البحث",
+    "viewOptionsAria": "تنظيم الأرشيف وتصفيته",
+    "viewOptionsTooltip": "العرض والتصفية والمجموعات",
+    "chatsAria": "المحادثات",
+    "otherTasks": "مهام أخرى",
+    "ungrouped": "بدون مجموعة",
+    "emptyGroup": "لا توجد محادثات في هذه المجموعة",
+    "showMore_zero": "عرض {{n}} محادثة أخرى…",
+    "showMore_one": "عرض محادثة واحدة أخرى…",
+    "showMore_two": "عرض محادثتين أخريين…",
+    "showMore_few": "عرض {{n}} محادثات أخرى…",
+    "showMore_many": "عرض {{n}} محادثة أخرى…",
+    "showMore_other": "عرض {{n}} محادثة أخرى…",
+    "chatCount_zero": "{{n}} محادثة",
+    "chatCount_one": "محادثة واحدة",
+    "chatCount_two": "محادثتان",
+    "chatCount_few": "{{n}} محادثات",
+    "chatCount_many": "{{n}} محادثة",
+    "chatCount_other": "{{n}} محادثة",
+    "groupCount_zero": "{{n}} مجموعة",
+    "groupCount_one": "مجموعة واحدة",
+    "groupCount_two": "مجموعتان",
+    "groupCount_few": "{{n}} مجموعات",
+    "groupCount_many": "{{n}} مجموعة",
+    "groupCount_other": "{{n}} مجموعة",
+    "clearAll": "مسح الكل",
+    "timeGroups": {
+      "pinned": "مثبّتة",
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "last7Days": "آخر ٧ أيام",
+      "last30Days": "آخر ٣٠ يومًا",
+      "older": "أقدم"
+    },
+    "colors": {
+      "indigo": "نيلي",
+      "emerald": "زمردي",
+      "amber": "كهرماني",
+      "rose": "وردي",
+      "sky": "أزرق سماوي",
+      "violet": "بنفسجي"
+    },
+    "session": {
+      "nameAria": "اسم المحادثة",
+      "optionsAria": "خيارات المحادثة",
+      "rename": "إعادة تسمية",
+      "pin": "تثبيت",
+      "unpin": "إلغاء التثبيت",
+      "moveToGroup": "نقل إلى مجموعة",
+      "removeFromGroup": "إزالة من المجموعة",
+      "createGroupEllipsis": "إنشاء مجموعة جديدة…",
+      "delete": "حذف المحادثة"
+    },
+    "viewMenu": {
+      "layoutHeading": "ترتيب الأرشيف",
+      "byTime": "حسب الوقت",
+      "byTask": "حسب نوع المهمة",
+      "byGroup": "حسب المجموعات",
+      "filterHeading": "تصفية حسب المهمة",
+      "allTasks": "جميع المهام",
+      "createCustomGroup": "إنشاء مجموعة مخصّصة…"
+    },
+    "activeView": {
+      "groups": "عرض المجموعات",
+      "tasks": "عرض المهام",
+      "filter": "تصفية: {{name}}",
+      "addGroup": "+ مجموعة",
+      "resetAria": "العودة إلى العرض الافتراضي"
+    },
+    "empty": {
+      "title": "لا توجد محادثات بعد",
+      "hint": "ستُحفظ محادثاتك هنا بعد إرسال أول رسالة.",
+      "noMatches": "لم يتم العثور على محادثات."
+    },
+    "groupMenu": {
+      "optionsAria": "خيارات المجموعة",
+      "edit": "تعديل المجموعة",
+      "delete": "حذف المجموعة"
+    },
+    "groupDialog": {
+      "createTitle": "إنشاء مجموعة جديدة",
+      "editTitle": "تعديل المجموعة",
+      "description": "نظّم المحادثات المترابطة (مثل كتاب أو مشروع أو سلسلة ترجمة) في مجموعة واحدة.",
+      "namePlaceholder": "اسم المجموعة (مثل: ترجمة كتاب، مشروع الجامعة…)",
+      "colorLabel": "لون الوسم:",
+      "create": "إنشاء المجموعة",
+      "save": "حفظ التغييرات"
+    },
+    "clearAllDialog": {
+      "title": "حذف جميع المحادثات؟",
+      "description_zero": "ستُحذف جميع المحادثات المحفوظة ({{n}}) نهائيًا ولا يمكن استعادتها.",
+      "description_one": "ستُحذف المحادثة المحفوظة نهائيًا ولا يمكن استعادتها.",
+      "description_two": "ستُحذف المحادثتان المحفوظتان نهائيًا ولا يمكن استعادتهما.",
+      "description_few": "ستُحذف جميع المحادثات المحفوظة ({{n}}) نهائيًا ولا يمكن استعادتها.",
+      "description_many": "ستُحذف جميع المحادثات المحفوظة ({{n}}) نهائيًا ولا يمكن استعادتها.",
+      "description_other": "ستُحذف جميع المحادثات المحفوظة ({{n}}) نهائيًا ولا يمكن استعادتها.",
+      "confirm": "نعم، احذف الكل"
+    }
+  },
+  "languagePicker": {
+    "heading": "اختر لغة الواجهة",
+    "subtitle": "يمكنك تغييرها لاحقًا من الإعدادات",
+    "cardSubline": "واجهة مستخدم من اليمين إلى اليسار"
+  },
+  "backdrop": {
+    "jade": {
+      "title": "يشم",
+      "hint": "أخضر مزرق هادئ بلمسة زعفران؛ واضح ومريح للقراءة"
+    },
+    "aurora": {
+      "title": "شفق",
+      "hint": "أزرق وبنفسجي ناعم"
+    },
+    "girih": {
+      "title": "ورقي",
+      "hint": "كريمي وطيني، دافئ وهادئ"
+    },
+    "quantum": {
+      "title": "فيروزي",
+      "hint": "فيروزي ونيلي"
+    },
+    "helix": {
+      "title": "زمردي",
+      "hint": "أخضر هادئ"
+    },
+    "cosmos": {
+      "title": "سماء مرصّعة",
+      "hint": "بنفسجي داكن وذهبي"
+    },
+    "plain": {
+      "title": "بسيط",
+      "hint": "بدون نقوش، للتركيز"
+    }
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "close": "إغلاق",
+    "navAria": "أقسام الإعدادات",
+    "tabs": {
+      "model": {
+        "label": "النموذج والرد",
+        "hint": "اختيار نموذج الذكاء الاصطناعي ومستوى التفكير الافتراضي"
+      },
+      "agy": {
+        "label": "الاتصال بـ <agy>agy</agy>",
+        "hint": "حالة التثبيت ومسار الملف التنفيذي <agy>agy</agy>"
+      },
+      "appearance": {
+        "label": "المظهر",
+        "hint": "السمة والخلفية وحجم النص"
+      },
+      "prompts": {
+        "label": "المهام",
+        "hint": "تعديل الأوامر وإنشاء مهمة جديدة"
+      },
+      "backup": {
+        "label": "النسخ الاحتياطي",
+        "hint": "تصدير واستيراد وإعادة تعيين الإعدادات"
+      },
+      "advanced": {
+        "label": "متقدّم",
+        "hint": "الإعدادات التقنية للتشغيل والمقدّمة وخيارات سطر الأوامر"
+      }
+    },
+    "model": {
+      "title": "النموذج والرد",
+      "hint": "اختيار نموذج الذكاء الاصطناعي ومستوى دقّة الإجابة في المحادثات الجديدة.",
+      "defaultModel": {
+        "label": "النموذج الافتراضي",
+        "hint": "في الوضع «الذكي»، يُختار تلقائيًا أفضل نموذج متاح في حسابك لكل مهمة.",
+        "refreshAria": "جلب وتحديث قائمة النماذج",
+        "refresh": "تحديث القائمة",
+        "smartAuto": "ذكي (تلقائي حسب نوع المهمة)"
+      },
+      "defaultEffort": {
+        "label": "مستوى التفكير الافتراضي",
+        "hint": "مستوى تفكير أعلى = إجابة أدق لكن أبطأ. في الوضع «الافتراضي»، يُختار المستوى الأنسب تلقائيًا.",
+        "auto": "افتراضي (تلقائي)"
+      }
+    },
+    "agy": {
+      "title": "الاتصال بـ <agy>agy</agy>",
+      "hint": "حالة الوصول إلى محرّك <agy>agy</agy> ومسار ملفه التنفيذي على جهازك.",
+      "checking": "جارٍ التحقق من <agy>agy</agy>…",
+      "ready": "<agy>agy</agy> جاهز",
+      "notSignedIn": "لم يتم تسجيل الدخول إلى الحساب",
+      "unavailable": "<agy>agy</agy> غير متاح",
+      "greenHint": "إذا كانت الحالة خضراء وجاهزة، فكل شيء مضبوط بشكل صحيح ولا حاجة لتعديل هذا القسم.",
+      "recheckAria": "إعادة فحص حالة agy",
+      "check": "فحص",
+      "binLabel": "مسار الملف التنفيذي agy",
+      "binHint": "إذا أُدخل الاسم فقط، يُبحث عنه في <path>PATH</path> ومسارات مثل <code>~/.local/bin</code>.",
+      "apply": "تطبيق",
+      "account": {
+        "title": "الحساب",
+        "connected": "أنت متصل بحساب <google>Google</google>",
+        "signedInWith": "تم تسجيل الدخول بحساب",
+        "typeConsumer": "حساب <google>Google</google> شخصي",
+        "typeEnterprise": "<cloud>Google Cloud</cloud> / مؤسسي"
+      }
+    },
+    "appearance": {
+      "title": "المظهر",
+      "hint": "اختر المظهر الفاتح أو الداكن، وألوان الخلفية، وحجم خط التطبيق.",
+      "language": {
+        "title": "لغة الواجهة",
+        "hint": "لغة القوائم والأرقام واتجاه عرض التطبيق"
+      },
+      "themeMode": {
+        "title": "وضع العرض",
+        "hint": "فاتح، داكن، أو مطابق للنظام",
+        "light": "فاتح",
+        "dark": "داكن",
+        "system": "النظام"
+      },
+      "backdrop": {
+        "title": "الخلفية والألوان",
+        "hint": "تتغيّر ألوان التطبيق بالكامل مع اختيار الخلفية.",
+        "ariaLabel": "السمة والخلفية"
+      },
+      "motion": {
+        "label": "حركة الخلفية الهادئة",
+        "hint": "أوقفها على الأجهزة البطيئة."
+      },
+      "uiScale": {
+        "label": "حجم النص"
+      },
+      "export": {
+        "title": "تصدير الملفات",
+        "hint": "إعدادات الخط والحجم والمحاذاة عند الحفظ والفتح في Word.",
+        "font": {
+          "label": "خط Word",
+          "hint": "يمكنك الاختيار من الخطوط المقترحة أو كتابة اسم الخط الذي تريده.",
+          "placeholder": "اسم الخط…",
+          "suggestionsAria": "الخطوط المقترحة"
+        },
+        "fontSize": {
+          "label": "حجم الخط",
+          "hint": "حجم النص العربي/الفارسي في مستند Word (من ١٠ إلى ٢٤ نقطة).",
+          "pt": "{{value}} pt"
+        },
+        "justify": {
+          "label": "ضبط الفقرات من الجانبين (Justify)",
+          "hint": "محاذاة حواف الفقرات من اليمين واليسار في مستند Word."
+        }
+      }
+    },
+    "prompts": {
+      "title": "المهام",
+      "hint": "تعديل نص الأمر وإعدادات كل مهمة؛ يمكنك تعديل المهام أو إنشاء مهمة جديدة.",
+      "listAria": "قائمة المهام",
+      "newTask": "مهمة جديدة",
+      "taskFallback": "مهمة",
+      "unnamed": "بلا اسم",
+      "copyName": "{{name}} (نسخة)",
+      "sampleInput": "«يوضع هنا نموذج نص الإدخال الخاص بك»",
+      "toasts": {
+        "created": "تم إنشاء مهمة جديدة",
+        "nameRequired": "أدخل اسم المهمة",
+        "promptRequired": "لا يمكن أن يكون الأمر فارغًا",
+        "saved": "تم حفظ تغييرات المهمة",
+        "duplicated": "تم إنشاء نسخة من المهمة",
+        "reset": "أُعيدت المهمة إلى الوضع الافتراضي",
+        "deleted": "تم حذف المهمة"
+      },
+      "promptCard": {
+        "label": "نص الأمر (Prompt)",
+        "hint": "التعليمات التي تُرسل إلى الذكاء الاصطناعي عند تشغيل «{{name}}».",
+        "editPrompt": "تعديل الأمر",
+        "finalPreview": "معاينة نهائية",
+        "variablesLabel": "المتغيّرات:",
+        "insertVariableTitle": "إدراج {{label}}"
+      },
+      "variables": {
+        "text": "نص الإدخال",
+        "file": "مسار الملف",
+        "file_name": "اسم الملف",
+        "language": "اللغة المستهدفة",
+        "translation_rules": "قواعد الترجمة",
+        "transcribe_rules": "قواعد التفريغ",
+        "date": "التاريخ"
+      },
+      "details": {
+        "title": "التفاصيل",
+        "hint": "الاسم والوصف المختصر والأيقونة التي تظهر في قائمة المهام.",
+        "iconLabel": "الأيقونة",
+        "iconTriggerAria": "اختيار أيقونة المهمة",
+        "iconPickerTitle": "اختيار أيقونة",
+        "nameLabel": "اسم المهمة",
+        "descriptionLabel": "وصف مختصر"
+      },
+      "behavior": {
+        "title": "السلوك",
+        "hint": "تحديد نوع الإدخال والخيارات المساعدة عند تشغيل هذه المهمة.",
+        "inputTypeLabel": "نوع الإدخال",
+        "inputTypeHint": "هل تستقبل هذه المهمة نصًا أم ملفًا صوتيًا؟",
+        "inputText": "نص",
+        "inputAudio": "ملف صوتي",
+        "targetLanguageTitle": "اختيار اللغة المستهدفة",
+        "variablePrefix": "المتغيّر",
+        "showDiffTitle": "عرض المقارنة (Diff)",
+        "showDiffHint": "إظهار الفروق بين النص الأصلي والناتج",
+        "defaultLanguageLabel": "اللغة المستهدفة الافتراضية",
+        "transcribeStyleLabel": "أسلوب التفريغ",
+        "autoCorrectTitle": "إجراء التصحيح الكتابي تلقائيًا بعد التفريغ",
+        "autoCorrectHint": "بعد اكتمال التفريغ بنجاح، يُرسل النص تلقائيًا للتصحيح الكتابي (يستهلك حصة أكبر).",
+        "transcribeStyles": {
+          "tidy": {
+            "label": "مرتّب",
+            "hint": "الافتراضي؛ نص منسّق بالترقيم والفقرات، الأنسب للتسجيلات الأطول من ٣ دقائق"
+          },
+          "classic": {
+            "label": "كلاسيكي",
+            "hint": "أسلوب كلاسيكي مع تحرير خفيف للصوتيات الطويلة"
+          },
+          "simple": {
+            "label": "بسيط",
+            "hint": "كلمة بكلمة؛ للصوتيات القصيرة حتى ٣ دقائق"
+          },
+          "light": {
+            "label": "خفيف",
+            "hint": "للنماذج السريعة مثل Flash وLite؛ دون تغيير الكلمات"
+          }
+        }
+      },
+      "modelOverride": {
+        "title": "نموذج هذه المهمة (اختياري)",
+        "sameAsMain": "نفس الإعدادات الرئيسية",
+        "mainSettingsModel": "نموذج الإعدادات الرئيسية",
+        "effortSummary": "مستوى التفكير: {{effort}}",
+        "hint": "إذا أردت تشغيل هذه المهمة دائمًا بنموذج أو مستوى تفكير محدد، اختره هنا.",
+        "modelLabel": "نموذج مخصّص",
+        "effortLabel": "مستوى تفكير مخصّص"
+      },
+      "actions": {
+        "save": "حفظ التغييرات",
+        "duplicate": "تكرار",
+        "resetDefault": "استعادة الافتراضي",
+        "delete": "حذف المهمة"
+      },
+      "deleteDialog": {
+        "title": "حذف «{{name}}»؟",
+        "description": "ستُحذف هذه المهمة وأمرها نهائيًا ولا يمكن استعادتها.",
+        "confirm": "حذف المهمة"
+      }
+    },
+    "backup": {
+      "title": "النسخ الاحتياطي",
+      "hint": "حفظ نسخة احتياطية من المهام والأوامر، أو إعادة الإعدادات إلى حالتها الأولية.",
+      "toasts": {
+        "exported": "تم تصدير الأوامر",
+        "exportFailed": "فشل التصدير",
+        "invalidFormat": "بنية الملف غير صالحة",
+        "imported_zero": "تم استيراد {{n}} مهمة",
+        "imported_one": "تم استيراد مهمة واحدة",
+        "imported_two": "تم استيراد مهمتين",
+        "imported_few": "تم استيراد {{n}} مهام",
+        "imported_many": "تم استيراد {{n}} مهمة",
+        "imported_other": "تم استيراد {{n}} مهمة",
+        "importFailed": "فشل الاستيراد",
+        "tasksReset": "أُعيدت الأوامر المدمجة إلى الوضع الافتراضي",
+        "settingsReset": "أُعيدت الإعدادات إلى الوضع الافتراضي"
+      },
+      "export": {
+        "title": "تصدير نسخة احتياطية",
+        "description": "تُحفظ جميع المهام والأوامر والمقدّمة العامة في ملف <json>JSON</json> واحد لتتمكّن من استعادتها لاحقًا.",
+        "button": "تصدير (<json>JSON</json>)"
+      },
+      "import": {
+        "title": "استيراد واستبدال",
+        "description": "تحميل ملف نسخ احتياطي <json>JSON</json>. ستُستبدل قائمة المهام الحالية بمحتوى الملف الجديد.",
+        "button": "استيراد واستبدال"
+      },
+      "resetTasks": {
+        "title": "استعادة الأوامر المدمجة",
+        "description": "تعود أوامر المهام الأساسية (التصحيح والتفريغ والترجمة…) إلى نصّها الأصلي؛ وتُحفظ مهامك المخصّصة.",
+        "button": "استعادة الأوامر المدمجة",
+        "dialogTitle": "استعادة الأوامر المدمجة؟",
+        "dialogDescription": "ستعود التعديلات التي أجريتها على المهام المدمجة إلى النص الافتراضي، بينما تبقى مهامك المخصّصة دون تغيير.",
+        "dialogConfirm": "استعادة الأوامر"
+      },
+      "resetSettings": {
+        "title": "إعادة تعيين الإعدادات الافتراضية",
+        "description": "تعود جميع إعدادات التطبيق (النموذج والمظهر ومسار <agy>agy</agy> والخيارات المتقدّمة) إلى حالتها الأولية. لن تُحذف محادثاتك ومجموعاتك.",
+        "button": "إعادة تعيين الإعدادات الافتراضية",
+        "dialogTitle": "إعادة تعيين الإعدادات الافتراضية؟",
+        "dialogDescription": "ستعود جميع إعدادات النموذج والمظهر ومسار <agy>agy</agy> والقسم المتقدّم إلى حالتها الأولية.",
+        "dialogConfirm": "إعادة تعيين الإعدادات"
+      }
+    },
+    "advanced": {
+      "title": "متقدّم",
+      "hint": "الإعدادات التقنية لتشغيل <agy>agy</agy> ووسائط سطر الأوامر والمقدّمة العامة.",
+      "notice": "هذا القسم للمستخدمين المتقدّمين؛ لا حاجة عادةً إلى تغييره.",
+      "mode": {
+        "label": "وضع التشغيل",
+        "hint": "آلية وصول وعمل أدوات <agy>agy</agy> (<mode>mode</mode>)"
+      },
+      "timeout": {
+        "label": "المهلة الزمنية",
+        "hint": "مثل <code>10m</code> لعشر دقائق؛ تركها فارغة يعني بلا حد زمني."
+      },
+      "cwd": {
+        "label": "مجلد العمل",
+        "hint": "مسار التشغيل الافتراضي لـ <agy>agy</agy>؛ عند تركه فارغًا يُستخدم المجلد الرئيسي أو مجلد الملف الصوتي.",
+        "pickAria": "اختيار مجلد العمل",
+        "pickTooltip": "اختيار مجلد"
+      },
+      "customModel": {
+        "label": "اسم نموذج مخصّص",
+        "hint": "يمكنك إدخال معرّف النموذج الدقيق يدويًا عند الحاجة؛ تركه فارغًا يعني الوضع الذكي.",
+        "placeholder": "أو اكتب اسم النموذج…"
+      },
+      "extraArgs": {
+        "label": "وسائط إضافية",
+        "hint": "يُضاف كل سطر كوسيط مستقل إلى أمر <agy>agy</agy>."
+      },
+      "preamble": {
+        "label": "المقدّمة العامة",
+        "hint": "يُدرج هذا النص قبل أمر كل مهمة. اتركه فارغًا لتعطيله.",
+        "resetToast": "أُعيدت المقدّمة إلى الوضع الافتراضي"
+      },
+      "skipPermissions": {
+        "title": "الموافقة التلقائية على جميع الأذونات",
+        "description": "عند تفعيل الراية <code>--dangerously-skip-permissions</code> ينفّذ <agy>agy</agy> أي أداة (تشغيل الأوامر أو تعديل الملفات) دون سؤال. لا تفعّلها إلا عند الحاجة والثقة الكاملة."
+      }
+    }
+  },
+  "setup": {
+    "cards": {
+      "notInstalledTitle": "<agy>agy</agy> غير مثبّت على هذا الجهاز",
+      "notInstalledHint": "لتشغيل طلبات الذكاء الاصطناعي يجب تثبيت <agy>agy</agy> أولًا. يمكنك تثبيته من هنا بنقرة واحدة.",
+      "notSignedInTitle": "لست متصلًا بحساب <google>Google</google>",
+      "notSignedInHint": "لاستخدام <agy>agy</agy> والحصول على الردود، سجّل الدخول أولًا إلى حسابك في <google>Google</google>."
+    },
+    "actions": {
+      "installAgy": "تثبيت <agy>agy</agy>",
+      "connectAccount": "الاتصال بالحساب",
+      "switchAccount": "تبديل الحساب",
+      "signOut": "تسجيل الخروج",
+      "updateAgy": "تحديث <agy>agy</agy>",
+      "retry": "إعادة المحاولة"
+    },
+    "status": {
+      "verifying": "جارٍ التحقق…"
+    },
+    "details": {
+      "show": "عرض التفاصيل",
+      "hide": "إخفاء التفاصيل"
+    },
+    "install": {
+      "title": "تثبيت <agy>agy</agy>",
+      "description": "سيقوم التطبيق تلقائيًا بتنزيل <agy>agy</agy> من المصدر الرسمي وتثبيته على جهازك. قد يستغرق ذلك نحو دقيقة.",
+      "running": "جارٍ تنزيل وتثبيت <agy>agy</agy>…",
+      "success": "تم تثبيت <agy>agy</agy>",
+      "failed": "توقّف تثبيت <agy>agy</agy> بسبب خطأ. راجع الرسائل أدناه ثم أعد المحاولة.",
+      "notDetectedAfterInstall": "انتهى التثبيت لكن لم يتم العثور على الملف التنفيذي agy. تحقّق من المسار أو أعد المحاولة."
+    },
+    "login": {
+      "title": "الاتصال بحساب <google>Google</google>",
+      "description": "ستُفتح صفحة تسجيل الدخول إلى <google>Google</google> في المتصفح؛ بعد الدخول، الصق الرمز الذي يظهر لك هنا.",
+      "running": "جارٍ تجهيز رابط تسجيل الدخول…",
+      "waitingCode": "بانتظار رمز التحقق من المتصفح…",
+      "success": "تم تسجيل الدخول بنجاح",
+      "failed": "تعذّر إكمال الاتصال بالحساب. أعد المحاولة.",
+      "codeRejected": "لم يُقبل الرمز؛ حاول مرة أخرى",
+      "startOver": "البدء من جديد",
+      "notVerifiedAfterExit": "أُغلقت العملية دون تأكيد تسجيل الدخول بعد.",
+      "browserOpened": "تم فتح المتصفح لتسجيل الدخول",
+      "openAgain": "فتح مرة أخرى",
+      "openLoginPage": "فتح صفحة الدخول",
+      "copyLink": "نسخ الرابط",
+      "linkCopied": "تم نسخ رابط الدخول",
+      "paste": "لصق",
+      "confirm": "تأكيد",
+      "codePlaceholder": "الصق رمز التحقق أو رابط الصفحة النهائية هنا…",
+      "steps": {
+        "openBrowser": "سجّل الدخول إلى حساب <google>Google</google> في المتصفح",
+        "copyCode": "انسخ الرمز الذي تعرضه الصفحة",
+        "pasteCode": "الصق الرمز هنا واضغط «تأكيد»"
+      }
+    },
+    "logout": {
+      "title": "تسجيل الخروج من حساب <google>Google</google>",
+      "description": "يُنفَّذ تسجيل الخروج تلقائيًا. يمكنك فتح التفاصيل إذا ظهر أمر غير متوقع.",
+      "running": "جارٍ تسجيل الخروج من الحساب…",
+      "success": "تم تسجيل الخروج من الحساب",
+      "signInAnother": "تسجيل الدخول بحساب آخر",
+      "failed": "تعذّر تسجيل الخروج. أعد المحاولة.",
+      "timeout": "انتهت مهلة تسجيل الخروج. راجع التفاصيل أدناه أو أعد المحاولة.",
+      "notVerifiedAfterExit": "أُغلقت الطرفية دون تأكيد تسجيل الخروج بعد.",
+      "confirmTitle": "تسجيل الخروج من الحساب؟",
+      "confirmDescription": "بعد تسجيل الخروج، لن تتمكّن من استخدام <agy>agy</agy> حتى تسجّل الدخول مجددًا.",
+      "waitForRun": "انتظر حتى تنتهي العملية الحالية",
+      "steps": {
+        "openAgy": "فتح <agy>agy</agy>",
+        "sendCommand": "إرسال أمر الخروج",
+        "confirmLogout": "تأكيد الخروج"
+      }
+    },
+    "update": {
+      "title": "تحديث <agy>agy</agy>",
+      "description": "سيُنزَّل الإصدار الأحدث من <agy>agy</agy> ويُستبدل بالإصدار الحالي، مع بقاء محادثاتك وإعداداتك دون تغيير.",
+      "descriptionWithVersions": "سيُحدَّث الإصدار الحالي <cur>{{current}}</cur> إلى الإصدار الجديد <lat>{{latest}}</lat>، مع بقاء محادثاتك وإعداداتك دون تغيير.",
+      "running": "جارٍ تحديث <agy>agy</agy>…",
+      "success": "تم تحديث <agy>agy</agy> إلى الإصدار <ver>{{version}}</ver>",
+      "failed": "فشل تحديث <agy>agy</agy>. أعد المحاولة."
+    }
+  },
+  "export": {
+    "saveAs": "حفظ بصيغة {{format}}",
+    "saveDialogTitle": "حفظ بصيغة {{format}}",
+    "menuAria": "خيارات الحفظ والتصدير",
+    "openInWord": "فتح في Word",
+    "formats": {
+      "word": "Word (\u200e.docx)",
+      "pdf": "PDF",
+      "plainText": "نص عادي (\u200e.txt)",
+      "markdown": "Markdown (\u200e.md)"
+    },
+    "filters": {
+      "word": "مستند Word",
+      "pdf": "مستند PDF",
+      "plainText": "نص عادي",
+      "markdown": "Markdown"
+    },
+    "actions": {
+      "open": "فتح",
+      "revealInFolder": "عرض في المجلد",
+      "savePermanently": "حفظ دائم…"
+    },
+    "toasts": {
+      "noResult": "لا يوجد ردّ لحفظه بعد.",
+      "saving": "جارٍ الحفظ…",
+      "buildingPdf": "جارٍ إنشاء ملف PDF…",
+      "openingInWord": "جارٍ الفتح في Word…",
+      "openedInWord": "تم الفتح في Word",
+      "openInWordFailed": "تعذّر الفتح في Word.",
+      "saved": "تم الحفظ: {{name}}",
+      "saveFailed": "تعذّر الحفظ.",
+      "saveLocked": "تعذّر الحفظ. إذا كان الملف مفتوحًا في Word، فأغلقه ثم حاول مرة أخرى.",
+      "openFailed": "تعذّر فتح الملف.",
+      "revealFailed": "تعذّر فتح المجلد.",
+      "desktopOnlyWord": "الحفظ بصيغة Word (.docx) متاح في تطبيق سطح المكتب فقط.",
+      "desktopOnlyOpenWord": "الفتح المباشر في Word متاح في تطبيق سطح المكتب فقط.",
+      "printDialogHint": "ستُفتح نافذة الطباعة؛ اختر «حفظ بتنسيق PDF» أو «Print to File».",
+      "printFailed": "تعذّر فتح نافذة الطباعة."
+    }
+  }
+}

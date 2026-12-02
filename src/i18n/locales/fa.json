@@ -1,0 +1,893 @@
+{
+  "common": {
+    "cancel": "انصراف",
+    "default": "پیش‌فرض",
+    "loadingApp": "AgyShell در حال باز شدن است",
+    "percent": "{{value}}٪",
+    "listSeparator": "، ",
+    "copy": "کپی",
+    "copied": "کپی شد",
+    "saved": "ذخیره شد",
+    "saveFailed": "ذخیره ناموفق بود",
+    "toasts": {
+      "noAudioTask": "هیچ وظیفه‌ی صوتی تعریف نشده است",
+      "fileSelected": "«{{name}}» انتخاب شد",
+      "fileLoaded": "«{{name}}» بارگذاری شد",
+      "fileReadFailed": "خواندن فایل ناموفق بود",
+      "copiedResponse": "پاسخ در کلیپ‌بورد کپی شد",
+      "copyFailed": "کپی ناموفق بود"
+    }
+  },
+  "units": {
+    "bytes_one": "{{n}} بایت",
+    "bytes_other": "{{n}} بایت",
+    "kb": "{{n}} کیلوبایت",
+    "mb": "{{n}} مگابایت",
+    "second_one": "{{n}} ثانیه",
+    "second_other": "{{n}} ثانیه",
+    "minute_one": "{{n}} دقیقه",
+    "minute_other": "{{n}} دقیقه",
+    "minutesAndSeconds": "{{minutes}} و {{seconds}}",
+    "word_one": "{{n}} کلمه",
+    "word_other": "{{n}} کلمه",
+    "char_one": "{{n}} نویسه",
+    "char_other": "{{n}} نویسه",
+    "token_one": "{{n}} توکن",
+    "token_other": "{{n}} توکن",
+    "line_one": "{{n}} خط",
+    "line_other": "{{n}} خط",
+    "shortSec": "{{n}}s"
+  },
+  "languages": {
+    "fa": "فارسی",
+    "prs": "دری",
+    "ps": "پشتو",
+    "en": "English",
+    "ar": "العربية",
+    "tr": "Türkçe",
+    "ur": "اردو",
+    "ru": "Русский",
+    "de": "Deutsch",
+    "fr": "Français",
+    "es": "Español",
+    "zh": "中文"
+  },
+  "tasks": {
+    "correct": {
+      "name": "تصحیح متن صوتی",
+      "description": "تبدیل متن پیاده‌شدهٔ درس و گفتار به تقریرات کتابی (فصیح، مرتب و کامل)",
+      "placeholder": "متن پیاده‌شدهٔ درس یا گفتار را اینجا بچسبانید…"
+    },
+    "transcribe": {
+      "name": "رونویسی صوت",
+      "description": "تبدیل فایل صوتی به متن نوشتاری دقیق",
+      "placeholder": "توضیحات یا زمینه‌ی اختیاری (مثلاً نام‌های خاص یا موضوع گفتگو)…"
+    },
+    "translate": {
+      "name": "ترجمه",
+      "description": "ترجمه‌ی روان و دقیق متن به زبان دلخواه",
+      "placeholder": "متن مورد نظر برای ترجمه را اینجا بنویسید یا بچسبانید…"
+    },
+    "summarize": {
+      "name": "خلاصه‌سازی",
+      "description": "خلاصه‌ی ساختاریافته از نکات اصلی متن",
+      "placeholder": "متن طولانی را اینجا قرار دهید تا خلاصه شود…"
+    },
+    "free": {
+      "name": "پرسش آزاد",
+      "description": "گفتگو یا ادامه‌ی مستقیم پیام بدون قالب ثابت",
+      "placeholder": "پیام یا پرسش خود را بنویسید…"
+    }
+  },
+  "io": {
+    "filters": {
+      "text": "متن",
+      "audio": "صوت",
+      "allFiles": "همه فایل‌ها"
+    }
+  },
+  "agy": {
+    "browserPreviewPath": "/usr/local/bin/agy (پیش‌نمایش مرورگر)",
+    "toasts": {
+      "cancelFailed": "توقف اجرا ناموفق بود",
+      "alreadyRunning": "یک اجرا هم‌اکنون در حال انجام است",
+      "selectAudioFirst": "ابتدا یک فایل صوتی انتخاب کنید",
+      "emptyInput": "متن ورودی خالی است"
+    },
+    "errors": {
+      "status": "وضعیت: {{status}}",
+      "exitedNoResponse": "agy با کد {{code}} خارج شد و پاسخی نداد.",
+      "unknownCode": "نامشخص"
+    },
+    "mock": {
+      "translate": "This is a **demo translation** ({{language}}) produced by the browser preview.\n\nRun the desktop app with `pnpm tauri dev` to execute the real `agy` CLI.",
+      "transcribe": "**گوینده ۱:** سلام و وقت بخیر. امروز درباره‌ی رابط کاربری جدید AgyShell و هماهنگی آن با Antigravity CLI صحبت می‌کنیم.\n\n**گوینده ۲:** بسیار عالی؛ در حالت واقعی، فایل صوتی از طریق `agy` خوانده و رونویسی می‌شود.",
+      "correct": "سلام! امروز درباره‌ی برنامه‌ی جدید **AgyShell** صحبت می‌کنیم.\n\nاین خروجی نمایشی در حالت پیش‌نمایش مرورگر تولید شده است؛ برای اجرای واقعی از دستور `pnpm tauri dev` استفاده کنید.",
+      "default": "این یک **پاسخ نمایشی** در حالت پیش‌نمایش مرورگر است.\n\n- خروجی به‌صورت زنده و تدریجی از `agy` دریافت می‌شود.\n- برای اتصال واقعی، برنامه‌ی دسکتاپ را با `pnpm tauri dev` اجرا کنید."
+    }
+  },
+  "models": {
+    "smart": "هوشمند",
+    "agyDefault": "پیش‌فرض agy",
+    "effort": {
+      "low": {
+        "label": "کم",
+        "hint": "سریع و سبک؛ مناسب پرسش و پاسخ روزمره"
+      },
+      "medium": {
+        "label": "متوسط",
+        "hint": "تعادل میان سرعت و دقت؛ مناسب ترجمه و خلاصه"
+      },
+      "high": {
+        "label": "زیاد",
+        "hint": "دقیق و عمیق؛ مناسب تصحیح و متن‌های حساس"
+      },
+      "xhigh": {
+        "label": "خیلی زیاد",
+        "hint": "بیشترین عمق استدلال؛ زمان پاسخ بیشتر"
+      },
+      "max": {
+        "label": "حداکثر",
+        "hint": "حداکثر توان تحلیل مدل"
+      }
+    },
+    "profiles": {
+      "correct": "برای تصحیح دقیق متن، مدل‌های قوی‌تر (مثل Neon یا Carbon) با تفکر زیاد انتخاب می‌شوند.",
+      "transcribe": "برای رونویسی صوت، مدل دقیق با تفکر متوسط انتخاب می‌شود.",
+      "translate": "برای ترجمه‌ی روان و متعادل، سطح تفکر متوسط انتخاب می‌شود.",
+      "summarize": "برای خلاصه‌سازی سریع و منظم، مدل متعادل با تفکر متوسط انتخاب می‌شود.",
+      "free": "برای پرسش و پاسخ سریع، مدل سبک (مثل Hydrogen) با سطح تفکر کم انتخاب می‌شود.",
+      "default": "انتخاب خودکار مدل متعادل با سطح تفکر متوسط."
+    },
+    "reasons": {
+      "manualTask": "انتخاب دستی برای این کار",
+      "globalDefault": "مدل پیش‌فرض تنظیمات"
+    },
+    "picker": {
+      "ariaLabel": "انتخاب مدل و سطح تفکر",
+      "thisTaskFallback": "این کار",
+      "tooltipSmartFor": "انتخاب هوشمند برای «{{task}}»",
+      "tooltipManualFor": "مدل انتخاب‌شده برای «{{task}}»",
+      "heading": "مدل",
+      "refresh": "به‌روزرسانی فهرست مدل‌ها",
+      "smartRecommended": "هوشمند (پیشنهادی این کار)",
+      "unavailableHint": "فهرست مدل‌ها دریافت نشد؛ از تنظیمات می‌توانید نام مدل را دستی وارد کنید.",
+      "thinkingEffort": "سطح تفکر",
+      "variant": "نسخه",
+      "thinkingHint": "سطح تفکر بیشتر پاسخ دقیق‌تر می‌دهد ولی زمان بیشتری می‌برد.",
+      "settingsAndCustom": "تنظیمات مدل و نام سفارشی…"
+    }
+  },
+  "composer": {
+    "busyOtherChat": "پاسخ گفتگوی دیگری در حال نوشته شدن است؛ پس از پایان آن بفرستید.",
+    "stop": "توقف",
+    "run": "اجرا",
+    "audioPlaceholder": "فایل صوتی را با + انتخاب کنید یا روی پنجره بکشید…",
+    "followUpPlaceholder": "پیام بعدی را بنویسید…",
+    "defaultPlaceholder": "پیام خود را بنویسید…",
+    "addAria": "افزودن",
+    "addTooltipAudio": "انتخاب فایل صوتی و گزینه‌های دیگر",
+    "addTooltipText": "خواندن از فایل، چسباندن و پاک کردن",
+    "replaceAudioEllipsis": "جایگزینی فایل صوتی…",
+    "selectAudioEllipsis": "انتخاب فایل صوتی…",
+    "readTextFile": "خواندن متن از فایل",
+    "textExtensionsHint": "TXT، MD",
+    "pasteClipboard": "چسباندن از حافظه",
+    "clearInput": "پاک کردن ورودی",
+    "toasts": {
+      "pickAudioFailed": "انتخاب فایل صوتی ممکن نشد.",
+      "readFileFailed": "خواندن فایل ممکن نشد.",
+      "clipboardEmpty": "حافظه خالی است.",
+      "clipboardReadFailed": "خواندن حافظه ممکن نشد."
+    },
+    "taskPicker": {
+      "heading": "چه کاری انجام شود؟",
+      "managePrompts": "ویرایش و مدیریت پرامپت‌ها…"
+    },
+    "languagePicker": {
+      "label": "زبان مقصد",
+      "labelColon": "زبان مقصد:",
+      "chipTitle": "زبان مقصد: {{language}}",
+      "customPlaceholder": "یا بنویسید…"
+    },
+    "attachments": {
+      "removeAria": "حذف {{name}}",
+      "dropAudio": "فایل صوتی را اینجا رها کنید",
+      "dropText": "فایل متنی را اینجا رها کنید",
+      "dropTextHint": "متن فایل در کادر ورودی بارگذاری می‌شود ({{extensions}})"
+    }
+  },
+  "chat": {
+    "welcomeSubtitle": "تصحیح متن، رونویسی صوت، ترجمه و خلاصه‌سازی با <cli>Antigravity CLI</cli>",
+    "closedBeforeFinish": "برنامه پیش از پایان پاسخ بسته شد",
+    "followUpHint": {
+      "sendingWithTask": "پیام با کار «{{task}}» فرستاده می‌شود.",
+      "switchToFree": "ادامهٔ گفتگو به‌صورت پرسش آزاد"
+    },
+    "olderMessages_one": "نمایش {{batch}} پیام قبلی ({{total}} پیام قدیمی‌تر)",
+    "olderMessages_other": "نمایش {{batch}} پیام قبلی ({{total}} پیام قدیمی‌تر)",
+    "nav": {
+      "ariaLabel": "پرش به پیام‌های ارسالی",
+      "messageNumber": "پیام {{n}}",
+      "messageWithFile": "پیام {{n}} ({{file}})",
+      "jumpToAria": "رفتن به پیام {{n}}: {{label}}",
+      "scrollToBottomAria": "رفتن به آخرین پیام"
+    },
+    "userMessage": {
+      "showLess": "نمایش کمتر",
+      "showMore": "نمایش کامل",
+      "editAndResend": "ویرایش و ارسال دوباره",
+      "showText": "نمایش متن",
+      "hideText": "بستن متن",
+      "jumpToSource": "رفتن به پاسخ مرجع",
+      "quickAction": {
+        "correct": "تصحیح کتابیِ پاسخ بالا",
+        "translate": "ترجمه‌ی پاسخ بالا به {{language}}",
+        "translateNoLang": "ترجمه‌ی پاسخ بالا",
+        "summarize": "تلخیص پاسخ بالا"
+      }
+    },
+    "assistant": {
+      "resultTitle": "نتیجه",
+      "usingToolPrefix": "در حال استفاده از ابزار",
+      "agyProcessing": "agy در حال پردازش…",
+      "writingResponse": "در حال نوشتن پاسخ…",
+      "loadingDiff": "در حال بارگذاری مقایسه…",
+      "errorTitle": "خطا در اجرای <agy>agy</agy>",
+      "tryAgain": "دوباره امتحان کن",
+      "stoppedDefault": "پاسخ متوقف شد.",
+      "resend": "دوباره بفرست",
+      "saveToFile": "ذخیره در فایل",
+      "normalView": "نمای عادی",
+      "compareOriginal": "مقایسه با متن اصلی",
+      "closeCliDetails": "بستن جزئیات CLI",
+      "cliDetails": "جزئیات CLI",
+      "regenerate": "پاسخ دوباره",
+      "moreOptions": "گزینه‌های بیشتر",
+      "saveMarkdown": "ذخیره به‌صورت Markdown",
+      "sendToInput": "انتقال پاسخ به ورودی",
+      "sendToTask": "ارسال به وظیفهٔ دیگر",
+      "deleteExchange": "حذف این پرسش و پاسخ",
+      "nextSteps": {
+        "ariaLabel": "قدم بعدی",
+        "correct": "تصحیح کتابی",
+        "translate": "ترجمه",
+        "summarize": "تلخیص",
+        "translateTitle": "ترجمه به {{language}}",
+        "chooseLanguageAria": "انتخاب زبان ترجمه"
+      },
+      "suggestions": {
+        "toggle": "پیشنهادها",
+        "shorter": "کوتاه‌ترش کن",
+        "formal": "رسمی‌ترش کن",
+        "simpler": "ساده‌تر توضیح بده",
+        "toEnglish": "به انگلیسی"
+      },
+      "cli": {
+        "executedCommand": "فرمان اجراشده",
+        "conversationId": "شناسهٔ گفتگو",
+        "thinkingEffort": "سطح تفکر",
+        "inputTokens": "ورودی",
+        "outputTokens": "خروجی",
+        "thinkingTokens": "تفکر",
+        "totalTokens": "مجموع",
+        "toolSteps": "مراحل ابزار ({{n}})",
+        "sentPrompt": "پرامپت ارسال‌شده",
+        "stderrLog": "گزارش stderr ({{lines}})"
+      }
+    },
+    "diff": {
+      "tooLong": "متن برای نمایش مقایسه بیش از حد طولانی است.",
+      "added": "+ {{n}} افزوده",
+      "removed": "− {{n}} حذف",
+      "noDiff": "تفاوتی یافت نشد"
+    }
+  },
+  "windowControls": {
+    "minimize": "کوچک کردن",
+    "restore": "بازگرداندن اندازه",
+    "maximize": "بزرگ کردن",
+    "close": "بستن"
+  },
+  "header": {
+    "recheck": "بررسی مجدد",
+    "toggleTheme": "تغییر پوسته",
+    "lightTheme": "پوستهٔ روشن",
+    "darkTheme": "پوستهٔ تیره",
+    "settings": "تنظیمات",
+    "settingsUpdateAria": "تنظیمات (به‌روزرسانی agy موجود است)",
+    "settingsUpdateTooltip": "تنظیمات — نسخه‌ی جدید <agy>agy</agy> موجود است",
+    "status": {
+      "running": "در حال اجرا",
+      "runningDetail": "اجرای فرمان <agy>agy</agy> در حال انجام است…",
+      "checkingAria": "در حال بررسی agy",
+      "checkingTitle": "در حال بررسی <agy>agy</agy>",
+      "checkingDetail": "در حال بررسی دسترسی به <cli>Antigravity CLI</cli>…",
+      "notSignedInAria": "وارد حساب نشده‌اید",
+      "notSignedInTooltip": "وارد حساب نشده‌اید — برای اتصال کلیک کنید",
+      "exhausted": "سهمیه‌ی این مدل تمام شده",
+      "exhaustedGroup": "سهمیه‌ی گروه <bdi>{{group}}</bdi> تمام شده است.",
+      "readyAria": "agy آماده",
+      "readyTitle": "<agy>agy</agy> آماده",
+      "notFoundAria": "agy پیدا نشد",
+      "notFoundTitle": "<agy>agy</agy> پیدا نشد",
+      "notFoundDetail": "فایل اجرایی <agy>agy</agy> پیدا نشد. برای تنظیم مسیر کلیک کنید.",
+      "versionLabel": "نسخه:",
+      "pathLabel": "مسیر:",
+      "accountLabel": "حساب:"
+    }
+  },
+  "quota": {
+    "usageAria": "سهمیه‌ی مصرف agy",
+    "title": "سهمیه‌ی مصرف <agy>agy</agy>",
+    "exhausted": "تمام شد",
+    "loading": "در حال دریافت سهمیه…",
+    "loadingAgy": "در حال دریافت سهمیه‌ی <agy>agy</agy>…",
+    "groupExhausted": "سهمیه‌ی <bdi>{{group}}</bdi>: تمام شد",
+    "groupRemaining": "سهمیه‌ی <bdi>{{group}}</bdi>: {{value}}٪ باقی‌مانده",
+    "refresh": "به‌روزرسانی سهمیه",
+    "currentModel": "مدل فعلی",
+    "unavailable": "اطلاعات سهمیه‌ای دریافت نشد.",
+    "lastUpdated": "آخرین به‌روزرسانی: {{time}}",
+    "buckets": {
+      "5h": "محدودیت ۵ ساعته",
+      "weekly": "محدودیت هفتگی"
+    },
+    "reset": {
+      "imminent": "در آستانه‌ی بازنشانی",
+      "lessThanMinute": "بازنشانی تا کمتر از ۱ دقیقه‌ی دیگر",
+      "inSingle": "بازنشانی تا {{part}} دیگر",
+      "inDouble": "بازنشانی تا {{first}} و {{second}} دیگر",
+      "day_one": "{{n}} روز",
+      "day_other": "{{n}} روز",
+      "hour_one": "{{n}} ساعت",
+      "hour_other": "{{n}} ساعت",
+      "minute_one": "{{n}} دقیقه‌ی",
+      "minute_other": "{{n}} دقیقه‌ی"
+    },
+    "updated": {
+      "justNow": "هم‌اکنون",
+      "secondsAgo_one": "{{n}} ثانیه پیش",
+      "secondsAgo_other": "{{n}} ثانیه پیش",
+      "minutesAgo_one": "{{n}} دقیقه پیش",
+      "minutesAgo_other": "{{n}} دقیقه پیش",
+      "atTime": "ساعت {{time}}"
+    }
+  },
+  "sidebar": {
+    "brandAria": "AgyShell — دستیار هوشمند متن و صوت",
+    "brandTooltip": "<brand>AgyShell</brand> — دستیار هوشمند متن و صوت",
+    "collapse": "بستن نوار کناری",
+    "expand": "باز کردن نوار کناری",
+    "newChat": "گفتگوی جدید",
+    "searchPlaceholder": "جستجو…",
+    "clearSearch": "پاک کردن جستجو",
+    "viewOptionsAria": "چیدمان و دسته‌بندی آرشیو",
+    "viewOptionsTooltip": "چیدمان، فیلتر و گروه‌ها",
+    "chatsAria": "گفتگوها",
+    "otherTasks": "سایر کارها",
+    "ungrouped": "بدون گروه",
+    "emptyGroup": "گفتگویی در این گروه نیست",
+    "showMore_one": "نمایش {{n}} گفتگوی دیگر…",
+    "showMore_other": "نمایش {{n}} گفتگوی دیگر…",
+    "chatCount_one": "{{n}} گفتگو",
+    "chatCount_other": "{{n}} گفتگو",
+    "groupCount_one": "{{n}} گروه",
+    "groupCount_other": "{{n}} گروه",
+    "clearAll": "پاک کردن همه",
+    "timeGroups": {
+      "pinned": "سنجاق‌شده",
+      "today": "امروز",
+      "yesterday": "دیروز",
+      "last7Days": "۷ روز گذشته",
+      "last30Days": "۳۰ روز گذشته",
+      "older": "قدیمی‌تر"
+    },
+    "colors": {
+      "indigo": "نیلی",
+      "emerald": "زمردی",
+      "amber": "کهربایی",
+      "rose": "رز",
+      "sky": "آبی",
+      "violet": "بنفش"
+    },
+    "session": {
+      "nameAria": "نام گفتگو",
+      "optionsAria": "گزینه‌های گفتگو",
+      "rename": "تغییر نام",
+      "pin": "سنجاق کردن",
+      "unpin": "برداشتن سنجاق",
+      "moveToGroup": "انتقال به گروه",
+      "removeFromGroup": "خروج از گروه",
+      "createGroupEllipsis": "ساخت گروه جدید…",
+      "delete": "حذف گفتگو"
+    },
+    "viewMenu": {
+      "layoutHeading": "چیدمان آرشیو",
+      "byTime": "بر اساس زمان",
+      "byTask": "بر اساس نوع کار",
+      "byGroup": "بر اساس گروه‌ها",
+      "filterHeading": "فیلتر نوع کار",
+      "allTasks": "همهٔ کارها",
+      "createCustomGroup": "ساخت گروه سفارشی…"
+    },
+    "activeView": {
+      "groups": "نمای گروه‌ها",
+      "tasks": "نمای نوع کار",
+      "filter": "فیلتر: {{name}}",
+      "addGroup": "+ گروه",
+      "resetAria": "بازگشت به نمای عادی"
+    },
+    "empty": {
+      "title": "هنوز گفتگویی نیست",
+      "hint": "گفتگوها پس از ارسال پیام اینجا ذخیره می‌شوند.",
+      "noMatches": "گفتگویی پیدا نشد."
+    },
+    "groupMenu": {
+      "optionsAria": "گزینه‌های گروه",
+      "edit": "ویرایش گروه",
+      "delete": "حذف گروه"
+    },
+    "groupDialog": {
+      "createTitle": "ساخت گروه جدید",
+      "editTitle": "ویرایش گروه",
+      "description": "گفتگوهای مرتبط (مثلاً یک کتاب، پروژه یا دستهٔ ترجمه) را در یک گروه منظم کنید.",
+      "namePlaceholder": "نام گروه (مثلاً: ترجمهٔ کتاب، پروژه دانشگاه…)",
+      "colorLabel": "رنگ برچسب:",
+      "create": "ساخت گروه",
+      "save": "ذخیرهٔ تغییرات"
+    },
+    "clearAllDialog": {
+      "title": "همهٔ گفتگوها پاک شوند؟",
+      "description_one": "هر {{n}} گفتگوی ذخیره‌شده برای همیشه پاک می‌شوند و برنمی‌گردند.",
+      "description_other": "هر {{n}} گفتگوی ذخیره‌شده برای همیشه پاک می‌شوند و برنمی‌گردند.",
+      "confirm": "بله، همه پاک شوند"
+    }
+  },
+  "languagePicker": {
+    "heading": "زبان برنامه را انتخاب کنید",
+    "subtitle": "هر زمان از تنظیمات قابل تغییر است",
+    "cardSubline": "رابط کاربری راست‌به‌چپ با ارقام فارسی"
+  },
+  "backdrop": {
+    "jade": {
+      "title": "یشم",
+      "hint": "سبزآبیِ آرام با نشانی از زعفران؛ خوانا و روشن"
+    },
+    "aurora": {
+      "title": "شفق",
+      "hint": "آبی و بنفش، ملایم"
+    },
+    "girih": {
+      "title": "کاغذی",
+      "hint": "کرم و سفالی، گرم و آرام"
+    },
+    "quantum": {
+      "title": "فیروزه",
+      "hint": "فیروزه‌ای و نیلی"
+    },
+    "helix": {
+      "title": "زمردی",
+      "hint": "سبز ملایم"
+    },
+    "cosmos": {
+      "title": "شب پرستاره",
+      "hint": "بنفش تیره و طلایی"
+    },
+    "plain": {
+      "title": "ساده",
+      "hint": "بی‌نقش، برای تمرکز"
+    }
+  },
+  "settings": {
+    "title": "تنظیمات",
+    "close": "بستن",
+    "navAria": "بخش‌های تنظیمات",
+    "tabs": {
+      "model": {
+        "label": "مدل و پاسخ",
+        "hint": "انتخاب مدل هوش مصنوعی و سطح تفکر پیش‌فرض"
+      },
+      "agy": {
+        "label": "اتصال به <agy>agy</agy>",
+        "hint": "وضعیت نصب و مسیر فایل اجرایی <agy>agy</agy>"
+      },
+      "appearance": {
+        "label": "ظاهر",
+        "hint": "پوسته، پس‌زمینه و اندازهٔ نوشته‌ها"
+      },
+      "prompts": {
+        "label": "وظیفه‌ها",
+        "hint": "ویرایش پرامپت‌ها و ساخت وظیفهٔ جدید"
+      },
+      "backup": {
+        "label": "پشتیبان‌گیری",
+        "hint": "صدور، وارد کردن و بازنشانی تنظیمات"
+      },
+      "advanced": {
+        "label": "پیشرفته",
+        "hint": "تنظیمات فنی اجرا، پیش‌متن و گزینه‌های خط فرمان"
+      }
+    },
+    "model": {
+      "title": "مدل و پاسخ",
+      "hint": "انتخاب مدل هوش مصنوعی و میزان دقت پاسخ‌دهی در گفتگوهای جدید.",
+      "defaultModel": {
+        "label": "مدل پیش‌فرض",
+        "hint": "در حالت «هوشمند»، برای هر وظیفه به‌طور خودکار بهترین مدل موجود روی حساب شما انتخاب می‌شود.",
+        "refreshAria": "دریافت و به‌روزرسانی فهرست مدل‌ها",
+        "refresh": "به‌روزرسانی فهرست",
+        "smartAuto": "هوشمند (خودکار بر اساس نوع وظیفه)"
+      },
+      "defaultEffort": {
+        "label": "سطح تفکر پیش‌فرض",
+        "hint": "سطح تفکر بالاتر = پاسخ دقیق‌تر ولی کندتر. در حالت «پیش‌فرض»، بهترین سطح به‌طور خودکار انتخاب می‌شود.",
+        "auto": "پیش‌فرض (خودکار)"
+      }
+    },
+    "agy": {
+      "title": "اتصال به <agy>agy</agy>",
+      "hint": "وضعیت دسترسی به موتور <agy>agy</agy> و مسیر فایل اجرایی آن روی رایانهٔ شما.",
+      "checking": "در حال بررسی <agy>agy</agy>…",
+      "ready": "<agy>agy</agy> آماده است",
+      "notSignedIn": "وارد حساب کاربری نشده‌اید",
+      "unavailable": "<agy>agy</agy> در دسترس نیست",
+      "greenHint": "اگر وضعیت سبز و آماده است، همه‌چیز درست تنظیم شده و نیازی به تغییر این بخش ندارید.",
+      "recheckAria": "بررسی مجدد وضعیت agy",
+      "check": "بررسی",
+      "binLabel": "مسیر فایل اجرایی agy",
+      "binHint": "اگر فقط نام وارد شود، در <path>PATH</path> و مسیرهایی مثل <code>~/.local/bin</code> جستجو می‌شود.",
+      "apply": "اعمال",
+      "account": {
+        "title": "حساب کاربری",
+        "connected": "به حساب <google>Google</google> وصل هستید",
+        "signedInWith": "وارد شده با",
+        "typeConsumer": "حساب شخصی <google>Google</google>",
+        "typeEnterprise": "<cloud>Google Cloud</cloud> / سازمانی"
+      }
+    },
+    "appearance": {
+      "title": "ظاهر",
+      "hint": "انتخاب پوستهٔ روشن یا تیره، رنگ‌بندی پس‌زمینه و اندازهٔ نوشته‌های برنامه.",
+      "language": {
+        "title": "زبان رابط کاربری",
+        "hint": "زبان منوها، اعداد و جهت نمایش برنامه"
+      },
+      "themeMode": {
+        "title": "حالت نمایش",
+        "hint": "روشن، تیره، یا هماهنگ با سیستم",
+        "light": "روشن",
+        "dark": "تیره",
+        "system": "سیستم"
+      },
+      "backdrop": {
+        "title": "پس‌زمینه و رنگ‌ها",
+        "hint": "رنگ‌های کل برنامه هم با پس‌زمینه عوض می‌شود.",
+        "ariaLabel": "تم و پس‌زمینه"
+      },
+      "motion": {
+        "label": "حرکت آرام پس‌زمینه",
+        "hint": "روی رایانه‌های کند خاموش کنید."
+      },
+      "uiScale": {
+        "label": "اندازهٔ نوشته‌ها"
+      },
+      "export": {
+        "title": "خروجی فایل",
+        "hint": "تنظیمات فونت، اندازه و ترازبندی برای ذخیره و باز کردن در Word.",
+        "font": {
+          "label": "فونت Word",
+          "hint": "می‌توانید از فونت‌های پیشنهادی انتخاب کنید یا نام فونت دلخواه را بنویسید.",
+          "placeholder": "نام فونت…",
+          "suggestionsAria": "فونت‌های پیشنهادی"
+        },
+        "fontSize": {
+          "label": "اندازهٔ فونت",
+          "hint": "اندازهٔ متن فارسی/عربی در سند Word (۱۰ تا ۲۴ پوینت).",
+          "pt": "{{value}} pt"
+        },
+        "justify": {
+          "label": "ترازبندی دوطرفه (Justify)",
+          "hint": "هم‌تراز کردن لبه‌های راست و چپ پاراگراف‌ها در سند Word."
+        }
+      }
+    },
+    "prompts": {
+      "title": "وظیفه‌ها",
+      "hint": "ویرایش متن دستور و تنظیمات هر وظیفه؛ می‌توانید وظیفه‌ها را تغییر دهید یا وظیفهٔ جدید بسازید.",
+      "listAria": "فهرست وظیفه‌ها",
+      "newTask": "وظیفه‌ی جدید",
+      "taskFallback": "وظیفه",
+      "unnamed": "بدون نام",
+      "copyName": "{{name}} (کپی)",
+      "sampleInput": "«نمونهٔ متن ورودی شما اینجا قرار می‌گیرد»",
+      "toasts": {
+        "created": "وظیفهٔ جدید ساخته شد",
+        "nameRequired": "نام وظیفه را وارد کنید",
+        "promptRequired": "پرامپت نمی‌تواند خالی باشد",
+        "saved": "تغییرات وظیفه ذخیره شد",
+        "duplicated": "یک کپی از وظیفه ساخته شد",
+        "reset": "وظیفه به حالت پیش‌فرض بازگشت",
+        "deleted": "وظیفه حذف شد"
+      },
+      "promptCard": {
+        "label": "متن دستور (پرامپت)",
+        "hint": "دستوری که هنگام اجرای «{{name}}» برای هوش مصنوعی فرستاده می‌شود.",
+        "editPrompt": "ویرایش پرامپت",
+        "finalPreview": "پیش‌نمایش نهایی",
+        "variablesLabel": "متغیرها:",
+        "insertVariableTitle": "درج {{label}}"
+      },
+      "variables": {
+        "text": "متن ورودی",
+        "file": "مسیر فایل",
+        "file_name": "نام فایل",
+        "language": "زبان مقصد",
+        "translation_rules": "قواعد ترجمه",
+        "transcribe_rules": "قواعد رونویسی",
+        "date": "تاریخ"
+      },
+      "details": {
+        "title": "مشخصات",
+        "hint": "نام، توضیح کوتاه و آیکونی که در فهرست وظیفه‌ها نمایش داده می‌شود.",
+        "iconLabel": "آیکون",
+        "iconTriggerAria": "انتخاب آیکون وظیفه",
+        "iconPickerTitle": "انتخاب آیکون",
+        "nameLabel": "نام وظیفه",
+        "descriptionLabel": "توضیح کوتاه"
+      },
+      "behavior": {
+        "title": "رفتار",
+        "hint": "تعیین نوع ورودی و گزینه‌های کمکی هنگام اجرای این وظیفه.",
+        "inputTypeLabel": "نوع ورودی",
+        "inputTypeHint": "این وظیفه متن دریافت می‌کند یا فایل صوتی؟",
+        "inputText": "متن",
+        "inputAudio": "فایل صوتی",
+        "targetLanguageTitle": "انتخاب زبان مقصد",
+        "variablePrefix": "متغیر",
+        "showDiffTitle": "نمایش مقایسه (Diff)",
+        "showDiffHint": "نمایش تفاوت متن ورودی و خروجی",
+        "defaultLanguageLabel": "زبان مقصد پیش‌فرض",
+        "transcribeStyleLabel": "شیوهٔ رونویسی",
+        "autoCorrectTitle": "بعد از رونویسی، تصحیح کتابی خودکار انجام شود",
+        "autoCorrectHint": "پس از پایان موفق رونویسی، متن به‌طور خودکار برای تصحیح کتابی ارسال می‌شود (سهمیه‌ی بیشتری مصرف می‌کند).",
+        "transcribeStyles": {
+          "tidy": {
+            "label": "مرتب",
+            "hint": "پیش‌فرض؛ متن تمیز با نشانه‌گذاری و پاراگراف‌بندی، مناسب فایل‌های طولانی‌تر از ۳ دقیقه"
+          },
+          "classic": {
+            "label": "کلاسیک",
+            "hint": "سبک کلاسیک با ویرایش سبک برای صوت‌های طولانی"
+          },
+          "simple": {
+            "label": "ساده",
+            "hint": "کلمه‌به‌کلمه؛ مناسب صوت‌های کوتاه تا ۳ دقیقه"
+          },
+          "light": {
+            "label": "سبک",
+            "hint": "مناسب مدل‌های سریع‌تر مثل Flash و Lite؛ بدون تغییر واژگان"
+          }
+        }
+      },
+      "modelOverride": {
+        "title": "مدل این وظیفه (اختیاری)",
+        "sameAsMain": "همان تنظیمات اصلی",
+        "mainSettingsModel": "مدل تنظیمات اصلی",
+        "effortSummary": "سطح تفکر: {{effort}}",
+        "hint": "اگر می‌خواهید این وظیفه همیشه با مدل یا سطح تفکر خاصی اجرا شود، اینجا انتخاب کنید.",
+        "modelLabel": "مدل اختصاصی",
+        "effortLabel": "سطح تفکر اختصاصی"
+      },
+      "actions": {
+        "save": "ذخیرهٔ تغییرات",
+        "duplicate": "تکثیر",
+        "resetDefault": "بازگردانی پیش‌فرض",
+        "delete": "حذف وظیفه"
+      },
+      "deleteDialog": {
+        "title": "حذف «{{name}}»؟",
+        "description": "این وظیفه و پرامپت آن برای همیشه حذف می‌شود و قابل بازگشت نیست.",
+        "confirm": "حذف وظیفه"
+      }
+    },
+    "backup": {
+      "title": "پشتیبان‌گیری",
+      "hint": "ذخیرهٔ نسخهٔ پشتیبان از وظیفه‌ها و پرامپت‌ها، یا بازگردانی تنظیمات به حالت اولیه.",
+      "toasts": {
+        "exported": "پرامپت‌ها صادر شدند",
+        "exportFailed": "صدور ناموفق بود",
+        "invalidFormat": "ساختار فایل معتبر نیست",
+        "imported_one": "{{n}} وظیفه وارد شد",
+        "imported_other": "{{n}} وظیفه وارد شد",
+        "importFailed": "وارد کردن ناموفق بود",
+        "tasksReset": "پرامپت‌های داخلی به پیش‌فرض برگشتند",
+        "settingsReset": "تنظیمات به حالت پیش‌فرض بازگشت"
+      },
+      "export": {
+        "title": "صدور نسخهٔ پشتیبان",
+        "description": "همهٔ وظیفه‌ها، پرامپت‌ها و پیش‌متن عمومی در یک فایل <json>JSON</json> ذخیره می‌شوند تا بتوانید بعداً آن‌ها را بازیابی کنید.",
+        "button": "صدور (<json>JSON</json>)"
+      },
+      "import": {
+        "title": "وارد کردن و جایگزینی",
+        "description": "بارگذاری یک فایل پشتیبان <json>JSON</json>. فهرست وظیفه‌های فعلی با محتوای فایل جدید جایگزین می‌شود.",
+        "button": "وارد کردن و جایگزینی"
+      },
+      "resetTasks": {
+        "title": "بازگردانی پرامپت‌های داخلی",
+        "description": "پرامپت وظیفه‌های اصلی برنامه (تصحیح، رونویسی، ترجمه و…) به متن اولیه برمی‌گردد؛ وظیفه‌های سفارشی شما حفظ می‌شوند.",
+        "button": "بازگردانی پرامپت‌های داخلی",
+        "dialogTitle": "بازگردانی پرامپت‌های داخلی؟",
+        "dialogDescription": "تغییراتی که روی وظیفه‌های داخلی برنامه داده‌اید به متن پیش‌فرض برمی‌گردد. وظیفه‌های سفارشی شما دست‌نخورده باقی می‌مانند.",
+        "dialogConfirm": "بازگردانی پرامپت‌ها"
+      },
+      "resetSettings": {
+        "title": "بازنشانی تنظیمات پیش‌فرض",
+        "description": "همهٔ تنظیمات برنامه (مدل، ظاهر، مسیر <agy>agy</agy> و گزینه‌های پیشرفته) به حالت اولیه برمی‌گردند. گفتگوها و گروه‌های شما حذف نمی‌شوند.",
+        "button": "بازنشانی تنظیمات پیش‌فرض",
+        "dialogTitle": "بازنشانی تنظیمات پیش‌فرض؟",
+        "dialogDescription": "همهٔ تنظیمات مدل، ظاهر، مسیر <agy>agy</agy> و بخش پیشرفته به حالت اولیه برمی‌گردند.",
+        "dialogConfirm": "بازنشانی تنظیمات"
+      }
+    },
+    "advanced": {
+      "title": "پیشرفته",
+      "hint": "تنظیمات فنی اجرای <agy>agy</agy>، آرگومان‌های خط فرمان و پیش‌متن سراسری.",
+      "notice": "این بخش برای کاربران حرفه‌ای است؛ معمولاً نیازی به تغییر آن نیست.",
+      "mode": {
+        "label": "حالت اجرا",
+        "hint": "نحوهٔ دسترسی و عملکرد ابزارهای <agy>agy</agy> (<mode>mode</mode>)"
+      },
+      "timeout": {
+        "label": "محدودیت زمان",
+        "hint": "مثلاً <code>10m</code> برای ۱۰ دقیقه؛ خالی یعنی بدون محدودیت."
+      },
+      "cwd": {
+        "label": "پوشهٔ کاری",
+        "hint": "مسیر اجرای پیش‌فرض <agy>agy</agy>؛ در صورت خالی بودن از پوشهٔ خانه یا فایل صوتی استفاده می‌شود.",
+        "pickAria": "انتخاب پوشهٔ کاری",
+        "pickTooltip": "انتخاب پوشه"
+      },
+      "customModel": {
+        "label": "نام سفارشی مدل",
+        "hint": "در صورت نیاز می‌توانید شناسهٔ دقیق مدل را دستی وارد کنید؛ خالی یعنی حالت هوشمند.",
+        "placeholder": "یا نام مدل را بنویسید…"
+      },
+      "extraArgs": {
+        "label": "آرگومان‌های اضافه",
+        "hint": "هر خط به‌عنوان یک آرگومان جداگانه به فرمان <agy>agy</agy> اضافه می‌شود."
+      },
+      "preamble": {
+        "label": "پیش‌متن عمومی",
+        "hint": "این متن پیش از پرامپت هر وظیفه قرار می‌گیرد. برای غیرفعال‌کردن، آن را خالی بگذارید.",
+        "resetToast": "پیش‌متن به حالت پیش‌فرض برگشت"
+      },
+      "skipPermissions": {
+        "title": "تأیید خودکار همهٔ مجوزها",
+        "description": "با فعال‌کردن پرچم <code>--dangerously-skip-permissions</code> دستور <agy>agy</agy> بدون پرسش هر ابزاری (اجرای فرمان یا تغییر فایل) را اجرا می‌کند. فقط در صورت نیاز و اطمینان کامل روشن کنید."
+      }
+    }
+  },
+  "setup": {
+    "cards": {
+      "notInstalledTitle": "<agy>agy</agy> روی این رایانه نصب نیست",
+      "notInstalledHint": "برای اجرای درخواست‌های هوش مصنوعی باید <agy>agy</agy> نصب شود. می‌توانید همین‌جا با یک کلیک نصبش کنید.",
+      "notSignedInTitle": "به حساب <google>Google</google> وصل نیستید",
+      "notSignedInHint": "برای استفاده از <agy>agy</agy> و دریافت پاسخ، ابتدا به حساب <google>Google</google> خود وصل شوید."
+    },
+    "actions": {
+      "installAgy": "نصب <agy>agy</agy>",
+      "connectAccount": "اتصال به حساب",
+      "switchAccount": "تغییر حساب",
+      "signOut": "خروج از حساب",
+      "updateAgy": "به‌روزرسانی <agy>agy</agy>",
+      "retry": "تلاش دوباره"
+    },
+    "status": {
+      "verifying": "در حال بررسی…"
+    },
+    "details": {
+      "show": "نمایش جزئیات",
+      "hide": "پنهان کردن جزئیات"
+    },
+    "install": {
+      "title": "نصب <agy>agy</agy>",
+      "description": "برنامه به‌طور خودکار <agy>agy</agy> را از منبع رسمی دانلود و روی رایانهٔ شما نصب می‌کند. این کار ممکن است یک دقیقه زمان ببرد.",
+      "running": "در حال دانلود و نصب <agy>agy</agy>…",
+      "success": "<agy>agy</agy> نصب شد",
+      "failed": "نصب <agy>agy</agy> با خطا متوقف شد. پیام‌های زیر را بررسی کنید و دوباره تلاش کنید.",
+      "notDetectedAfterInstall": "نصب به پایان رسید اما فایل اجرایی agy پیدا نشد. مسیر نصب را بررسی کنید یا دوباره تلاش کنید."
+    },
+    "login": {
+      "title": "اتصال به حساب <google>Google</google>",
+      "description": "صفحه‌ی ورود <google>Google</google> در مرورگر باز می‌شود؛ پس از ورود، کد نمایش‌داده‌شده را اینجا بچسبانید.",
+      "running": "در حال آماده‌سازی لینک ورود…",
+      "waitingCode": "منتظر کد تأیید از مرورگر…",
+      "success": "ورود انجام شد",
+      "failed": "اتصال به حساب کامل نشد. دوباره تلاش کنید.",
+      "codeRejected": "کد پذیرفته نشد؛ دوباره امتحان کنید",
+      "startOver": "شروع دوباره",
+      "notVerifiedAfterExit": "فرآیند بسته شد اما هنوز ورود به حساب تأیید نشد.",
+      "browserOpened": "مرورگر برای ورود باز شد",
+      "openAgain": "باز کردن دوباره",
+      "openLoginPage": "باز کردن صفحه‌ی ورود",
+      "copyLink": "کپی لینک",
+      "linkCopied": "لینک ورود کپی شد",
+      "paste": "چسباندن",
+      "confirm": "تأیید",
+      "codePlaceholder": "کد تأیید یا آدرس صفحه‌ی نهایی را اینجا بچسبانید…",
+      "steps": {
+        "openBrowser": "در مرورگر وارد حساب <google>Google</google> شوید",
+        "copyCode": "کدی را که صفحه نشان می‌دهد کپی کنید",
+        "pasteCode": "کد را اینجا بچسبانید و تأیید را بزنید"
+      }
+    },
+    "logout": {
+      "title": "خروج از حساب <google>Google</google>",
+      "description": "خروج از حساب به‌صورت خودکار انجام می‌شود. در صورت نیاز می‌توانید جزئیات را باز کنید.",
+      "running": "در حال خروج از حساب…",
+      "success": "از حساب خارج شدید",
+      "signInAnother": "ورود به حساب دیگر",
+      "failed": "خروج از حساب انجام نشد. دوباره تلاش کنید.",
+      "timeout": "زمان خروج از حساب به پایان رسید. جزئیات زیر را بررسی کنید یا دوباره تلاش کنید.",
+      "notVerifiedAfterExit": "ترمینال بسته شد اما خروج از حساب هنوز تأیید نشد.",
+      "confirmTitle": "خروج از حساب؟",
+      "confirmDescription": "بعد از خروج، تا دوباره وارد نشوید نمی‌توانید از <agy>agy</agy> استفاده کنید.",
+      "waitForRun": "تا پایان اجرای فعلی صبر کنید",
+      "steps": {
+        "openAgy": "باز کردن <agy>agy</agy>",
+        "sendCommand": "ارسال دستور خروج",
+        "confirmLogout": "تأیید خروج"
+      }
+    },
+    "update": {
+      "title": "به‌روزرسانی <agy>agy</agy>",
+      "description": "نسخه‌ی جدید <agy>agy</agy> دانلود و جایگزین می‌شود. گفتگوها و تنظیمات شما دست‌نخورده باقی می‌مانند.",
+      "descriptionWithVersions": "نسخه‌ی فعلی <cur>{{current}}</cur> به نسخه‌ی جدید <lat>{{latest}}</lat> به‌روزرسانی می‌شود. گفتگوها و تنظیمات شما دست‌نخورده باقی می‌مانند.",
+      "running": "در حال به‌روزرسانی <agy>agy</agy>…",
+      "success": "<agy>agy</agy> به نسخه‌ی <ver>{{version}}</ver> به‌روزرسانی شد",
+      "failed": "به‌روزرسانی <agy>agy</agy> ناموفق بود. دوباره تلاش کنید."
+    }
+  },
+  "export": {
+    "saveAs": "ذخیره به‌صورت {{format}}",
+    "saveDialogTitle": "ذخیره به‌صورت {{format}}",
+    "menuAria": "گزینه‌های ذخیره و خروجی",
+    "openInWord": "باز کردن در Word",
+    "formats": {
+      "word": "Word (\u200e.docx)",
+      "pdf": "PDF",
+      "plainText": "متن ساده (\u200e.txt)",
+      "markdown": "Markdown (\u200e.md)"
+    },
+    "filters": {
+      "word": "سند Word",
+      "pdf": "سند PDF",
+      "plainText": "متن ساده",
+      "markdown": "Markdown"
+    },
+    "actions": {
+      "open": "باز کردن",
+      "revealInFolder": "نمایش در پوشه",
+      "savePermanently": "ذخیره‌ی دائمی…"
+    },
+    "toasts": {
+      "noResult": "هنوز پاسخی برای ذخیره وجود ندارد.",
+      "saving": "در حال ذخیره…",
+      "buildingPdf": "در حال ساخت PDF…",
+      "openingInWord": "در حال باز کردن در Word…",
+      "openedInWord": "در Word باز شد",
+      "openInWordFailed": "باز کردن در Word ممکن نشد.",
+      "saved": "ذخیره شد: {{name}}",
+      "saveFailed": "ذخیره ممکن نشد.",
+      "saveLocked": "ذخیره ممکن نشد. اگر فایل در Word باز است، آن را ببندید و دوباره امتحان کنید.",
+      "openFailed": "باز کردن فایل ممکن نشد.",
+      "revealFailed": "باز کردن پوشه ممکن نشد.",
+      "desktopOnlyWord": "ذخیره در قالب Word (.docx) فقط در برنامه‌ی دسکتاپ در دسترس است.",
+      "desktopOnlyOpenWord": "باز کردن مستقیم در Word فقط در برنامه‌ی دسکتاپ در دسترس است.",
+      "printDialogHint": "پنجره‌ی چاپ باز می‌شود؛ گزینه‌ی «ذخیره به PDF» یا «Print to File» را انتخاب کنید.",
+      "printFailed": "باز کردن پنجره‌ی چاپ ممکن نشد."
+    }
+  }
+}

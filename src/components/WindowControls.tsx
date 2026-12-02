@@ -1,0 +1,86 @@
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+
+import { inTauri } from "@/lib/agy"
+import { cn } from "@/lib/utils"
+
+// The window has no system title bar (`decorations: false`), so the header draws these itself.
+
+function currentWindow() {
+  return getCurrentWindow()
+}
+
+const BUTTON =
+  "grid h-full w-11.5 place-items-center text-foreground/60 transition-colors outline-none hover:text-foreground hover:bg-foreground/8 focus-visible:bg-foreground/8"
+
+export function WindowControls() {
+  const { t } = useTranslation()
+  const [maximized, setMaximized] = useState(false)
+
+  useEffect(() => {
+    if (!inTauri) return
+    let alive = true
+    let unlisten: (() => void) | undefined
+    void (async () => {
+      const w = currentWindow()
+      const sync = async () => {
+        const m = await w.isMaximized()
+        if (alive) setMaximized(m)
+      }
+      await sync()
+      const off = await w.onResized(() => void sync())
+      if (alive) unlisten = off
+      else off()
+    })()
+    return () => {
+      alive = false
+      unlisten?.()
+    }
+  }, [])
+
+  if (!inTauri) return null
+
+  return (
+    // physical order like Windows: minimise, maximise, close (close in the top-right corner)
+    <div dir="ltr" className="flex h-full shrink-0">
+      <button
+        type="button"
+        className={BUTTON}
+        aria-label={t("windowControls.minimize")}
+        onClick={() => void currentWindow().minimize()}
+      >
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+          <path d="M0 5.5h10" stroke="currentColor" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className={BUTTON}
+        aria-label={maximized ? t("windowControls.restore") : t("windowControls.maximize")}
+        onClick={() => void currentWindow().toggleMaximize()}
+      >
+        {maximized ? (
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" aria-hidden>
+            <rect x="0.5" y="2.5" width="7" height="7" rx="1" />
+            <path d="M2.5 2.5v-1a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1" />
+          </svg>
+        ) : (
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" aria-hidden>
+            <rect x="0.5" y="0.5" width="9" height="9" rx="1" />
+          </svg>
+        )}
+      </button>
+      <button
+        type="button"
+        className={cn(BUTTON, "hover:bg-[#c42b1c] hover:text-white")}
+        aria-label={t("windowControls.close")}
+        onClick={() => void currentWindow().close()}
+      >
+        <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" aria-hidden>
+          <path d="M.5.5l9 9m0-9l-9 9" />
+        </svg>
+      </button>
+    </div>
+  )
+}

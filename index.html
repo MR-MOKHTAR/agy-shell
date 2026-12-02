@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>AgyShell</title>
+    <script>
+      // theme and language of the first frame (before the app's styles load)
+      ;(function () {
+        var t = "system"
+        try { t = localStorage.getItem("agyshell.theme") || "system" } catch (e) {}
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        document.documentElement.setAttribute("data-boot-theme", t)
+        try {
+          var raw = localStorage.getItem("agyshell-v2")
+          if (raw) {
+            var parsed = JSON.parse(raw)
+            var lang = parsed && parsed.state && parsed.state.settings && parsed.state.settings.uiLanguage
+            if (lang === "fa" || lang === "ar" || lang === "en") {
+              document.documentElement.lang = lang
+              document.documentElement.dir = lang === "en" ? "ltr" : "rtl"
+            }
+          }
+        } catch (e) {}
+        window.__agySplashStart = Date.now()
+      })()
+    </script>
+    <style>
+      /* no background on html: it would stop body's background reaching the canvas and hide the backdrop */
+      #agyshell-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #1b1f20;
+        color: #edf1f1;
+        font-family: 'Vazirmatn Variable', 'Vazirmatn', Tahoma, sans-serif;
+        transition: opacity 320ms ease-out;
+      }
+      html[lang="en"] #agyshell-splash {
+        font-family: 'Geist Variable', 'Vazirmatn Variable', system-ui, sans-serif;
+      }
+      html[data-boot-theme="light"] #agyshell-splash { background: #f9fbfb; color: #11181b; }
+      #agyshell-splash.splash-exit { opacity: 0; pointer-events: none; }
+      #agyshell-splash.splash-exit .sp-bar::after { animation: none; }
+      .sp-mark {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        animation: sp-in 360ms ease-out both;
+      }
+      .sp-logo {
+        width: 76px;
+        height: 76px;
+        overflow: hidden;
+        border-radius: 20px;
+        box-shadow: 0 10px 26px -14px rgba(4, 40, 46, 0.55);
+      }
+      .sp-name { font-size: 15px; font-weight: 700; opacity: 0.85; }
+      .sp-bar {
+        position: relative;
+        width: 64px;
+        height: 3px;
+        overflow: hidden;
+        border-radius: 3px;
+        background: currentColor;
+        opacity: 0.16;
+      }
+      .sp-bar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 40%;
+        border-radius: inherit;
+        background: currentColor;
+        animation: sp-slide 1.1s ease-in-out infinite;
+      }
+      @keyframes sp-in { from { opacity: 0; transform: translateY(4px); } }
+      @keyframes sp-slide { from { transform: translateX(160%); } to { transform: translateX(-100%); } }
+      @media (prefers-reduced-motion: reduce) {
+        .sp-mark, .sp-bar::after { animation: none; }
+        #agyshell-splash { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- shown before the app's code loads; SplashScreen.tsx removes it -->
+    <div id="agyshell-splash" role="status" aria-label="AgyShell در حال باز شدن است">
+      <div class="sp-mark">
+        <div class="sp-logo">
+          <svg viewBox="64 64 896 896" width="100%" height="100%" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="sp-bg" x1="128" y1="64" x2="896" y2="960" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#056A6E" />
+                <stop offset="100%" stop-color="#044E58" />
+              </linearGradient>
+            </defs>
+
+            <rect x="64" y="64" width="896" height="896" fill="url(#sp-bg)" />
+
+            <rect x="316" y="558" width="132" height="50" fill="#E3A940" />
+            <path
+              d="M252 700 L350 320 H414 L512 700 H450 L382 396 L314 700 Z"
+              fill="#F6F3EA"
+            />
+            <path
+              d="M728 382 C719 357 698 345 654 345 C609 345 574 378 574 420 C574 468 609 486 654 504 C704 524 742 544 742 594 C742 639 703 675 654 675 C604 675 579 659 569 631"
+              stroke="#F6F3EA"
+              stroke-width="58"
+              stroke-linecap="butt"
+            />
+          </svg>
+        </div>
+        <div class="sp-name">AgyShell</div>
+        <div class="sp-bar" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

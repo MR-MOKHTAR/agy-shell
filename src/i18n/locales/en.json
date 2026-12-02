@@ -1,0 +1,893 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "default": "Default",
+    "loadingApp": "Opening AgyShell",
+    "percent": "{{value}}%",
+    "listSeparator": ", ",
+    "copy": "Copy",
+    "copied": "Copied",
+    "saved": "Saved",
+    "saveFailed": "Save failed",
+    "toasts": {
+      "noAudioTask": "No audio task is configured",
+      "fileSelected": "Selected \"{{name}}\"",
+      "fileLoaded": "Loaded \"{{name}}\"",
+      "fileReadFailed": "Failed to read file",
+      "copiedResponse": "Response copied to clipboard",
+      "copyFailed": "Copy failed"
+    }
+  },
+  "units": {
+    "bytes_one": "{{n}} B",
+    "bytes_other": "{{n}} B",
+    "kb": "{{n}} KB",
+    "mb": "{{n}} MB",
+    "second_one": "{{n}} second",
+    "second_other": "{{n}} seconds",
+    "minute_one": "{{n}} minute",
+    "minute_other": "{{n}} minutes",
+    "minutesAndSeconds": "{{minutes}} and {{seconds}}",
+    "word_one": "{{n}} word",
+    "word_other": "{{n}} words",
+    "char_one": "{{n}} character",
+    "char_other": "{{n}} characters",
+    "token_one": "{{n}} token",
+    "token_other": "{{n}} tokens",
+    "line_one": "{{n}} line",
+    "line_other": "{{n}} lines",
+    "shortSec": "{{n}}s"
+  },
+  "languages": {
+    "fa": "Persian",
+    "prs": "Dari",
+    "ps": "Pashto",
+    "en": "English",
+    "ar": "Arabic",
+    "tr": "Turkish",
+    "ur": "Urdu",
+    "ru": "Russian",
+    "de": "German",
+    "fr": "French",
+    "es": "Spanish",
+    "zh": "Chinese"
+  },
+  "tasks": {
+    "correct": {
+      "name": "Bookish correction",
+      "description": "Turn raw speech-to-text lesson transcripts into formal, well-structured prose",
+      "placeholder": "Paste your transcribed lesson or speech text here…"
+    },
+    "transcribe": {
+      "name": "Transcribe audio",
+      "description": "Convert an audio file into an accurate written transcript",
+      "placeholder": "Optional notes or context (e.g., proper names or topic)…"
+    },
+    "translate": {
+      "name": "Translate",
+      "description": "Fluent, accurate translation into your chosen language",
+      "placeholder": "Write or paste the text to translate here…"
+    },
+    "summarize": {
+      "name": "Summarize",
+      "description": "Structured summary of the main points of a text",
+      "placeholder": "Paste a long text here to summarize…"
+    },
+    "free": {
+      "name": "Free chat",
+      "description": "Direct conversation or follow-up without a fixed template",
+      "placeholder": "Write your message or question…"
+    }
+  },
+  "io": {
+    "filters": {
+      "text": "Text",
+      "audio": "Audio",
+      "allFiles": "All files"
+    }
+  },
+  "agy": {
+    "browserPreviewPath": "/usr/local/bin/agy (browser preview)",
+    "toasts": {
+      "cancelFailed": "Failed to stop run",
+      "alreadyRunning": "A run is already in progress",
+      "selectAudioFirst": "Select an audio file first",
+      "emptyInput": "Input text is empty"
+    },
+    "errors": {
+      "status": "Status: {{status}}",
+      "exitedNoResponse": "agy exited with code {{code}} without a response.",
+      "unknownCode": "unknown"
+    },
+    "mock": {
+      "translate": "This is a **demo translation** ({{language}}) produced by the browser preview.\n\nRun the desktop app with `pnpm tauri dev` to execute the real `agy` CLI.",
+      "transcribe": "**Speaker 1:** Hello and welcome. Today we're talking about the new AgyShell interface and how it works with Antigravity CLI.\n\n**Speaker 2:** Sounds great—in the desktop app, the audio file is read and transcribed via `agy`.",
+      "correct": "Hello! Today we're talking about the new **AgyShell** app.\n\nThis demo output was generated in browser preview mode; run `pnpm tauri dev` to execute the real CLI.",
+      "default": "This is a **demo response** in browser preview mode.\n\n- Output streams live from `agy`.\n- Launch the desktop app with `pnpm tauri dev` for real execution."
+    }
+  },
+  "models": {
+    "smart": "Smart",
+    "agyDefault": "agy default",
+    "effort": {
+      "low": {
+        "label": "Low",
+        "hint": "Fast and light; great for everyday Q&A"
+      },
+      "medium": {
+        "label": "Medium",
+        "hint": "Balanced speed and accuracy; great for translation and summaries"
+      },
+      "high": {
+        "label": "High",
+        "hint": "Thorough and accurate; great for editing and sensitive text"
+      },
+      "xhigh": {
+        "label": "Extra High",
+        "hint": "Deepest reasoning; longer response time"
+      },
+      "max": {
+        "label": "Max",
+        "hint": "Maximum model reasoning power"
+      }
+    },
+    "profiles": {
+      "correct": "For accurate text editing, stronger models (like Neon or Carbon) with High thinking are chosen.",
+      "transcribe": "For audio transcription, an accurate model with Medium thinking is chosen.",
+      "translate": "For fluent, balanced translation, Medium thinking is chosen.",
+      "summarize": "For fast, structured summaries, a balanced model with Medium thinking is chosen.",
+      "free": "For quick Q&A, a lightweight model (like Hydrogen) with Low thinking is chosen.",
+      "default": "Automatically picks a balanced model with Medium thinking."
+    },
+    "reasons": {
+      "manualTask": "Manually chosen for this task",
+      "globalDefault": "Default model from Settings"
+    },
+    "picker": {
+      "ariaLabel": "Choose model and thinking effort",
+      "thisTaskFallback": "this task",
+      "tooltipSmartFor": "Smart choice for \"{{task}}\"",
+      "tooltipManualFor": "Selected model for \"{{task}}\"",
+      "heading": "Model",
+      "refresh": "Refresh model list",
+      "smartRecommended": "Smart (recommended for task)",
+      "unavailableHint": "Could not fetch models; you can enter a model name manually in Settings.",
+      "thinkingEffort": "Thinking effort",
+      "variant": "Variant",
+      "thinkingHint": "Higher thinking effort gives more thorough answers but takes longer.",
+      "settingsAndCustom": "Model settings & custom name…"
+    }
+  },
+  "composer": {
+    "busyOtherChat": "Another chat is currently running; send once it finishes.",
+    "stop": "Stop",
+    "run": "Run",
+    "audioPlaceholder": "Choose an audio file with + or drag and drop onto the window…",
+    "followUpPlaceholder": "Write a follow-up message…",
+    "defaultPlaceholder": "Write your message…",
+    "addAria": "Add",
+    "addTooltipAudio": "Choose audio file and more options",
+    "addTooltipText": "Load from file, paste, or clear",
+    "replaceAudioEllipsis": "Replace audio file…",
+    "selectAudioEllipsis": "Choose audio file…",
+    "readTextFile": "Load text from file",
+    "textExtensionsHint": "TXT, MD",
+    "pasteClipboard": "Paste from clipboard",
+    "clearInput": "Clear input",
+    "toasts": {
+      "pickAudioFailed": "Could not pick audio file.",
+      "readFileFailed": "Could not read file.",
+      "clipboardEmpty": "Clipboard is empty.",
+      "clipboardReadFailed": "Could not read clipboard."
+    },
+    "taskPicker": {
+      "heading": "What would you like to do?",
+      "managePrompts": "Edit & manage prompts…"
+    },
+    "languagePicker": {
+      "label": "Target language",
+      "labelColon": "Target language:",
+      "chipTitle": "Target language: {{language}}",
+      "customPlaceholder": "Or type one…"
+    },
+    "attachments": {
+      "removeAria": "Remove {{name}}",
+      "dropAudio": "Drop audio file here",
+      "dropText": "Drop text file here",
+      "dropTextHint": "File text will be loaded into the composer ({{extensions}})"
+    }
+  },
+  "chat": {
+    "welcomeSubtitle": "Proofread text, transcribe audio, translate, and summarize with <cli>Antigravity CLI</cli>",
+    "closedBeforeFinish": "App was closed before the response finished",
+    "followUpHint": {
+      "sendingWithTask": "Sending with \"{{task}}\".",
+      "switchToFree": "Continue as free chat"
+    },
+    "olderMessages_one": "Show {{batch}} earlier message ({{total}} older)",
+    "olderMessages_other": "Show {{batch}} earlier messages ({{total}} older)",
+    "nav": {
+      "ariaLabel": "Jump to sent messages",
+      "messageNumber": "Message {{n}}",
+      "messageWithFile": "Message {{n}} ({{file}})",
+      "jumpToAria": "Go to message {{n}}: {{label}}",
+      "scrollToBottomAria": "Scroll to latest message"
+    },
+    "userMessage": {
+      "showLess": "Show less",
+      "showMore": "Show full message",
+      "editAndResend": "Edit & resend",
+      "showText": "Show text",
+      "hideText": "Hide text",
+      "jumpToSource": "Jump to source answer",
+      "quickAction": {
+        "correct": "Bookish correction of the answer above",
+        "translate": "Translation of the answer above to {{language}}",
+        "translateNoLang": "Translation of the answer above",
+        "summarize": "Summary of the answer above"
+      }
+    },
+    "assistant": {
+      "resultTitle": "Result",
+      "usingToolPrefix": "Using tool",
+      "agyProcessing": "agy is processing…",
+      "writingResponse": "Writing response…",
+      "loadingDiff": "Loading diff…",
+      "errorTitle": "Error running <agy>agy</agy>",
+      "tryAgain": "Try again",
+      "stoppedDefault": "Response stopped.",
+      "resend": "Resend",
+      "saveToFile": "Save to file",
+      "normalView": "Normal view",
+      "compareOriginal": "Compare with original",
+      "closeCliDetails": "Hide CLI details",
+      "cliDetails": "CLI details",
+      "regenerate": "Regenerate",
+      "moreOptions": "More options",
+      "saveMarkdown": "Save as Markdown",
+      "sendToInput": "Send response to input",
+      "sendToTask": "Send to another task",
+      "deleteExchange": "Delete this exchange",
+      "nextSteps": {
+        "ariaLabel": "Next step",
+        "correct": "Bookish correction",
+        "translate": "Translate",
+        "summarize": "Summarize",
+        "translateTitle": "Translate to {{language}}",
+        "chooseLanguageAria": "Choose translation language"
+      },
+      "suggestions": {
+        "toggle": "Suggestions",
+        "shorter": "Make it shorter",
+        "formal": "Make it more formal",
+        "simpler": "Explain more simply",
+        "toEnglish": "Translate to English"
+      },
+      "cli": {
+        "executedCommand": "Executed command",
+        "conversationId": "Conversation ID",
+        "thinkingEffort": "Thinking effort",
+        "inputTokens": "Input",
+        "outputTokens": "Output",
+        "thinkingTokens": "Thinking",
+        "totalTokens": "Total",
+        "toolSteps": "Tool steps ({{n}})",
+        "sentPrompt": "Sent prompt",
+        "stderrLog": "stderr log ({{lines}})"
+      }
+    },
+    "diff": {
+      "tooLong": "Text is too long to display a diff.",
+      "added": "+{{n}} added",
+      "removed": "−{{n}} removed",
+      "noDiff": "No differences found"
+    }
+  },
+  "windowControls": {
+    "minimize": "Minimize",
+    "restore": "Restore",
+    "maximize": "Maximize",
+    "close": "Close"
+  },
+  "header": {
+    "recheck": "Recheck",
+    "toggleTheme": "Toggle theme",
+    "lightTheme": "Light theme",
+    "darkTheme": "Dark theme",
+    "settings": "Settings",
+    "settingsUpdateAria": "Settings (agy update available)",
+    "settingsUpdateTooltip": "Settings — a new version of <agy>agy</agy> is available",
+    "status": {
+      "running": "Running",
+      "runningDetail": "Running <agy>agy</agy> command…",
+      "checkingAria": "Checking agy",
+      "checkingTitle": "Checking <agy>agy</agy>",
+      "checkingDetail": "Checking access to <cli>Antigravity CLI</cli>…",
+      "notSignedInAria": "Not signed in",
+      "notSignedInTooltip": "Not signed in — click to connect your account",
+      "exhausted": "Model quota exhausted",
+      "exhaustedGroup": "Quota for <bdi>{{group}}</bdi> is exhausted.",
+      "readyAria": "agy ready",
+      "readyTitle": "<agy>agy</agy> ready",
+      "notFoundAria": "agy not found",
+      "notFoundTitle": "<agy>agy</agy> not found",
+      "notFoundDetail": "Could not find <agy>agy</agy> executable. Click to configure path.",
+      "versionLabel": "Version:",
+      "pathLabel": "Path:",
+      "accountLabel": "Account:"
+    }
+  },
+  "quota": {
+    "usageAria": "agy usage quota",
+    "title": "<agy>agy</agy> usage quota",
+    "exhausted": "Exhausted",
+    "loading": "Loading quota…",
+    "loadingAgy": "Loading <agy>agy</agy> quota…",
+    "groupExhausted": "<bdi>{{group}}</bdi> quota: Exhausted",
+    "groupRemaining": "<bdi>{{group}}</bdi> quota: {{value}}% remaining",
+    "refresh": "Refresh quota",
+    "currentModel": "Current model",
+    "unavailable": "Could not load quota info.",
+    "lastUpdated": "Last updated: {{time}}",
+    "buckets": {
+      "5h": "5-hour limit",
+      "weekly": "Weekly limit"
+    },
+    "reset": {
+      "imminent": "Resetting soon",
+      "lessThanMinute": "Resets in less than a minute",
+      "inSingle": "Resets in {{part}}",
+      "inDouble": "Resets in {{first}} and {{second}}",
+      "day_one": "{{n}} day",
+      "day_other": "{{n}} days",
+      "hour_one": "{{n}} hour",
+      "hour_other": "{{n}} hours",
+      "minute_one": "{{n}} minute",
+      "minute_other": "{{n}} minutes"
+    },
+    "updated": {
+      "justNow": "Just now",
+      "secondsAgo_one": "{{n}} second ago",
+      "secondsAgo_other": "{{n}} seconds ago",
+      "minutesAgo_one": "{{n}} minute ago",
+      "minutesAgo_other": "{{n}} minutes ago",
+      "atTime": "at {{time}}"
+    }
+  },
+  "sidebar": {
+    "brandAria": "AgyShell — Smart text & audio assistant",
+    "brandTooltip": "<brand>AgyShell</brand> — Smart text & audio assistant",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "newChat": "New chat",
+    "searchPlaceholder": "Search…",
+    "clearSearch": "Clear search",
+    "viewOptionsAria": "Archive layout and grouping",
+    "viewOptionsTooltip": "Layout, filter, and groups",
+    "chatsAria": "Chats",
+    "otherTasks": "Other tasks",
+    "ungrouped": "Ungrouped",
+    "emptyGroup": "No chats in this group",
+    "showMore_one": "Show {{n}} more chat…",
+    "showMore_other": "Show {{n}} more chats…",
+    "chatCount_one": "{{n}} chat",
+    "chatCount_other": "{{n}} chats",
+    "groupCount_one": "{{n}} group",
+    "groupCount_other": "{{n}} groups",
+    "clearAll": "Clear all",
+    "timeGroups": {
+      "pinned": "Pinned",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "last7Days": "Last 7 days",
+      "last30Days": "Last 30 days",
+      "older": "Older"
+    },
+    "colors": {
+      "indigo": "Indigo",
+      "emerald": "Emerald",
+      "amber": "Amber",
+      "rose": "Rose",
+      "sky": "Sky",
+      "violet": "Violet"
+    },
+    "session": {
+      "nameAria": "Chat title",
+      "optionsAria": "Chat options",
+      "rename": "Rename",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "moveToGroup": "Move to group",
+      "removeFromGroup": "Remove from group",
+      "createGroupEllipsis": "New group…",
+      "delete": "Delete chat"
+    },
+    "viewMenu": {
+      "layoutHeading": "Group archive by",
+      "byTime": "Date",
+      "byTask": "Task type",
+      "byGroup": "Groups",
+      "filterHeading": "Filter by task",
+      "allTasks": "All tasks",
+      "createCustomGroup": "New custom group…"
+    },
+    "activeView": {
+      "groups": "Groups view",
+      "tasks": "Tasks view",
+      "filter": "Filter: {{name}}",
+      "addGroup": "+ Group",
+      "resetAria": "Reset to default view"
+    },
+    "empty": {
+      "title": "No chats yet",
+      "hint": "Your chats will appear here after you send a message.",
+      "noMatches": "No matching chats found."
+    },
+    "groupMenu": {
+      "optionsAria": "Group options",
+      "edit": "Edit group",
+      "delete": "Delete group"
+    },
+    "groupDialog": {
+      "createTitle": "New group",
+      "editTitle": "Edit group",
+      "description": "Organize related chats (like a book, project, or translation series) into a group.",
+      "namePlaceholder": "Group name (e.g. Book translation, Thesis…)",
+      "colorLabel": "Label color:",
+      "create": "Create group",
+      "save": "Save changes"
+    },
+    "clearAllDialog": {
+      "title": "Delete all chats?",
+      "description_one": "Your {{n}} saved chat will be permanently deleted and cannot be undone.",
+      "description_other": "All {{n}} saved chats will be permanently deleted and cannot be undone.",
+      "confirm": "Yes, delete all"
+    }
+  },
+  "languagePicker": {
+    "heading": "Choose your language",
+    "subtitle": "You can change this anytime in Settings",
+    "cardSubline": "Left-to-right interface"
+  },
+  "backdrop": {
+    "jade": {
+      "title": "Jade",
+      "hint": "Calm petrol teal with a touch of saffron; crisp and legible"
+    },
+    "aurora": {
+      "title": "Aurora",
+      "hint": "Soft blue and violet"
+    },
+    "girih": {
+      "title": "Parchment",
+      "hint": "Warm cream and terracotta"
+    },
+    "quantum": {
+      "title": "Turquoise",
+      "hint": "Cyan and indigo"
+    },
+    "helix": {
+      "title": "Emerald",
+      "hint": "Soft green"
+    },
+    "cosmos": {
+      "title": "Starry Night",
+      "hint": "Deep violet and gold"
+    },
+    "plain": {
+      "title": "Plain",
+      "hint": "Pattern-free, for focus"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "navAria": "Settings sections",
+    "tabs": {
+      "model": {
+        "label": "Model & responses",
+        "hint": "Choose the default AI model and thinking effort"
+      },
+      "agy": {
+        "label": "Connect to <agy>agy</agy>",
+        "hint": "Installation status and <agy>agy</agy> executable path"
+      },
+      "appearance": {
+        "label": "Appearance",
+        "hint": "Theme, backdrop, and text size"
+      },
+      "prompts": {
+        "label": "Tasks",
+        "hint": "Edit prompts and create custom tasks"
+      },
+      "backup": {
+        "label": "Backup",
+        "hint": "Export, import, and reset settings"
+      },
+      "advanced": {
+        "label": "Advanced",
+        "hint": "Execution options, global preamble, and CLI flags"
+      }
+    },
+    "model": {
+      "title": "Model & responses",
+      "hint": "Choose the AI model and reasoning depth for new conversations.",
+      "defaultModel": {
+        "label": "Default model",
+        "hint": "In Smart mode, the best available model on your account is automatically chosen for each task.",
+        "refreshAria": "Fetch and refresh model list",
+        "refresh": "Refresh list",
+        "smartAuto": "Smart (auto by task type)"
+      },
+      "defaultEffort": {
+        "label": "Default thinking effort",
+        "hint": "Higher effort means more thorough but slower answers. In Default mode, the best level is chosen automatically.",
+        "auto": "Default (auto)"
+      }
+    },
+    "agy": {
+      "title": "Connect to <agy>agy</agy>",
+      "hint": "Status of the <agy>agy</agy> engine and its executable path on your computer.",
+      "checking": "Checking <agy>agy</agy>…",
+      "ready": "<agy>agy</agy> is ready",
+      "notSignedIn": "Not signed in to your account",
+      "unavailable": "<agy>agy</agy> is unavailable",
+      "greenHint": "If the status is green and ready, everything is set up properly and no changes are needed.",
+      "recheckAria": "Recheck agy status",
+      "check": "Check",
+      "binLabel": "agy executable path",
+      "binHint": "If only a name is given, it is searched in <path>PATH</path> and folders like <code>~/.local/bin</code>.",
+      "apply": "Apply",
+      "account": {
+        "title": "Account",
+        "connected": "Connected to your <google>Google</google> account",
+        "signedInWith": "Signed in as",
+        "typeConsumer": "Personal <google>Google</google> account",
+        "typeEnterprise": "<cloud>Google Cloud</cloud> / Enterprise"
+      }
+    },
+    "appearance": {
+      "title": "Appearance",
+      "hint": "Choose light or dark mode, backdrop palette, and text size.",
+      "language": {
+        "title": "Interface language",
+        "hint": "Display language, numerals, and layout direction"
+      },
+      "themeMode": {
+        "title": "Theme mode",
+        "hint": "Light, dark, or match system",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      },
+      "backdrop": {
+        "title": "Backdrop & colors",
+        "hint": "The entire app palette updates with the backdrop.",
+        "ariaLabel": "Theme and backdrop"
+      },
+      "motion": {
+        "label": "Subtle backdrop motion",
+        "hint": "Turn off on slower computers."
+      },
+      "uiScale": {
+        "label": "Text size"
+      },
+      "export": {
+        "title": "File export",
+        "hint": "Font, size, and alignment used when saving or opening answers in Word.",
+        "font": {
+          "label": "Word font",
+          "hint": "Choose a suggested font or type any installed font name.",
+          "placeholder": "Font name…",
+          "suggestionsAria": "Suggested fonts"
+        },
+        "fontSize": {
+          "label": "Font size",
+          "hint": "Body font size in Word documents (10–24 pt).",
+          "pt": "{{value}} pt"
+        },
+        "justify": {
+          "label": "Justify paragraphs",
+          "hint": "Align both edges of body paragraphs in Word documents."
+        }
+      }
+    },
+    "prompts": {
+      "title": "Tasks",
+      "hint": "Edit each task's prompt and options; modify built-in tasks or create your own.",
+      "listAria": "Task list",
+      "newTask": "New task",
+      "taskFallback": "Task",
+      "unnamed": "Untitled",
+      "copyName": "{{name}} (Copy)",
+      "sampleInput": "\"Your sample input text appears here\"",
+      "toasts": {
+        "created": "New task created",
+        "nameRequired": "Enter a task name",
+        "promptRequired": "Prompt cannot be empty",
+        "saved": "Task changes saved",
+        "duplicated": "Task duplicated",
+        "reset": "Task restored to default",
+        "deleted": "Task deleted"
+      },
+      "promptCard": {
+        "label": "Prompt",
+        "hint": "The instruction sent to the AI when running \"{{name}}\".",
+        "editPrompt": "Edit prompt",
+        "finalPreview": "Final preview",
+        "variablesLabel": "Variables:",
+        "insertVariableTitle": "Insert {{label}}"
+      },
+      "variables": {
+        "text": "Input text",
+        "file": "File path",
+        "file_name": "File name",
+        "language": "Target language",
+        "translation_rules": "Translation rules",
+        "transcribe_rules": "Transcription rules",
+        "date": "Date"
+      },
+      "details": {
+        "title": "Details",
+        "hint": "Name, short description, and icon shown in the task list.",
+        "iconLabel": "Icon",
+        "iconTriggerAria": "Choose task icon",
+        "iconPickerTitle": "Choose icon",
+        "nameLabel": "Task name",
+        "descriptionLabel": "Short description"
+      },
+      "behavior": {
+        "title": "Behavior",
+        "hint": "Set the input type and helper options when running this task.",
+        "inputTypeLabel": "Input type",
+        "inputTypeHint": "Does this task take text or an audio file?",
+        "inputText": "Text",
+        "inputAudio": "Audio file",
+        "targetLanguageTitle": "Target language picker",
+        "variablePrefix": "Variable",
+        "showDiffTitle": "Show comparison (Diff)",
+        "showDiffHint": "Highlight differences between input and output",
+        "defaultLanguageLabel": "Default target language",
+        "transcribeStyleLabel": "Transcription style",
+        "autoCorrectTitle": "Auto-run bookish correction after transcription",
+        "autoCorrectHint": "Automatically runs bookish correction once transcription finishes (uses more quota).",
+        "transcribeStyles": {
+          "tidy": {
+            "label": "Tidy",
+            "hint": "Default; clean text with punctuation and paragraphs, best for recordings longer than 3 minutes"
+          },
+          "classic": {
+            "label": "Classic",
+            "hint": "Classic style with light editing for long audio"
+          },
+          "simple": {
+            "label": "Simple",
+            "hint": "Word-for-word; for short audio up to 3 minutes"
+          },
+          "light": {
+            "label": "Light",
+            "hint": "For faster models like Flash/Lite; no word changes"
+          }
+        }
+      },
+      "modelOverride": {
+        "title": "Model for this task (optional)",
+        "sameAsMain": "Same as global settings",
+        "mainSettingsModel": "Global default model",
+        "effortSummary": "Thinking effort: {{effort}}",
+        "hint": "Choose a specific model or thinking effort to always use for this task.",
+        "modelLabel": "Custom model",
+        "effortLabel": "Custom thinking effort"
+      },
+      "actions": {
+        "save": "Save changes",
+        "duplicate": "Duplicate",
+        "resetDefault": "Restore default",
+        "delete": "Delete task"
+      },
+      "deleteDialog": {
+        "title": "Delete \"{{name}}\"?",
+        "description": "This task and its prompt will be permanently deleted and cannot be undone.",
+        "confirm": "Delete task"
+      }
+    },
+    "backup": {
+      "title": "Backup",
+      "hint": "Export a backup of your tasks and prompts, or reset settings to defaults.",
+      "toasts": {
+        "exported": "Prompts exported",
+        "exportFailed": "Export failed",
+        "invalidFormat": "Invalid file structure",
+        "imported_one": "Imported {{n}} task",
+        "imported_other": "Imported {{n}} tasks",
+        "importFailed": "Import failed",
+        "tasksReset": "Built-in prompts restored to defaults",
+        "settingsReset": "Settings reset to defaults"
+      },
+      "export": {
+        "title": "Export backup",
+        "description": "Save all tasks, prompts, and the global preamble to a single <json>JSON</json> file so you can restore them later.",
+        "button": "Export (<json>JSON</json>)"
+      },
+      "import": {
+        "title": "Import & replace",
+        "description": "Load a <json>JSON</json> backup file. Your current task list will be replaced with the contents of the file.",
+        "button": "Import & replace"
+      },
+      "resetTasks": {
+        "title": "Restore built-in prompts",
+        "description": "Resets built-in tasks (proofread, transcribe, translate, etc.) to their original prompts while keeping custom tasks.",
+        "button": "Restore built-in prompts",
+        "dialogTitle": "Restore built-in prompts?",
+        "dialogDescription": "Your edits to built-in tasks will be reset to their default prompts. Custom tasks will remain untouched.",
+        "dialogConfirm": "Restore prompts"
+      },
+      "resetSettings": {
+        "title": "Reset default settings",
+        "description": "Resets all app settings (model, appearance, <agy>agy</agy> path, and advanced options) to defaults. Your chats and groups are not deleted.",
+        "button": "Reset default settings",
+        "dialogTitle": "Reset default settings?",
+        "dialogDescription": "All model, appearance, <agy>agy</agy> path, and advanced settings will be restored to defaults.",
+        "dialogConfirm": "Reset settings"
+      }
+    },
+    "advanced": {
+      "title": "Advanced",
+      "hint": "Technical <agy>agy</agy> execution settings, CLI arguments, and global preamble.",
+      "notice": "This section is for power users; you usually don't need to change it.",
+      "mode": {
+        "label": "Execution mode",
+        "hint": "How <agy>agy</agy> tools behave and request permissions (<mode>mode</mode>)"
+      },
+      "timeout": {
+        "label": "Timeout",
+        "hint": "For example <code>10m</code> for 10 minutes; leave empty for no limit."
+      },
+      "cwd": {
+        "label": "Working directory",
+        "hint": "Default working directory for <agy>agy</agy>; if empty, uses your home folder or the audio file's folder.",
+        "pickAria": "Choose working directory",
+        "pickTooltip": "Choose folder"
+      },
+      "customModel": {
+        "label": "Custom model name",
+        "hint": "Enter an exact model slug manually if needed; leave empty for Smart mode.",
+        "placeholder": "Or type a model name…"
+      },
+      "extraArgs": {
+        "label": "Extra arguments",
+        "hint": "Each line is passed as a separate CLI argument to <agy>agy</agy>."
+      },
+      "preamble": {
+        "label": "Global preamble",
+        "hint": "Prepended before every task prompt. Leave empty to disable.",
+        "resetToast": "Preamble restored to default"
+      },
+      "skipPermissions": {
+        "title": "Auto-approve all permissions",
+        "description": "Enabling <code>--dangerously-skip-permissions</code> lets <agy>agy</agy> run any tool (commands or file edits) without asking. Enable only when needed and fully trusted."
+      }
+    }
+  },
+  "setup": {
+    "cards": {
+      "notInstalledTitle": "<agy>agy</agy> is not installed on this computer",
+      "notInstalledHint": "AgyShell needs <agy>agy</agy> to run AI tasks. You can install it right here with one click.",
+      "notSignedInTitle": "Not connected to a <google>Google</google> account",
+      "notSignedInHint": "Sign in to your <google>Google</google> account so <agy>agy</agy> can answer your requests."
+    },
+    "actions": {
+      "installAgy": "Install <agy>agy</agy>",
+      "connectAccount": "Connect account",
+      "switchAccount": "Switch account",
+      "signOut": "Sign out",
+      "updateAgy": "Update <agy>agy</agy>",
+      "retry": "Retry"
+    },
+    "status": {
+      "verifying": "Verifying…"
+    },
+    "details": {
+      "show": "Show details",
+      "hide": "Hide details"
+    },
+    "install": {
+      "title": "Install <agy>agy</agy>",
+      "description": "AgyShell will download and install <agy>agy</agy> automatically from the official source. This may take about a minute.",
+      "running": "Downloading and installing <agy>agy</agy>…",
+      "success": "<agy>agy</agy> installed",
+      "failed": "Installing <agy>agy</agy> failed. Check the messages below and try again.",
+      "notDetectedAfterInstall": "Installation finished, but the agy executable could not be found. Check the path or try again."
+    },
+    "login": {
+      "title": "Connect <google>Google</google> account",
+      "description": "The <google>Google</google> sign-in page will open in your browser; after signing in, paste the code shown on the page below.",
+      "running": "Preparing sign-in link…",
+      "waitingCode": "Waiting for the authorization code…",
+      "success": "Signed in successfully",
+      "failed": "Sign-in did not complete. Please try again.",
+      "codeRejected": "Code was not accepted; please try again",
+      "startOver": "Start over",
+      "notVerifiedAfterExit": "The process closed before sign-in could be verified.",
+      "browserOpened": "Browser opened for sign-in",
+      "openAgain": "Open again",
+      "openLoginPage": "Open sign-in page",
+      "copyLink": "Copy link",
+      "linkCopied": "Sign-in link copied",
+      "paste": "Paste",
+      "confirm": "Confirm",
+      "codePlaceholder": "Paste the authorization code or callback URL here…",
+      "steps": {
+        "openBrowser": "Sign in to your <google>Google</google> account in the browser",
+        "copyCode": "Copy the code shown on the page",
+        "pasteCode": "Paste the code here and click Confirm"
+      }
+    },
+    "logout": {
+      "title": "Sign out of <google>Google</google>",
+      "description": "Sign-out runs automatically. Expand details below if anything unexpected appears.",
+      "running": "Signing out of your account…",
+      "success": "Signed out",
+      "signInAnother": "Sign in to another account",
+      "failed": "Sign-out failed. Please try again.",
+      "timeout": "Sign-out timed out. Check details below or try again.",
+      "notVerifiedAfterExit": "The terminal closed before sign-out could be verified.",
+      "confirmTitle": "Sign out?",
+      "confirmDescription": "After signing out, you won't be able to use <agy>agy</agy> until you sign in again.",
+      "waitForRun": "Wait until the current run finishes",
+      "steps": {
+        "openAgy": "Open <agy>agy</agy>",
+        "sendCommand": "Send sign-out command",
+        "confirmLogout": "Confirm sign-out"
+      }
+    },
+    "update": {
+      "title": "Update <agy>agy</agy>",
+      "description": "The latest version of <agy>agy</agy> will be downloaded and installed. Your chats and settings will stay untouched.",
+      "descriptionWithVersions": "Updating from <cur>{{current}}</cur> to <lat>{{latest}}</lat>. Your chats and settings will stay untouched.",
+      "running": "Updating <agy>agy</agy>…",
+      "success": "<agy>agy</agy> updated to <ver>{{version}}</ver>",
+      "failed": "Updating <agy>agy</agy> failed. Please try again."
+    }
+  },
+  "export": {
+    "saveAs": "Save as {{format}}",
+    "saveDialogTitle": "Save as {{format}}",
+    "menuAria": "Save & export options",
+    "openInWord": "Open in Word",
+    "formats": {
+      "word": "Word (.docx)",
+      "pdf": "PDF",
+      "plainText": "Plain text (.txt)",
+      "markdown": "Markdown (.md)"
+    },
+    "filters": {
+      "word": "Word document",
+      "pdf": "PDF document",
+      "plainText": "Plain text",
+      "markdown": "Markdown"
+    },
+    "actions": {
+      "open": "Open",
+      "revealInFolder": "Show in folder",
+      "savePermanently": "Save permanently…"
+    },
+    "toasts": {
+      "noResult": "There is no response to save yet.",
+      "saving": "Saving…",
+      "buildingPdf": "Building PDF…",
+      "openingInWord": "Opening in Word…",
+      "openedInWord": "Opened in Word",
+      "openInWordFailed": "Could not open in Word.",
+      "saved": "Saved: {{name}}",
+      "saveFailed": "Save failed.",
+      "saveLocked": "Save failed. If the file is open in Word, close it and try again.",
+      "openFailed": "Could not open file.",
+      "revealFailed": "Could not open folder.",
+      "desktopOnlyWord": "Word (.docx) export is only available in the desktop app.",
+      "desktopOnlyOpenWord": "Opening directly in Word is only available in the desktop app.",
+      "printDialogHint": "Opening the print dialog — choose \"Save as PDF\" or \"Print to File\".",
+      "printFailed": "Could not open print dialog."
+    }
+  }
+}

@@ -1,0 +1,312 @@
+import {
+  AlertTriangle,
+  ArrowUpCircle,
+  CheckCircle2,
+  LogOut,
+  RefreshCw,
+  UserCheck,
+  XCircle,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+
+import { AgySetupCard } from "@/components/AgySetupCard";
+import { PageHeader, Row } from "@/components/settings/shared";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAgyStatus } from "@/hooks/use-agy-status";
+import { inTauri } from "@/lib/agy";
+import { useApp } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+function MaybeDisabledTooltip({
+  disabled,
+  tip,
+  children,
+}: {
+  disabled: boolean;
+  tip: string;
+  children: React.ReactElement;
+}) {
+  if (!disabled) return children;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} className="inline-flex">
+          {children}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{tip}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+export function AgyTab({ open }: { open: boolean }) {
+  const { t } = useTranslation();
+  const settings = useApp((s) => s.settings);
+  const running = useApp((s) => s.running);
+  const updateSettings = useApp((s) => s.updateSettings);
+  const {
+    info,
+    checking,
+    signedIn,
+    apiKeyMode,
+    account,
+    accountPlan,
+    quota,
+    update,
+    check,
+    loadModels,
+    loadQuota,
+    probeAccountPlan,
+    checkUpdate,
+    openSetupDialog,
+    requestLogout,
+  } = useAgyStatus();
+  const [binDraft, setBinDraft] = useState(settings.bin);
+
+  useEffect(() => {
+    if (open) setBinDraft(settings.bin);
+  }, [open, settings.bin]);
+
+  const recheckAll = async (targetBin: string) => {
+    await check(targetBin);
+    if (useAgyStatus.getState().info?.version) {
+      void loadModels(targetBin);
+      void loadQuota(targetBin);
+      void checkUpdate(targetBin);
+    }
+  };
+
+  const applyBin = async () => {
+    const next = binDraft.trim() || "agy";
+    setBinDraft(next);
+    if (next !== settings.bin) {
+      updateSettings({ bin: next });
+    }
+    await recheckAll(next);
+  };
+
+  const ok = !!info?.version && !info.error;
+  const notSignedIn = ok && signedIn === false;
+  const googleSignedIn = ok && (signedIn === true || !!quota) && !apiKeyMode;
+  const updateAvailable = ok && !!update?.available;
+  const isBusy = !!running;
+  const waitTip = t("setup.logout.waitForRun");
+
+  useEffect(() => {
+    if (open && googleSignedIn) {
+      void probeAccountPlan(settings.bin);
+    }
+  }, [open, googleSignedIn, probeAccountPlan, settings.bin]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={<Trans i18nKey="settings.agy.title" components={{ agy: <bdi dir="ltr" /> }} />}
+        hint={<Trans i18nKey="settings.agy.hint" components={{ agy: <bdi dir="ltr" /> }} />}
+      />
+
+      {/* Setup / Sign-in action card */}
+      {inTauri && !checking && info && !ok && <AgySetupCard mode="install" variant="settings" />}
+      {!checking && notSignedIn && <AgySetupCard mode="login" variant="settings" />}
+
+      {/* Live detection status card */}
+      <div
+        className={cn(
+          "settings-card flex flex-wrap items-start gap-3.5 p-4 transition-colors",
+          !checking && ok && !notSignedIn && "border-success/30",
+          !checking && notSignedIn && "border-amber-500/35",
+          !checking && !ok && "border-destructive/30",
+        )}
+      >
+        {checking ? (
+          <Spinner className="mt-0.5 size-5 shrink-0 text-warning" />
+        ) : ok && !notSignedIn ? (
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" />
+        ) : notSignedIn ? (
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-500" />
+        ) : (
+          <XCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
+        )}
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="text-sm font-semibold">
+            {checking ? (
+              <Trans i18nKey="settings.agy.checking" components={{ agy: <bdi dir="ltr" /> }} />
+            ) : notSignedIn ? (
+              t("settings.agy.notSignedIn")
+            ) : ok ? (
+              <Trans i18nKey="settings.agy.ready" components={{ agy: <bdi dir="ltr" /> }} />
+            ) : (
+              <Trans i18nKey="settings.agy.unavailable" components={{ agy: <bdi dir="ltr" /> }} />
+            )}
+          </div>
+          {info?.version && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/85">
+              <span>
+                {t("header.status.versionLabel")}{" "}
+                <bdi dir="ltr" className="font-mono">
+                  {info.version}
+                </bdi>
+              </span>
+              {updateAvailable && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="secondary"
+                  onClick={() => openSetupDialog("update")}
+                  className="h-6 rounded-full border border-primary/30 bg-primary/12 px-2.5 text-[0.7rem] font-medium text-primary hover:bg-primary/20"
+                >
+                  <ArrowUpCircle data-icon="inline-start" />
+                  <Trans i18nKey="setup.actions.updateAgy" components={{ agy: <bdi dir="ltr" /> }} />
+                  {update?.latest && (
+                    <bdi dir="ltr" className="font-mono opacity-85">
+                      ({update.latest})
+                    </bdi>
+                  )}
+                </Button>
+              )}
+            </div>
+          )}
+          {info?.path && (
+            <div className="truncate text-xs text-muted-foreground" title={info.path}>
+              {t("header.status.pathLabel")}{" "}
+              <bdi dir="ltr" className="font-mono">
+                {info.path}
+              </bdi>
+            </div>
+          )}
+          {info?.error && <div className="text-xs leading-5 whitespace-pre-wrap text-destructive">{info.error}</div>}
+          <p className="pt-1 text-xs leading-5 text-muted-foreground">{t("settings.agy.greenHint")}</p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={t("settings.agy.recheckAria")}
+          onClick={() => void recheckAll(settings.bin)}
+          disabled={checking}
+        >
+          <RefreshCw className={cn(checking && "animate-spin")} data-icon="inline-start" />
+          {t("settings.agy.check")}
+        </Button>
+      </div>
+
+      {/* Signed-in Google account card */}
+      {!checking && googleSignedIn && (
+        <div className="settings-card flex flex-wrap items-center gap-3.5 p-4">
+          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-success/12 text-success">
+            <UserCheck className="size-4.5" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="text-sm font-semibold text-foreground">{t("settings.agy.account.title")}</div>
+            {account?.email ? (
+              <>
+                <p className="text-xs leading-5 text-foreground/85">
+                  {t("settings.agy.account.signedInWith")}{" "}
+                  <bdi dir="ltr" className="select-text font-mono font-medium text-foreground">
+                    {account.email}
+                  </bdi>
+                  {accountPlan && (
+                    <>
+                      <span className="mx-1.5 text-muted-foreground">·</span>
+                      <bdi dir="ltr" className="font-medium text-primary">
+                        {accountPlan}
+                      </bdi>
+                    </>
+                  )}
+                </p>
+                {account.auth_method && (
+                  <p className="text-[0.7rem] leading-4 text-muted-foreground">
+                    {account.auth_method.toLowerCase() === "consumer" ? (
+                      <Trans
+                        i18nKey="settings.agy.account.typeConsumer"
+                        components={{ google: <bdi dir="ltr" /> }}
+                      />
+                    ) : (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="cursor-default underline decoration-dotted underline-offset-2">
+                            <Trans
+                              i18nKey="settings.agy.account.typeEnterprise"
+                              components={{ cloud: <bdi dir="ltr" /> }}
+                            />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <bdi dir="ltr" className="font-mono">
+                            {account.auth_method}
+                          </bdi>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-xs leading-5 text-muted-foreground">
+                <Trans i18nKey="settings.agy.account.connected" components={{ google: <bdi dir="ltr" /> }} />
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <MaybeDisabledTooltip disabled={isBusy} tip={waitTip}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isBusy}
+                onClick={() => requestLogout()}
+                className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <LogOut data-icon="inline-start" />
+                {t("setup.actions.signOut")}
+              </Button>
+            </MaybeDisabledTooltip>
+          </div>
+        </div>
+      )}
+
+      {/* Binary path card */}
+      <div className="settings-card px-4">
+        <Row
+          label={t("settings.agy.binLabel")}
+          htmlFor="settings-agy-bin"
+          hint={
+            <Trans
+              i18nKey="settings.agy.binHint"
+              components={{
+                path: <bdi dir="ltr" />,
+                code: (
+                  <code
+                    dir="ltr"
+                    className="rounded bg-foreground/6 px-1 py-0.5 font-mono text-[0.6875rem] [unicode-bidi:isolate]"
+                  />
+                ),
+              }}
+            />
+          }
+        >
+          <div className="flex items-center gap-2">
+            <Input
+              id="settings-agy-bin"
+              dir="ltr"
+              value={binDraft}
+              onChange={(e) => setBinDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void applyBin();
+              }}
+              placeholder="agy"
+              className="w-56 font-mono text-xs placeholder:font-sans"
+            />
+            <Button type="button" size="sm" variant="secondary" onClick={() => void applyBin()} disabled={checking}>
+              {t("settings.agy.apply")}
+            </Button>
+          </div>
+        </Row>
+      </div>
+    </div>
+  );
+}

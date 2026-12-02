@@ -1,0 +1,209 @@
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+
+import { AppHeader } from "@/components/AppHeader";
+import { Backdrop } from "@/components/Backdrop";
+import { ChatView } from "@/components/ChatView";
+import { LanguageOnboarding } from "@/components/LanguageOnboarding";
+import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog";
+import { Sidebar } from "@/components/Sidebar";
+import { SplashScreen } from "@/components/SplashScreen";
+import { DirectionProvider } from "@/components/ui/direction";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useAgyStatus } from "@/hooks/use-agy-status";
+import i18n from "@/i18n";
+import { useUiLanguage } from "@/i18n/useUiLanguage";
+import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
+import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporting";
+import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
+import { focusInput, useApp } from "@/lib/store";
+import { useApplyTheme } from "@/lib/theme";
+
+const SettingsDialog = lazy(() =>
+  import("@/components/SettingsDialog").then((m) => ({ default: m.SettingsDialog })),
+);
+
+const AgySetupDialog = lazy(() =>
+  import("@/components/AgySetupDialog").then((m) => ({ default: m.AgySetupDialog })),
+);
+
+function useBoot() {
+  const bin = useApp((s) => s.settings.bin);
+  const { check, checkUpdate, ensureSkills, loadModels, loadQuota } = useAgyStatus();
+  const skillsBootedRef = useRef(false);
+  const updateCheckedRef = useRef(false);
+
+  useEffect(() => {
+    check(bin).then(() => {
+      if (useAgyStatus.getState().info?.version) {
+        void loadModels(bin);
+        void loadQuota(bin);
+        if (!updateCheckedRef.current) {
+          updateCheckedRef.current = true;
+          void checkUpdate(bin);
+        }
+      }
+      if (!skillsBootedRef.current) {
+        skillsBootedRef.current = true;
+        void ensureSkills();
+      }
+    });
+  }, [bin, check, checkUpdate, ensureSkills, loadModels, loadQuota]);
+
+  // Native Tauri drag & drop: audio -> audio task attachment, text -> composer text.
+  useEffect(() => {
+    if (!inTauri) return;
+    let alive = true;
+    let unlisten: (() => void) | undefined;
+    void getCurrentWebview()
+      .onDragDropEvent(async (e) => {
+        const p = e.payload;
+        if (p.type === "enter" || p.type === "over") {
+          useApp.setState({ dragging: true });
+        } else if (p.type === "leave") {
+          useApp.setState({ dragging: false });
+        } else if (p.type === "drop") {
+          useApp.setState({ dragging: false });
+          const path = p.paths[0];
+          if (!path) return;
+          const st = useApp.getState();
+          const active = st.tasks.find((t) => t.id === st.taskId);
+          if (AUDIO_EXTENSIONS.includes(extOf(path))) {
+            const target = active?.input === "audio" ? active : st.tasks.find((t) => t.input === "audio");
+            if (!target) {
+              toast.error(i18n.t("common.toasts.noAudioTask"));
+              return;
+            }
+            const att = await getFileAttachment(path);
+            st.selectTask(target.id);
+            st.set({ file: att });
+            toast.success(i18n.t("common.toasts.fileSelected", { name: att.name }));
+          } else {
+            try {
+              const text = await readTextFile(path);
+              const target = active?.input === "text" ? active : st.tasks.find((t) => t.input === "text");
+              if (target) st.selectTask(target.id);
+              st.set({ text });
+              toast.success(i18n.t("common.toasts.fileLoaded", { name: nameOf(path) }));
+              focusInput();
+            } catch (err) {
+              toast.error(i18n.t("common.toasts.fileReadFailed"), { description: String(err) });
+            }
+          }
+        }
+      })
+      .then((fn) => {
+        if (alive) unlisten = fn;
+        else fn();
+      });
+    return () => {
+      alive = false;
+      unlisten?.();
+    };
+  }, []);
+}
+
+function useShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (!ctrl || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+
+      const s = useApp.getState();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (s.running) {
+          if (s.running.sessionId === s.activeSessionId) void cancelActiveRun();
+        } else {
+          void runFromComposer();
+        }
+      } else if (e.code === "KeyN" && !e.shiftKey) {
+        e.preventDefault();
+        s.newChat();
+      } else if (e.code === "KeyB" && !e.shiftKey) {
+        e.preventDefault();
+        s.toggleSidebar();
+      } else if (e.key === "," || (e.code === "Comma" && !e.shiftKey)) {
+        e.preventDefault();
+        s.openSettings("agy");
+      } else if (e.code === "KeyS" && !e.shiftKey) {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable ||
+            !!target.closest('[contenteditable="true"]'))
+        ) {
+          return;
+        }
+        if (findLatestFinishedAnswer()) {
+          e.preventDefault();
+          void saveLatestAnswer();
+        }
+      } else if (e.code === "KeyC" && e.shiftKey) {
+        const sess = s.activeSessionId ? s.sessions.find((x) => x.id === s.activeSessionId) : undefined;
+        const lastAssistant = sess?.messages
+          .slice()
+          .reverse()
+          .find((m) => m.role === "assistant" && m.text.trim());
+        if (lastAssistant) {
+          e.preventDefault();
+          void copyText(lastAssistant.text.trim())
+            .then(() => toast.success(i18n.t("common.toasts.copiedResponse")))
+            .catch((err) => toast.error(i18n.t("common.toasts.copyFailed"), { description: String(err) }));
+        }
+      } else if (/^Digit[1-9]$/.test(e.code) && !e.shiftKey) {
+        const task = s.tasks[Number(e.code.slice(5)) - 1];
+        if (!task || s.running) return;
+        e.preventDefault();
+        s.selectTask(task.id);
+        focusInput();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
+
+export default function App() {
+  useBoot();
+  useShortcuts();
+  useApplyTheme();
+  const { dir, isRtl, needsLanguagePicker } = useUiLanguage();
+  const settingsOpen = useApp((s) => s.settingsOpen);
+  const setupDialogKind = useAgyStatus((s) => s.setupDialogKind);
+
+  return (
+    <DirectionProvider dir={dir}>
+      <TooltipProvider delayDuration={400}>
+        <Backdrop />
+        <div className="relative z-10 flex h-full flex-col">
+          <AppHeader />
+          <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            <Sidebar />
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+              <ChatView />
+            </div>
+          </div>
+        </div>
+        <SplashScreen ready />
+        {needsLanguagePicker && <LanguageOnboarding />}
+        <Suspense fallback={null}>{settingsOpen && <SettingsDialog />}</Suspense>
+        <LogoutConfirmDialog />
+        <Suspense fallback={null}>{setupDialogKind && <AgySetupDialog />}</Suspense>
+        <Toaster
+          position={isRtl ? "bottom-left" : "bottom-right"}
+          offset={isRtl ? { bottom: 24, left: 24 } : { bottom: 24, right: 24 }}
+          dir={dir}
+          richColors
+          closeButton
+        />
+      </TooltipProvider>
+    </DirectionProvider>
+  );
+}

@@ -1,0 +1,992 @@
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import { toast } from "sonner";
+import { useAgyStatus } from "@/hooks/use-agy-status";
+import i18n from "@/i18n";
+import type { FileAttachment } from "./io";
+import { resolveTaskModel } from "./models";
+import { isQuotaErrorText, type QuotaBucket, type QuotaGroup, type QuotaInfo } from "./quota";
+import {
+  focusInput,
+  useApp,
+  type ChatMessage,
+  type ChatSession,
+  type MessageStatus,
+  type QuickActionKind,
+  type QuickActionMeta,
+  type StepInfo,
+} from "./store";
+import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset } from "./tasks";
+
+export type { QuotaBucket, QuotaGroup, QuotaInfo };
+
+export const inTauri = isTauri();
+
+export type RunEvent =
+  | { kind: "started"; pid?: number; command: string }
+  | { kind: "json"; data: Record<string, any> }
+  | { kind: "stdout"; line: string }
+  | { kind: "stderr"; line: string }
+  | { kind: "exit"; code: number | null; canceled: boolean }
+  | { kind: "error"; message: string };
+
+export interface AgyInfo {
+  path?: string | null;
+  version?: string | null;
+  error?: string | null;
+}
+
+export interface ModelInfo {
+  slug: string;
+  label: string;
+}
+
+export interface SkillsInfo {
+  dir: string;
+  installed: boolean;
+  updated: boolean;
+  managed: boolean;
+}
+
+export type PtyKind = "install" | "login" | "logout" | "update";
+
+export type PtyEvent =
+  | { type: "data"; data: string }
+  | { type: "exit"; code: number | null };
+
+export interface AgyUpdateInfo {
+  current: string | null;
+  latest: string | null;
+  update_available: boolean;
+}
+
+export interface AccountInfo {
+  email: string;
+  auth_method: string;
+  seen_at?: string | null;
+}
+
+export interface AccountTuiProbe {
+  email: string;
+  plan: string | null;
+}
+
+export async function ensureSkills(): Promise<SkillsInfo> {
+  if (!inTauri) {
+    return {
+      dir: "~/.agents/skills/bookish-correction",
+      installed: false,
+      updated: false,
+      managed: true,
+    };
+  }
+  return invoke<SkillsInfo>("ensure_skills");
+}
+
+export async function detectAgy(bin: string): Promise<AgyInfo> {
+  if (!inTauri) return { path: i18n.t("agy.browserPreviewPath"), version: "agy 0.0.0-demo" };
+  return invoke<AgyInfo>("detect_agy", { bin });
+}
+
+let cachedModels: ModelInfo[] = [];
+
+export async function listModels(bin: string): Promise<ModelInfo[]> {
+  if (!inTauri) {
+    cachedModels = [
+      { slug: "gemini-4-neon-xhigh", label: "Gemini 4 Neon (XHigh)" },
+      { slug: "gemini-4-neon-high", label: "Gemini 4 Neon (High)" },
+      { slug: "gemini-4-neon-medium", label: "Gemini 4 Neon (Medium)" },
+      { slug: "gemini-4-neon-low", label: "Gemini 4 Neon (Low)" },
+      { slug: "gemini-4-carbon-high", label: "Gemini 4 Carbon (High)" },
+      { slug: "gemini-4-carbon-medium", label: "Gemini 4 Carbon (Medium)" },
+      { slug: "gemini-4-carbon-low", label: "Gemini 4 Carbon (Low)" },
+      { slug: "gemini-4-hydrogen-xhigh", label: "Gemini 4 Hydrogen (XHigh)" },
+      { slug: "gemini-4-hydrogen-high", label: "Gemini 4 Hydrogen (High)" },
+      { slug: "gemini-4-hydrogen-medium", label: "Gemini 4 Hydrogen (Medium)" },
+      { slug: "gemini-4-hydrogen-low", label: "Gemini 4 Hydrogen (Low)" },
+      { slug: "gemini-pro-orchestrator-neon", label: "Orchestrator (Gemini 4 Neon High)" },
+      { slug: "gemini-pro-orchestrator", label: "Orchestrator (Gemini 4 Carbon)" },
+      { slug: "claude-opus-5.5-high", label: "Claude Opus 5.5 (High)" },
+      { slug: "claude-opus-5.5-medium", label: "Claude Opus 5.5 (Medium)" },
+      { slug: "claude-opus-5.5-low", label: "Claude Opus 5.5 (Low)" },
+      { slug: "claude-sonnet-5.5-high", label: "Claude Sonnet 5.5 (High)" },
+      { slug: "claude-sonnet-5.5-medium", label: "Claude Sonnet 5.5 (Medium)" },
+      { slug: "claude-sonnet-5.5-low", label: "Claude Sonnet 5.5 (Low)" },
+    ];
+    return cachedModels;
+  }
+  const list = await invoke<ModelInfo[]>("list_models", { bin });
+  cachedModels = list;
+  return list;
+}
+
+export async function getQuota(bin: string): Promise<QuotaInfo> {
+  if (!inTauri) {
+    if (mockLoggedOut) {
+      throw new Error("Not authenticated — please sign in (preview)");
+    }
+    const now = Date.now();
+    const hour = 3_600_000;
+    const min = 60_000;
+    return {
+      description: "Within each group, models share a weekly limit and a 5-hour limit.",
+      groups: [
+        {
+          name: "Gemini Models",
+          description:
+            "Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen, Orchestrator (Neon), Orchestrator (Carbon), Orchestrator (Argon)",
+          buckets: [
+            {
+              id: "gemini-5h",
+              name: "Five Hour Limit Remaining",
+              description: "You have used some of your 5-hour limit.",
+              window: "5h",
+              remaining_fraction: 0.6119,
+              reset_time: new Date(now + 3 * hour + 42 * min).toISOString(),
+            },
+            {
+              id: "gemini-weekly",
+              name: "Weekly Limit Remaining",
+              description: "You have used some of your weekly limit.",
+              window: "weekly",
+              remaining_fraction: 0.8953,
+              reset_time: new Date(now + (6 * 24 + 14) * hour).toISOString(),
+            },
+          ],
+        },
+        {
+          name: "Claude and GPT models",
+          description: "Models within this group: Claude Opus 5.5, Claude Sonnet 5.5",
+          buckets: [
+            {
+              id: "3p-5h",
+              name: "Five Hour Limit Remaining",
+              description: "You have hit your 5-hour limit.",
+              window: "5h",
+              remaining_fraction: 0,
+              reset_time: new Date(now + 27 * min).toISOString(),
+            },
+            {
+              id: "3p-weekly",
+              name: "Weekly Limit Remaining",
+              description: "Weekly limit remaining.",
+              window: "weekly",
+              remaining_fraction: 0.184,
+              reset_time: new Date(now + (3 * 24 + 5) * hour).toISOString(),
+            },
+          ],
+        },
+      ],
+    };
+  }
+  return invoke<QuotaInfo>("get_quota", { bin });
+}
+
+export async function getAccountInfo(): Promise<AccountInfo | null> {
+  if (!inTauri) {
+    return mockLoggedOut
+      ? null
+      : { email: "user@example.com", auth_method: "consumer", seen_at: null };
+  }
+  return invoke<AccountInfo | null>("get_account_info");
+}
+
+export async function probeAccountTui(bin: string): Promise<AccountTuiProbe | null> {
+  if (!inTauri) {
+    return mockLoggedOut ? null : { email: "user@example.com", plan: "Google AI Pro" };
+  }
+  return invoke<AccountTuiProbe | null>("probe_account_tui", { bin });
+}
+
+export async function checkAgyUpdate(bin: string): Promise<AgyUpdateInfo> {
+  if (!inTauri) {
+    return { current: "0.0.0-demo", latest: "0.0.0-demo", update_available: false };
+  }
+  return invoke<AgyUpdateInfo>("check_agy_update", { bin });
+}
+
+export async function ptyStart(
+  kind: PtyKind,
+  cols: number,
+  rows: number,
+  bin: string,
+  onEvent: (ev: PtyEvent) => void,
+): Promise<string> {
+  if (!inTauri) {
+    return mockPtyStart(kind, onEvent);
+  }
+  const channel = new Channel<PtyEvent>();
+  channel.onmessage = onEvent;
+  return invoke<string>("pty_start", { kind, cols, rows, bin, onEvent: channel });
+}
+
+export async function ptyWrite(id: string, data: string): Promise<void> {
+  if (!inTauri) {
+    mockPtyWrite(id, data);
+    return;
+  }
+  await invoke("pty_write", { id, data });
+}
+
+export async function ptyResize(id: string, cols: number, rows: number): Promise<void> {
+  if (!inTauri) return;
+  await invoke("pty_resize", { id, cols, rows });
+}
+
+export async function ptyKill(id: string): Promise<void> {
+  if (!inTauri) {
+    mockPtyKill(id);
+    return;
+  }
+  await invoke("pty_kill", { id });
+}
+
+export async function cancelActiveRun() {
+  const running = useApp.getState().running;
+  if (!running) return;
+  if (!inTauri) {
+    mockCancels.get(running.runId)?.();
+    return;
+  }
+  try {
+    await invoke("cancel_agy", { runId: running.runId });
+  } catch (e) {
+    toast.error(i18n.t("agy.toasts.cancelFailed"), { description: String(e) });
+  }
+}
+
+function dirname(p: string) {
+  const i = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
+  if (i > 0) return p.slice(0, i);
+  if (i === 0) return p[0];
+  return ".";
+}
+
+function summarizeTool(info: any): string | undefined {
+  const params = info?.parameters;
+  if (!params || typeof params !== "object") return undefined;
+  const first =
+    params.CommandLine ?? params.AbsolutePath ?? params.Path ?? params.TargetFile ?? params.Query ?? params.Url;
+  if (typeof first === "string") return first.length > 160 ? first.slice(0, 160) + "…" : first;
+  try {
+    const s = JSON.stringify(params);
+    return s.length > 160 ? s.slice(0, 160) + "…" : s;
+  } catch {
+    return undefined;
+  }
+}
+
+function makeTitle(task: TaskPreset, text: string, file?: FileAttachment | null): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean) return clean.length > 52 ? clean.slice(0, 52) + "…" : clean;
+  const label = taskText(task, "name");
+  if (file) return `${label}: ${file.name}`;
+  return label;
+}
+
+interface ExecuteOptions {
+  task: TaskPreset;
+  text: string;
+  file?: FileAttachment | null;
+  language?: string;
+  sessionId?: string | null;
+  reuseUserMsgId?: string;
+  fresh?: boolean;
+  quickAction?: QuickActionMeta;
+}
+
+async function executeTurn({
+  task,
+  text,
+  file,
+  language,
+  sessionId,
+  reuseUserMsgId,
+  fresh,
+  quickAction,
+}: ExecuteOptions) {
+  const st = useApp.getState();
+  if (st.running) {
+    toast.info(i18n.t("agy.toasts.alreadyRunning"));
+    return;
+  }
+
+  const now = Date.now();
+  const runId = crypto.randomUUID();
+  const existingSession = sessionId ? st.sessions.find((x) => x.id === sessionId) : undefined;
+  const targetSessionId = existingSession ? existingSession.id : crypto.randomUUID();
+  const existingConvId = fresh ? undefined : existingSession?.conversationId;
+
+  // For follow-up turns in an existing agy conversation under the free task, skip repeating the preamble.
+  const preamble = existingConvId && task.id === FOLLOW_UP_TASK ? "" : st.settings.preamble;
+  const prompt = buildPrompt(preamble, task.prompt, {
+    text,
+    file: file?.path,
+    language,
+    transcribeStyle: task.transcribeStyle,
+  });
+
+  const resolved = resolveTaskModel(task, st.settings, cachedModels);
+  const model = resolved.cliModel;
+  const effort = resolved.cliEffort;
+
+  const userMsg: ChatMessage = {
+    id: reuseUserMsgId ?? crypto.randomUUID(),
+    role: "user",
+    text,
+    file: file ?? undefined,
+    taskId: task.id,
+    taskTitle: task.name,
+    language,
+    timestamp: now,
+    ...(quickAction ? { quickAction } : {}),
+  };
+
+  const assistantMsgId = crypto.randomUUID();
+  const assistantMsg: ChatMessage = {
+    id: assistantMsgId,
+    role: "assistant",
+    text: "",
+    taskId: task.id,
+    taskTitle: task.name,
+    timestamp: now + 1,
+    status: "running",
+    stderr: [],
+    steps: [],
+    prompt,
+    model,
+    effort,
+    showDiff: !!task.showDiff && !!text.trim(),
+    sourceText: task.showDiff ? text : undefined,
+    ...(quickAction ? { quickAction } : {}),
+  };
+
+  if (existingSession) {
+    const baseMessages = reuseUserMsgId
+      ? existingSession.messages.filter((m) => m.id !== reuseUserMsgId)
+      : existingSession.messages;
+    st.patchSession(targetSessionId, () => ({
+      updatedAt: now,
+      messages: [...baseMessages, userMsg, assistantMsg],
+    }));
+  } else {
+    const newSession: ChatSession = {
+      id: targetSessionId,
+      title: makeTitle(task, text, file),
+      taskId: task.id,
+      createdAt: now,
+      updatedAt: now,
+      messages: [userMsg, assistantMsg],
+    };
+    st.upsertSession(newSession);
+  }
+
+  st.set({
+    ...(quickAction
+      ? { activeSessionId: st.activeSessionId ?? targetSessionId }
+      : { activeSessionId: targetSessionId }),
+    running: { runId, sessionId: targetSessionId, messageId: assistantMsgId, startedAt: now },
+  });
+
+  const patchMsg = (fn: (m: ChatMessage) => Partial<ChatMessage>) =>
+    useApp.getState().patchMessage(targetSessionId, assistantMsgId, fn);
+
+  let quotaRefreshed = false;
+  let autoCorrectTriggered = false;
+
+  const finish = (status: MessageStatus, extra: Partial<ChatMessage> = {}) => {
+    patchMsg((m) => (m.status === "running" ? { status, finishedAt: Date.now(), ...extra } : {}));
+    const cur = useApp.getState().running;
+    if (cur?.runId === runId) {
+      useApp.getState().setRunning(null);
+    }
+    if (!quotaRefreshed) {
+      quotaRefreshed = true;
+      const appState = useApp.getState();
+      const sess = appState.sessions.find((x) => x.id === targetSessionId);
+      const msg = sess?.messages.find((m) => m.id === assistantMsgId);
+      const errText = [extra.error, msg?.error, ...(msg?.stderr ?? []).slice(-6)].filter(Boolean).join("\n");
+      const agyStatus = useAgyStatus.getState();
+      if (status === "error" && isQuotaErrorText(errText)) {
+        const modelHint = msg?.model || model || resolved.displayFamily || "";
+        if (modelHint) agyStatus.markQuotaExhausted(modelHint);
+      }
+      if (agyStatus.info?.version) {
+        void agyStatus.loadQuota(appState.settings.bin);
+      }
+    }
+    if (
+      !autoCorrectTriggered &&
+      status === "done" &&
+      !quickAction &&
+      task.input === "audio" &&
+      task.autoCorrect
+    ) {
+      const appState = useApp.getState();
+      const sess = appState.sessions.find((x) => x.id === targetSessionId);
+      const msg = sess?.messages.find((m) => m.id === assistantMsgId);
+      const hasCorrectTask = appState.tasks.some((t) => t.id === "correct");
+      if (msg && msg.text.trim().length > 0 && hasCorrectTask && !appState.running) {
+        autoCorrectTriggered = true;
+        queueMicrotask(() => {
+          void runQuickAction(targetSessionId, assistantMsgId, "correct");
+        });
+      }
+    }
+  };
+
+  let seenJson = false;
+
+  const handleJson = (data: Record<string, any>) => {
+    const type = data.event;
+    if (type === "init") {
+      const convId = data.conversation_id as string | undefined;
+      if (convId && !fresh) {
+        useApp.getState().patchSession(targetSessionId, () => ({ conversationId: convId }));
+      }
+      patchMsg((m) => ({ conversationId: convId ?? m.conversationId, model: data.init?.model ?? m.model }));
+    } else if (type === "step_update") {
+      const s = data.step_update ?? {};
+      patchMsg((m) => {
+        const next: Partial<ChatMessage> = {};
+        if (s.step_type === "agent_response" && typeof s.text_delta === "string") {
+          next.text = m.text + s.text_delta;
+        }
+        if (s.step_type && s.step_type !== "agent_response" && s.step_type !== "user_input") {
+          const prevSteps = m.steps ?? [];
+          const step: StepInfo = {
+            index: s.step_index ?? prevSteps.length,
+            type: s.step_type,
+            state: s.state ?? "",
+            tool: s.tool_name ?? s.tool_info?.name,
+            detail: s.tool_info?.error?.message ?? summarizeTool(s.tool_info),
+            duration: s.duration_seconds,
+          };
+          const i = prevSteps.findIndex((x) => x.index === step.index);
+          next.steps =
+            i >= 0
+              ? prevSteps.map((x, k) =>
+                  k === i
+                    ? {
+                        ...x,
+                        ...step,
+                        tool: step.tool ?? x.tool,
+                        detail: step.detail ?? x.detail,
+                        duration: step.duration ?? x.duration,
+                      }
+                    : x,
+                )
+              : [...prevSteps, step];
+        }
+        return next;
+      });
+    } else if (type === "result") {
+      const res = data.result ?? {};
+      const ok = res.status === "SUCCESS";
+      const status: MessageStatus = ok
+        ? "done"
+        : res.status === "CANCELED" || res.status === "INTERRUPTED"
+          ? "canceled"
+          : "error";
+      const convId = (res.conversation_id as string | undefined) || undefined;
+      if (convId && !fresh) {
+        useApp.getState().patchSession(targetSessionId, () => ({ conversationId: convId }));
+      }
+      patchMsg((m) => ({
+        text: typeof res.response === "string" && res.response.trim() ? res.response : m.text,
+        usage: res.usage,
+        duration: res.duration_seconds,
+        conversationId: convId || m.conversationId,
+        error: ok
+          ? undefined
+          : status === "canceled"
+            ? res.error || undefined
+            : res.error || i18n.t("agy.errors.status", { status: res.status }),
+      }));
+      finish(status);
+    }
+  };
+
+  const handle = (ev: RunEvent) => {
+    switch (ev.kind) {
+      case "started":
+        patchMsg(() => ({ command: ev.command }));
+        break;
+      case "json":
+        seenJson = true;
+        handleJson(ev.data);
+        break;
+      case "stdout":
+        if (seenJson) {
+          patchMsg((m) => ({ stderr: [...(m.stderr ?? []), `[stdout] ${ev.line}`].slice(-400) }));
+        } else {
+          patchMsg((m) => ({ text: m.text + ev.line + "\n" }));
+        }
+        break;
+      case "stderr":
+        patchMsg((m) => ({ stderr: [...(m.stderr ?? []), ev.line].slice(-400) }));
+        break;
+      case "error":
+        patchMsg((m) => ({ stderr: [...(m.stderr ?? []), ev.message].slice(-400) }));
+        break;
+      case "exit":
+        if (ev.canceled) {
+          finish("canceled");
+        } else {
+          const sess = useApp.getState().sessions.find((x) => x.id === targetSessionId);
+          const msg = sess?.messages.find((m) => m.id === assistantMsgId);
+          if (msg?.status === "running") {
+            if (ev.code === 0 && msg.text.trim()) {
+              finish("done");
+            } else {
+              const tail = (msg.stderr ?? []).slice(-6).join("\n").trim();
+              finish("error", {
+                error:
+                  tail ||
+                  i18n.t("agy.errors.exitedNoResponse", {
+                    code: ev.code ?? i18n.t("agy.errors.unknownCode"),
+                  }),
+              });
+            }
+          } else {
+            const cur = useApp.getState().running;
+            if (cur?.runId === runId) useApp.getState().setRunning(null);
+          }
+        }
+        break;
+    }
+  };
+
+  if (!inTauri) {
+    mockRun(runId, task, text, language, model, effort, handle);
+    return;
+  }
+
+  const channel = new Channel<RunEvent>();
+  channel.onmessage = handle;
+
+  const settings = useApp.getState().settings;
+  const extraArgs = settings.extraArgs
+    .split("\n")
+    .map((a) => a.trim())
+    .filter(Boolean);
+  const addDirs: string[] = [];
+  if (file?.path) addDirs.push(dirname(file.path));
+  const usesBookishSkill =
+    task.id === "correct" ||
+    task.prompt.includes("bookish-correction") ||
+    prompt.includes("bookish-correction");
+  if (usesBookishSkill) {
+    let skillDir = useAgyStatus.getState().skillsDir;
+    if (!skillDir) {
+      await useAgyStatus.getState().ensureSkills();
+      skillDir = useAgyStatus.getState().skillsDir;
+    }
+    if (skillDir && !addDirs.includes(skillDir)) {
+      addDirs.push(skillDir);
+    }
+  }
+
+  try {
+    await invoke("run_agy", {
+      req: {
+        runId,
+        bin: settings.bin,
+        prompt,
+        model,
+        effort,
+        mode: settings.mode || undefined,
+        cwd: settings.cwd || (file?.path ? dirname(file.path) : undefined),
+        addDirs,
+        timeout: settings.timeout || undefined,
+        conversationId: existingConvId,
+        skipPermissions: settings.skipPermissions,
+        extraArgs,
+      },
+      onEvent: channel,
+    });
+  } catch (e) {
+    finish("error", { error: String(e) });
+  }
+}
+
+export async function runFromComposer() {
+  const st = useApp.getState();
+  const task = st.tasks.find((t) => t.id === st.taskId) ?? st.tasks[0];
+  if (!task) return;
+  const isAudio = task.input === "audio";
+  if (isAudio ? !st.file : !st.text.trim()) {
+    toast.error(isAudio ? i18n.t("agy.toasts.selectAudioFirst") : i18n.t("agy.toasts.emptyInput"));
+    return;
+  }
+  const text = st.text;
+  const file = isAudio ? st.file : null;
+  const language = task.useLanguage ? st.languages[task.id] || task.defaultLanguage || LANGUAGES[0] : undefined;
+  const sessionId = st.activeSessionId;
+
+  st.clearInput();
+  await executeTurn({ task, text, file, language, sessionId });
+}
+
+export async function sendFollowUp(promptText: string) {
+  const st = useApp.getState();
+  const freeTask = st.tasks.find((t) => t.id === FOLLOW_UP_TASK) ?? st.tasks[0];
+  if (!freeTask || !st.activeSessionId) return;
+  await executeTurn({
+    task: freeTask,
+    text: promptText,
+    sessionId: st.activeSessionId,
+  });
+}
+
+export async function runQuickAction(
+  sessionId: string,
+  assistantMessageId: string,
+  targetTaskId: QuickActionKind,
+  language?: string,
+) {
+  const st = useApp.getState();
+  if (st.running) {
+    toast.info(i18n.t("agy.toasts.alreadyRunning"));
+    return;
+  }
+  const sess = st.sessions.find((x) => x.id === sessionId);
+  if (!sess) return;
+  const sourceMsg = sess.messages.find((m) => m.id === assistantMessageId && m.role === "assistant");
+  if (!sourceMsg) return;
+  const sourceText = sourceMsg.text.trim();
+  if (!sourceText) return;
+  const targetTask = st.tasks.find((t) => t.id === targetTaskId);
+  if (!targetTask) return;
+
+  const resolvedLanguage = targetTask.useLanguage
+    ? language || st.settings.quickTranslateLanguage || targetTask.defaultLanguage || LANGUAGES[0]
+    : undefined;
+
+  await executeTurn({
+    task: targetTask,
+    text: sourceText,
+    language: resolvedLanguage,
+    sessionId,
+    fresh: true,
+    quickAction: { fromMessageId: assistantMessageId, kind: targetTaskId },
+  });
+}
+
+export async function retryMessage(sessionId: string, assistantMessageId: string) {
+  const st = useApp.getState();
+  if (st.running) return;
+  const sess = st.sessions.find((x) => x.id === sessionId);
+  if (!sess) return;
+  const idx = sess.messages.findIndex((m) => m.id === assistantMessageId);
+  if (idx < 0) return;
+  const prevUser = idx > 0 && sess.messages[idx - 1].role === "user" ? sess.messages[idx - 1] : undefined;
+  if (!prevUser) return;
+  const task = st.tasks.find((t) => t.id === (prevUser.taskId || sess.taskId)) ?? st.tasks[0];
+  if (!task) return;
+
+  // Trim from the retried assistant message onwards, keeping the user message via reuseUserMsgId.
+  st.patchSession(sessionId, () => ({
+    messages: sess.messages.slice(0, idx),
+  }));
+
+  await executeTurn({
+    task,
+    text: prevUser.text,
+    file: prevUser.file,
+    language: prevUser.language,
+    sessionId,
+    reuseUserMsgId: prevUser.id,
+    fresh: !!prevUser.quickAction,
+    quickAction: prevUser.quickAction,
+  });
+}
+
+export function editAndResend(sessionId: string, userMessageId: string) {
+  const st = useApp.getState();
+  if (st.running) return;
+  const sess = st.sessions.find((x) => x.id === sessionId);
+  if (!sess) return;
+  const idx = sess.messages.findIndex((m) => m.id === userMessageId);
+  if (idx < 0) return;
+  const msg = sess.messages[idx];
+  const kept = sess.messages.slice(0, idx);
+
+  if (kept.length === 0) {
+    st.deleteSession(sessionId);
+  } else {
+    st.patchSession(sessionId, () => ({ messages: kept, updatedAt: Date.now() }));
+  }
+  const nextTaskId = msg.taskId && st.tasks.some((t) => t.id === msg.taskId) ? msg.taskId : st.taskId;
+  st.set({
+    text: msg.text,
+    file: msg.file ?? null,
+    taskId: nextTaskId,
+    ...(msg.language ? { languages: { ...st.languages, [nextTaskId]: msg.language } } : {}),
+  });
+  focusInput();
+}
+
+// ---------------------------------------------------------------------------
+// Browser preview mock (used only when running `pnpm dev` outside Tauri)
+// ---------------------------------------------------------------------------
+
+const mockCancels = new Map<string, () => void>();
+
+function mockRun(
+  id: string,
+  task: TaskPreset,
+  text: string,
+  language: string | undefined,
+  model: string | undefined,
+  effort: string | undefined,
+  emit: (e: RunEvent) => void,
+) {
+  let sample: string;
+  if (task.id === "translate") {
+    sample = i18n.t("agy.mock.translate", { language: language || "English" });
+  } else if (task.id === "transcribe") {
+    sample = i18n.t("agy.mock.transcribe");
+  } else if (task.id === "correct" && text.trim()) {
+    sample = i18n.t("agy.mock.correct");
+  } else {
+    sample = i18n.t("agy.mock.default");
+  }
+
+  const chunks = sample.match(/.{1,5}/gsu) ?? [sample];
+  let i = 0;
+  let stopped = false;
+  const cmdParts = [`agy -p "<prompt>" --output-format stream-json`];
+  if (model) cmdParts.push(`--model ${model}`);
+  if (effort) cmdParts.push(`--effort ${effort}`);
+  emit({ kind: "started", command: cmdParts.join(" ") });
+  emit({ kind: "json", data: { event: "init", conversation_id: id, init: { model: model || "gemini-4-hydrogen-low" } } });
+  emit({ kind: "stderr", line: "[demo] running in browser preview mode" });
+
+  if (task.input === "audio") {
+    emit({
+      kind: "json",
+      data: {
+        event: "step_update",
+        step_update: {
+          step_index: 1,
+          step_type: "tool_call",
+          state: "DONE",
+          tool_name: "read_file",
+          tool_info: { name: "read_file", parameters: { Path: "/home/user/Music/sample-voice.m4a" } },
+          duration_seconds: 0.4,
+        },
+      },
+    });
+  }
+
+  const timer = setInterval(() => {
+    if (stopped) return;
+    if (i < chunks.length) {
+      emit({
+        kind: "json",
+        data: {
+          event: "step_update",
+          step_update: { step_type: "agent_response", state: "ACTIVE", text_delta: chunks[i++] },
+        },
+      });
+    } else {
+      clearInterval(timer);
+      mockCancels.delete(id);
+      emit({
+        kind: "json",
+        data: {
+          event: "result",
+          result: {
+            status: "SUCCESS",
+            response: sample,
+            duration_seconds: 1.8,
+            usage: { input_tokens: 940, output_tokens: 165, total_tokens: 1105 },
+          },
+        },
+      });
+      emit({ kind: "exit", code: 0, canceled: false });
+    }
+  }, 30);
+
+  mockCancels.set(id, () => {
+    stopped = true;
+    clearInterval(timer);
+    mockCancels.delete(id);
+    emit({ kind: "exit", code: null, canceled: true });
+  });
+}
+
+interface MockPtyHandle {
+  write: (data: string) => void;
+  kill: () => void;
+}
+
+const mockPtys = new Map<string, MockPtyHandle>();
+let mockPtySeq = 1;
+let mockLoggedOut = false;
+
+function mockPtyStart(kind: PtyKind, onEvent: (ev: PtyEvent) => void): string {
+  const id = `mock-pty-${mockPtySeq++}`;
+
+  if (kind === "logout") {
+    const bootLines = [
+      "Welcome to the Antigravity CLI. You are currently not signed in.\r\nSigning in...\r\n",
+      "Antigravity CLI 1.5.22\r\nuser@example.com (Google AI Pro)\r\n\r\n> \r\n? for shortcuts\r\n",
+    ];
+    let idx = 0;
+    let stopped = false;
+    let finishing = false;
+    let menuShown = false;
+    let inputBuf = "";
+    let finishTimer: number | undefined;
+
+    const bootTimer = window.setInterval(() => {
+      if (stopped) return;
+      if (idx < bootLines.length) {
+        onEvent({ type: "data", data: bootLines[idx++] });
+      } else {
+        window.clearInterval(bootTimer);
+      }
+    }, 500);
+
+    mockPtys.set(id, {
+      write: (data) => {
+        if (stopped || finishing) return;
+        if (data === "\x03") return;
+        onEvent({ type: "data", data });
+        inputBuf += data;
+        if (!menuShown && inputBuf.includes("/logout")) {
+          menuShown = true;
+          onEvent({
+            type: "data",
+            data: "\r\n/logout   Log out\r\n↑/↓ Navigate · enter Select · tab Complete\r\n",
+          });
+        }
+        if (inputBuf.includes("/logout") && (inputBuf.includes("\r") || inputBuf.includes("\n"))) {
+          finishing = true;
+          finishTimer = window.setTimeout(() => {
+            if (stopped) return;
+            mockLoggedOut = true;
+            onEvent({ type: "data", data: "\r\n\x1b[32mSigned out.\x1b[0m\r\n" });
+          }, 400);
+        }
+      },
+      kill: () => {
+        if (stopped) return;
+        stopped = true;
+        window.clearInterval(bootTimer);
+        if (finishTimer !== undefined) window.clearTimeout(finishTimer);
+        mockPtys.delete(id);
+        onEvent({ type: "exit", code: null });
+      },
+    });
+    return id;
+  }
+
+  if (kind === "login") {
+    const bootLines = [
+      "Open this link in a browser to log in with Google:\r\n\r\n",
+      "  https://accounts.google.com/o/oauth2/auth?access_type=offline&client_id=demo\r\n",
+      "&redirect_uri=https%3A%2F%2Fantigravity.google%2Foauth-callback&response_type=code\r\n\r\n",
+      "Then paste the authorization code, or the full URL of the page you land on, and press Enter:\r\n",
+    ];
+    let idx = 0;
+    let stopped = false;
+    let finishing = false;
+    let inputBuf = "";
+    let finishTimer: number | undefined;
+
+    const bootTimer = window.setInterval(() => {
+      if (stopped) return;
+      if (idx < bootLines.length) {
+        onEvent({ type: "data", data: bootLines[idx++] });
+      } else {
+        window.clearInterval(bootTimer);
+      }
+    }, 220);
+
+    mockPtys.set(id, {
+      write: (data) => {
+        if (stopped || finishing) return;
+        onEvent({ type: "data", data });
+        inputBuf += data;
+        if (inputBuf.includes("\r") || inputBuf.includes("\n")) {
+          finishing = true;
+          const submitted = inputBuf.trim();
+          finishTimer = window.setTimeout(() => {
+            if (stopped) return;
+            if (submitted.toLowerCase() === "invalid") {
+              onEvent({ type: "data", data: "\r\n\x1b[31mError: invalid authorization code\x1b[0m\r\n" });
+              mockPtys.delete(id);
+              onEvent({ type: "exit", code: 1 });
+            } else {
+              mockLoggedOut = false;
+              onEvent({ type: "data", data: "\r\n\x1b[32m✓ Signed in (preview mode).\x1b[0m\r\n" });
+              mockPtys.delete(id);
+              onEvent({ type: "exit", code: 0 });
+            }
+          }, 550);
+        }
+      },
+      kill: () => {
+        if (stopped) return;
+        stopped = true;
+        window.clearInterval(bootTimer);
+        if (finishTimer !== undefined) window.clearTimeout(finishTimer);
+        mockPtys.delete(id);
+        onEvent({ type: "exit", code: null });
+      },
+    });
+    return id;
+  }
+
+  const lines =
+    kind === "install"
+      ? [
+          "\x1b[36m[preview]\x1b[0m curl -fsSL https://antigravity.google/cli/install.sh | bash\r\n",
+          "Downloading Antigravity CLI (demo)…\r\n",
+          "Installing to ~/.local/bin/agy…\r\n",
+          "\x1b[32m✓ agy installed successfully (preview mode).\x1b[0m\r\n",
+        ]
+      : [
+          "\x1b[36m[preview]\x1b[0m agy update\r\n",
+          "Checking latest release…\r\n",
+          "\x1b[32m✓ agy is up to date (preview mode).\x1b[0m\r\n",
+        ];
+
+  let idx = 0;
+  let stopped = false;
+  const timer = window.setInterval(() => {
+    if (stopped) return;
+    if (idx < lines.length) {
+      onEvent({ type: "data", data: lines[idx++] });
+    } else {
+      window.clearInterval(timer);
+      mockPtys.delete(id);
+      onEvent({ type: "exit", code: 0 });
+    }
+  }, 450);
+
+  mockPtys.set(id, {
+    write: (data) => {
+      if (!stopped) onEvent({ type: "data", data });
+    },
+    kill: () => {
+      if (stopped) return;
+      stopped = true;
+      window.clearInterval(timer);
+      mockPtys.delete(id);
+      onEvent({ type: "exit", code: null });
+    },
+  });
+
+  return id;
+}
+
+function mockPtyWrite(id: string, data: string) {
+  mockPtys.get(id)?.write(data);
+}
+
+function mockPtyKill(id: string) {
+  mockPtys.get(id)?.kill();
+}
