@@ -287,7 +287,8 @@
     "minimize": "Minimize",
     "restore": "Restore",
     "maximize": "Maximize",
-    "close": "Close"
+    "close": "Close",
+    "closeToTray": "Close to tray"
   },
   "header": {
     "recheck": "Recheck",
@@ -531,6 +532,7 @@
       "greenHint": "If the status is green and ready, everything is set up properly and no changes are needed.",
       "recheckAria": "Recheck agy status",
       "check": "Check",
+      "checkUpdate": "Check for updates",
       "binLabel": "agy executable path",
       "binHint": "If only a name is given, it is searched in <path>PATH</path> and folders like <code>~/.local/bin</code>.",
       "apply": "Apply",
@@ -756,6 +758,30 @@
         "hint": "Prepended before every task prompt. Leave empty to disable.",
         "resetToast": "Preamble restored to default"
       },
+      "appUpdates": {
+        "title": "<brand>AgyShell</brand> updates",
+        "hint": "Check for and install new versions of the app.",
+        "currentVersion": "Current version: <ver>{{version}}</ver>",
+        "checkNow": "Check now",
+        "updateTo": "Update to <ver>{{version}}</ver>",
+        "autoCheck": {
+          "label": "Check for new versions automatically",
+          "hint": "Checks in the background for new releases; nothing is downloaded or installed without your confirmation."
+        }
+      },
+      "windowBehavior": {
+        "title": "Window behavior",
+        "hint": "Control how the app behaves when closing the main window and exiting.",
+        "closeToTray": {
+          "label": "Keep running in the system tray when the window is closed",
+          "hint": "Closing the window hides the app to the system tray instead of exiting, so you can reopen it quickly."
+        },
+        "quit": {
+          "label": "Exit completely",
+          "hint": "Closes the app and terminates all background processes.",
+          "button": "Quit <brand>AgyShell</brand>"
+        }
+      },
       "skipPermissions": {
         "title": "Auto-approve all permissions",
         "description": "Enabling <code>--dangerously-skip-permissions</code> lets <agy>agy</agy> run any tool (commands or file edits) without asking. Enable only when needed and fully trusted."
@@ -815,6 +841,7 @@
         "checksum": "The downloaded file was corrupted and has been deleted. Please try again.",
         "extract": "Unpacking the package failed. Please try again.",
         "write": "Could not save agy to disk. Close agy if it is running and check disk space and folder permissions.",
+        "verify": "The new binary failed verification after replacing and the previous version was restored automatically.",
         "unsupported": "No agy release exists for this operating system or CPU.",
         "cancelled": "Installation cancelled.",
         "other": "Installation stopped with an unexpected error. See the details."
@@ -871,7 +898,24 @@
       "descriptionWithVersions": "Updating from <cur>{{current}}</cur> to <lat>{{latest}}</lat>. Your chats and settings will stay untouched.",
       "running": "Updating <agy>agy</agy>…",
       "success": "<agy>agy</agy> updated to <ver>{{version}}</ver>",
-      "failed": "Updating <agy>agy</agy> failed. Please try again."
+      "failed": "Updating <agy>agy</agy> failed. Please try again.",
+      "availableToast": "agy {{version}} is available",
+      "toastAction": "Update…",
+      "upToDateToast": "agy is up to date",
+      "checkFailedToast": "Could not check for agy updates",
+      "waitForRun": "Wait until the current run finishes before updating agy.",
+      "confirmTitle": "Update <agy>agy</agy>?",
+      "confirmDescriptionWithSize": "Download <agy>agy</agy> <lat>{{latest}}</lat> (about {{size}}) and replace <cur>{{current}}</cur>?",
+      "confirmDescription": "Download <agy>agy</agy> <lat>{{latest}}</lat> and replace <cur>{{current}}</cur>?",
+      "confirmDescriptionFallback": "Download the latest version of <agy>agy</agy> and replace the current version?",
+      "confirmAction": "Download and update",
+      "successToast": "agy updated to {{version}}",
+      "fallbackHint": "If the automatic update failed, you can try the official <agy>agy</agy> updater:",
+      "tryOfficialUpdater": "Try the official updater",
+      "steps": {
+        "download": "Downloading the update",
+        "replace": "Replacing and verifying <agy>agy</agy>"
+      }
     }
   },
   "export": {
@@ -912,6 +956,39 @@
       "desktopOnlyOpenWord": "Opening directly in Word is only available in the desktop app.",
       "printDialogHint": "Opening the print dialog — choose \"Save as PDF\" or \"Print to File\".",
       "printFailed": "Could not open print dialog."
+    }
+  },
+  "tray": {
+    "tooltip": "AgyShell",
+    "showHide": "Show / Hide AgyShell",
+    "newChat": "New conversation",
+    "settings": "Settings",
+    "checkUpdate": "Check for updates",
+    "quit": "Quit AgyShell",
+    "hiddenHint": "AgyShell is still running in the system tray; use Quit from the tray menu to exit."
+  },
+  "appUpdate": {
+    "headerButton": "Update app",
+    "headerTooltip": "<brand>AgyShell</brand> <ver>{{version}}</ver> is available",
+    "toastAvailable": "AgyShell {{version}} is available",
+    "toastAction": "Update…",
+    "later": "Later",
+    "upToDate": "You are on the latest version",
+    "checkFailed": "Failed to check for updates",
+    "dialog": {
+      "title": "Update <brand>AgyShell</brand>",
+      "versions": "From <cur>{{current}}</cur> to <lat>{{latest}}</lat>",
+      "releasedOn": "Released {{date}}",
+      "releaseNotes": "Release notes",
+      "activeRunWarning": "A task is currently running; starting the update will stop it.",
+      "downloading": "Downloading update…",
+      "installing": "Installing update…",
+      "readyToRestart": "Update installed. Restart the app to finish applying it.",
+      "failed": "Update installation failed.",
+      "downloadAndInstall": "Download and install",
+      "skipVersion": "Skip this version",
+      "restartNow": "Restart now",
+      "downloadFromGithub": "Download from GitHub"
     }
   }
 }

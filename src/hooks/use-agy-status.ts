@@ -1,4 +1,6 @@
+import { toast } from "sonner";
 import { create } from "zustand";
+import i18n from "@/i18n";
 import {
   checkAgyUpdate,
   detectAgy,
@@ -14,11 +16,141 @@ import {
   type SkillsInfo,
 } from "@/lib/agy";
 import { isApiKeyModeError, isNotSignedInError, markGroupExhausted, type QuotaInfo } from "@/lib/quota";
+import { useApp } from "@/lib/store";
 
 export interface AgyUpdateState {
   current: string | null;
   latest: string | null;
   available: boolean;
+  size?: number | null;
+}
+
+interface CachedAgyUpdate {
+  latest: string;
+  checkedAt: number;
+  size?: number | null;
+}
+
+const AGY_UPDATE_CACHE_KEY = "agyshell-agy-update-cache";
+const AGY_UPDATE_NOTIFIED_KEY = "agyshell-agy-update-notified";
+
+function parseVersion(raw: string): { segments: number[]; pre: boolean } | null {
+  let token: string | null = null;
+  for (const part of raw.split(/\s+/)) {
+    const cleaned = part.replace(/^[^A-Za-z0-9.+-]+|[^A-Za-z0-9.+-]+$/g, "");
+    const stripped = cleaned.replace(/^[vV]/, "");
+    if (/^\d/.test(stripped)) {
+      token = stripped;
+      break;
+    }
+  }
+  if (!token) return null;
+  const noBuild = token.split("+")[0] ?? token;
+  const dashIdx = noBuild.indexOf("-");
+  const core = dashIdx >= 0 ? noBuild.slice(0, dashIdx) : noBuild;
+  const pre = dashIdx >= 0 && noBuild.slice(dashIdx + 1).length > 0;
+  const parts = core.split(".");
+  const segments: number[] = [];
+  for (const p of parts) {
+    if (!/^\d+$/.test(p)) return null;
+    segments.push(Number(p));
+  }
+  return segments.length > 0 ? { segments, pre } : null;
+}
+
+export function isNewerVersion(current: string, latest: string): boolean {
+  const a = parseVersion(current);
+  const b = parseVersion(latest);
+  if (!a || !b) return false;
+  const len = Math.max(a.segments.length, b.segments.length);
+  for (let i = 0; i < len; i++) {
+    const av = a.segments[i] ?? 0;
+    const bv = b.segments[i] ?? 0;
+    if (bv !== av) return bv > av;
+  }
+  return a.pre && !b.pre;
+}
+
+function readCachedAgyUpdate(): CachedAgyUpdate | null {
+  try {
+    const raw = localStorage.getItem(AGY_UPDATE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedAgyUpdate>;
+    if (typeof parsed.latest !== "string" || !parsed.latest.trim() || typeof parsed.checkedAt !== "number") {
+      return null;
+    }
+    return {
+      latest: parsed.latest,
+      checkedAt: parsed.checkedAt,
+      size: typeof parsed.size === "number" ? parsed.size : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAgyUpdate(entry: CachedAgyUpdate) {
+  try {
+    localStorage.setItem(AGY_UPDATE_CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+function clearCachedAgyUpdate() {
+  try {
+    localStorage.removeItem(AGY_UPDATE_CACHE_KEY);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+function readNotifiedAgyVersion(): string | null {
+  try {
+    return localStorage.getItem(AGY_UPDATE_NOTIFIED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeNotifiedAgyVersion(version: string) {
+  try {
+    localStorage.setItem(AGY_UPDATE_NOTIFIED_KEY, version);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+function hydrateUpdateFromCache(currentVersion: string): AgyUpdateState | null {
+  const cached = readCachedAgyUpdate();
+  if (!cached) return null;
+  if (isNewerVersion(currentVersion, cached.latest)) {
+    return {
+      current: currentVersion,
+      latest: cached.latest,
+      available: true,
+      size: cached.size ?? null,
+    };
+  }
+  clearCachedAgyUpdate();
+  return null;
+}
+
+function notifyAgyUpdateOnce(latest: string) {
+  if (readNotifiedAgyVersion() === latest) return;
+  writeNotifiedAgyVersion(latest);
+  toast.info(i18n.t("setup.update.availableToast", { version: latest }), {
+    id: `agy-update-${latest}`,
+    duration: Infinity,
+    action: {
+      label: i18n.t("setup.update.toastAction"),
+      onClick: () => useAgyStatus.getState().requestUpdate(),
+    },
+    cancel: {
+      label: i18n.t("appUpdate.later"),
+      onClick: () => {},
+    },
+  });
 }
 
 interface AgyStatusState {
@@ -33,6 +165,7 @@ interface AgyStatusState {
   updateChecking: boolean;
   setupDialogKind: PtyKind | null;
   logoutConfirmOpen: boolean;
+  updateConfirmOpen: boolean;
   skillsDir: string | null;
   skillsInfo: SkillsInfo | null;
   models: ModelInfo[];
@@ -51,13 +184,16 @@ interface AgyStatusState {
   applyQuotaSuccess: (quota: QuotaInfo) => void;
   applyQuotaError: (error: string) => void;
   markSignedOut: () => void;
-  checkUpdate: (bin: string) => Promise<void>;
+  checkUpdate: (bin: string, opts?: { force?: boolean; manualToast?: boolean }) => Promise<void>;
   clearUpdate: () => void;
   openSetupDialog: (kind: PtyKind) => void;
   closeSetupDialog: () => void;
   requestLogout: () => void;
   cancelLogoutRequest: () => void;
   confirmLogoutRequest: () => void;
+  requestUpdate: () => void;
+  cancelUpdateRequest: () => void;
+  confirmUpdateRequest: () => void;
   markQuotaExhausted: (modelHint: string) => void;
 }
 
@@ -78,6 +214,7 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
   updateChecking: false,
   setupDialogKind: null,
   logoutConfirmOpen: false,
+  updateConfirmOpen: false,
   skillsDir: null,
   skillsInfo: null,
   models: [],
@@ -100,7 +237,22 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
           quotaError: undefined,
         });
       } else {
-        set({ info });
+        const cached = hydrateUpdateFromCache(info.version);
+        if (cached) {
+          set({ info, update: cached });
+        } else if (get().update?.available && get().update?.latest && !isNewerVersion(info.version, get().update!.latest!)) {
+          set({
+            info,
+            update: {
+              current: info.version,
+              latest: info.version,
+              available: false,
+              size: null,
+            },
+          });
+        } else {
+          set({ info });
+        }
       }
     } catch (e) {
       set({
@@ -245,22 +397,61 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
     inflightQuota = req;
     return req;
   },
-  checkUpdate: (bin) => {
-    if (!get().info?.version) return Promise.resolve();
+  checkUpdate: (bin, opts) => {
+    const currentVersion = get().info?.version;
+    if (!currentVersion) return Promise.resolve();
+    const force = !!opts?.force;
+
+    if (!force) {
+      const cached = hydrateUpdateFromCache(currentVersion);
+      if (cached) {
+        set({ update: cached });
+        return Promise.resolve();
+      }
+      if (get().update?.available) {
+        return Promise.resolve();
+      }
+    }
+
     if (inflightUpdate) return inflightUpdate;
     set({ updateChecking: true });
     const req = (async () => {
       try {
         const res = await checkAgyUpdate(bin);
-        set({
-          update: {
-            current: res.current,
+        if (res.update_available && res.latest) {
+          writeCachedAgyUpdate({
             latest: res.latest,
-            available: res.update_available,
-          },
-        });
+            checkedAt: Date.now(),
+            size: res.size ?? null,
+          });
+          set({
+            update: {
+              current: res.current ?? currentVersion,
+              latest: res.latest,
+              available: true,
+              size: res.size ?? null,
+            },
+          });
+          notifyAgyUpdateOnce(res.latest);
+        } else {
+          clearCachedAgyUpdate();
+          set({
+            update: {
+              current: res.current ?? currentVersion,
+              latest: res.latest,
+              available: false,
+              size: null,
+            },
+          });
+          if (opts?.manualToast) {
+            toast.success(i18n.t("setup.update.upToDateToast"));
+          }
+        }
       } catch (e) {
         console.warn("check_agy_update failed:", e);
+        if (opts?.manualToast) {
+          toast.error(i18n.t("setup.update.checkFailedToast"));
+        }
       } finally {
         inflightUpdate = null;
         set({ updateChecking: false });
@@ -270,6 +461,7 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
     return req;
   },
   clearUpdate: () => {
+    clearCachedAgyUpdate();
     const cur = get().update;
     const version = get().info?.version ?? cur?.latest ?? cur?.current ?? null;
     set({
@@ -277,6 +469,7 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
         current: version,
         latest: version,
         available: false,
+        size: null,
       },
     });
   },
@@ -289,6 +482,26 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
     set({
       logoutConfirmOpen: false,
       setupDialogKind: "logout",
+    });
+  },
+  requestUpdate: () => {
+    if (useApp.getState().running) {
+      toast.warning(i18n.t("setup.update.waitForRun"));
+      return;
+    }
+    set({ updateConfirmOpen: true });
+  },
+  cancelUpdateRequest: () => set({ updateConfirmOpen: false }),
+  confirmUpdateRequest: () => {
+    if (!get().updateConfirmOpen) return;
+    if (useApp.getState().running) {
+      set({ updateConfirmOpen: false });
+      toast.warning(i18n.t("setup.update.waitForRun"));
+      return;
+    }
+    set({
+      updateConfirmOpen: false,
+      setupDialogKind: "update",
     });
   },
   markQuotaExhausted: (modelHint) => {

@@ -57,6 +57,7 @@ export interface AgyUpdateInfo {
   current: string | null;
   latest: string | null;
   update_available: boolean;
+  size?: number | null;
 }
 
 export interface AccountInfo {
@@ -225,6 +226,7 @@ export type InstallFailCode =
   | "checksum"
   | "extract"
   | "write"
+  | "verify"
   | "unsupported"
   | "cancelled"
   | "other";
@@ -255,6 +257,15 @@ export async function installAgy(onEvent: (ev: InstallEvent) => void): Promise<I
   const channel = new Channel<InstallEvent>();
   channel.onmessage = onEvent;
   return invoke<InstallResult>("install_agy", { onEvent: channel });
+}
+
+export async function updateAgy(bin: string, onEvent: (ev: InstallEvent) => void): Promise<InstallResult> {
+  if (!inTauri) {
+    return mockInstallAgy(onEvent);
+  }
+  const channel = new Channel<InstallEvent>();
+  channel.onmessage = onEvent;
+  return invoke<InstallResult>("update_agy", { bin, onEvent: channel });
 }
 
 export async function cancelInstallAgy(): Promise<void> {

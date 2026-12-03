@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
+import { AgyUpdateConfirmDialog } from "@/components/AgyUpdateConfirmDialog";
 import { AppHeader } from "@/components/AppHeader";
 import { Backdrop } from "@/components/Backdrop";
 import { ChatView } from "@/components/ChatView";
@@ -13,6 +14,7 @@ import { DirectionProvider } from "@/components/ui/direction";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAgyStatus } from "@/hooks/use-agy-status";
+import { useAppUpdate, useAppUpdateScheduler } from "@/hooks/use-app-update";
 import i18n from "@/i18n";
 import { useUiLanguage } from "@/i18n/useUiLanguage";
 import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
@@ -20,6 +22,7 @@ import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporti
 import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
 import { focusInput, useApp } from "@/lib/store";
 import { useApplyTheme } from "@/lib/theme";
+import { useTray } from "@/lib/tray";
 
 const SettingsDialog = lazy(() =>
   import("@/components/SettingsDialog").then((m) => ({ default: m.SettingsDialog })),
@@ -29,8 +32,17 @@ const AgySetupDialog = lazy(() =>
   import("@/components/AgySetupDialog").then((m) => ({ default: m.AgySetupDialog })),
 );
 
+const AppUpdateDialog = lazy(() =>
+  import("@/components/AppUpdateDialog").then((m) => ({ default: m.AppUpdateDialog })),
+);
+
+const AGY_UPDATE_POLL_MS = 6 * 60 * 60 * 1000;
+
 function useBoot() {
+  useTray();
+  useAppUpdateScheduler();
   const bin = useApp((s) => s.settings.bin);
+  const hasAgyUpdate = useAgyStatus((s) => !!s.update?.available);
   const { check, checkUpdate, ensureSkills, loadModels, loadQuota } = useAgyStatus();
   const skillsBootedRef = useRef(false);
   const updateCheckedRef = useRef(false);
@@ -51,6 +63,18 @@ function useBoot() {
       }
     });
   }, [bin, check, checkUpdate, ensureSkills, loadModels, loadQuota]);
+
+  // Periodically check for agy CLI updates every 6 hours, stopping once an update is found.
+  useEffect(() => {
+    if (!inTauri || hasAgyUpdate) return;
+    const timer = window.setInterval(() => {
+      const st = useAgyStatus.getState();
+      if (st.info?.version && !st.update?.available) {
+        void checkUpdate(bin);
+      }
+    }, AGY_UPDATE_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [bin, hasAgyUpdate, checkUpdate]);
 
   // Native Tauri drag & drop: audio -> audio task attachment, text -> composer text.
   useEffect(() => {
@@ -177,6 +201,7 @@ export default function App() {
   const { dir, isRtl, needsLanguagePicker } = useUiLanguage();
   const settingsOpen = useApp((s) => s.settingsOpen);
   const setupDialogKind = useAgyStatus((s) => s.setupDialogKind);
+  const appUpdateDialogOpen = useAppUpdate((s) => s.dialogOpen);
 
   return (
     <DirectionProvider dir={dir}>
@@ -195,7 +220,9 @@ export default function App() {
         {needsLanguagePicker && <LanguageOnboarding />}
         <Suspense fallback={null}>{settingsOpen && <SettingsDialog />}</Suspense>
         <LogoutConfirmDialog />
+        <AgyUpdateConfirmDialog />
         <Suspense fallback={null}>{setupDialogKind && <AgySetupDialog />}</Suspense>
+        <Suspense fallback={null}>{appUpdateDialogOpen && <AppUpdateDialog />}</Suspense>
         <Toaster
           position={isRtl ? "bottom-left" : "bottom-right"}
           offset={isRtl ? { bottom: 24, left: 24 } : { bottom: 24, right: 24 }}

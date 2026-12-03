@@ -1,6 +1,6 @@
 [package]
 name = "agyshell"
-version = "0.1.0"
+version = "0.2.0"
 description = "AgyShell — a desktop front-end for the Antigravity CLI (agy)"
 license = "MIT"
 authors = ["mtr"]
@@ -14,7 +14,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["image-png", "tray-icon"] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
@@ -29,6 +29,9 @@ ureq = { version = "2", default-features = false, features = ["tls"] }
 sha2 = "0.10"
 flate2 = "1"
 tar = { version = "0.4", default-features = false }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
 
 [profile.release]
 codegen-units = 1

@@ -319,7 +319,8 @@
     "minimize": "تصغير",
     "restore": "استعادة الحجم",
     "maximize": "تكبير",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "closeToTray": "إغلاق إلى شريط المهام"
   },
   "header": {
     "recheck": "إعادة الفحص",
@@ -599,6 +600,7 @@
       "greenHint": "إذا كانت الحالة خضراء وجاهزة، فكل شيء مضبوط بشكل صحيح ولا حاجة لتعديل هذا القسم.",
       "recheckAria": "إعادة فحص حالة agy",
       "check": "فحص",
+      "checkUpdate": "التحقق من التحديث",
       "binLabel": "مسار الملف التنفيذي agy",
       "binHint": "إذا أُدخل الاسم فقط، يُبحث عنه في <path>PATH</path> ومسارات مثل <code>~/.local/bin</code>.",
       "apply": "تطبيق",
@@ -828,6 +830,30 @@
         "hint": "يُدرج هذا النص قبل أمر كل مهمة. اتركه فارغًا لتعطيله.",
         "resetToast": "أُعيدت المقدّمة إلى الوضع الافتراضي"
       },
+      "appUpdates": {
+        "title": "تحديثات <brand>AgyShell</brand>",
+        "hint": "التحقق من الإصدارات الجديدة للتطبيق وتثبيتها.",
+        "currentVersion": "الإصدار الحالي: <ver>{{version}}</ver>",
+        "checkNow": "التحقق الآن",
+        "updateTo": "التحديث إلى <ver>{{version}}</ver>",
+        "autoCheck": {
+          "label": "التحقق تلقائيًا من الإصدارات الجديدة",
+          "hint": "يتحقق في الخلفية من وجود إصدارات جديدة؛ ولا يتم التنزيل أو التثبيت إلا بموافقتك."
+        }
+      },
+      "windowBehavior": {
+        "title": "سلوك النافذة",
+        "hint": "كيفية تصرّف التطبيق عند إغلاق النافذة الرئيسية والخروج الكامل منه.",
+        "closeToTray": {
+          "label": "الاستمرار في العمل في شريط المهام عند إغلاق النافذة",
+          "hint": "عند إغلاق النافذة يبقى التطبيق قيد التشغيل في شريط المهام بدلًا من الإنهاء الكامل لفتحه سريعًا لاحقًا."
+        },
+        "quit": {
+          "label": "إنهاء التطبيق بالكامل",
+          "hint": "يُغلق التطبيق وجميع العمليات الجارية في الخلفية نهائيًا.",
+          "button": "إنهاء <brand>AgyShell</brand>"
+        }
+      },
       "skipPermissions": {
         "title": "الموافقة التلقائية على جميع الأذونات",
         "description": "عند تفعيل الراية <code>--dangerously-skip-permissions</code> ينفّذ <agy>agy</agy> أي أداة (تشغيل الأوامر أو تعديل الملفات) دون سؤال. لا تفعّلها إلا عند الحاجة والثقة الكاملة."
@@ -887,6 +913,7 @@
         "checksum": "الملف الذي تم تنزيله تالف وقد حُذف. أعد المحاولة.",
         "extract": "تعذّر فك حزمة التثبيت. أعد المحاولة.",
         "write": "تعذّر حفظ agy على القرص. أغلق agy إن كان يعمل وتحقّق من المساحة وصلاحيات المجلد.",
+        "verify": "تعذّر تشغيل الإصدار الجديد بعد الاستبدال، فأُعيد الإصدار السابق تلقائيًا.",
         "unsupported": "لا يوجد إصدار من agy لهذا النظام أو المعالج.",
         "cancelled": "تم إلغاء التثبيت.",
         "other": "توقّف التثبيت بسبب خطأ غير متوقع. راجع التفاصيل."
@@ -943,7 +970,24 @@
       "descriptionWithVersions": "سيُحدَّث الإصدار الحالي <cur>{{current}}</cur> إلى الإصدار الجديد <lat>{{latest}}</lat>، مع بقاء محادثاتك وإعداداتك دون تغيير.",
       "running": "جارٍ تحديث <agy>agy</agy>…",
       "success": "تم تحديث <agy>agy</agy> إلى الإصدار <ver>{{version}}</ver>",
-      "failed": "فشل تحديث <agy>agy</agy>. أعد المحاولة."
+      "failed": "فشل تحديث <agy>agy</agy>. أعد المحاولة.",
+      "availableToast": "يتوفّر إصدار جديد من agy ({{version}})",
+      "toastAction": "تحديث…",
+      "upToDateToast": "agy على أحدث إصدار",
+      "checkFailedToast": "تعذّر التحقق من تحديث agy",
+      "waitForRun": "انتظر حتى تنتهي العملية الحالية؛ لا يمكن تحديث agy أثناء التشغيل.",
+      "confirmTitle": "تحديث <agy>agy</agy>؟",
+      "confirmDescriptionWithSize": "هل تريد تنزيل <agy>agy</agy> إصدار <lat>{{latest}}</lat> (نحو {{size}}) واستبداله بالإصدار الحالي <cur>{{current}}</cur>؟",
+      "confirmDescription": "هل تريد تنزيل <agy>agy</agy> إصدار <lat>{{latest}}</lat> واستبداله بالإصدار الحالي <cur>{{current}}</cur>؟",
+      "confirmDescriptionFallback": "هل تريد تنزيل أحدث إصدار من <agy>agy</agy> واستبداله بالإصدار الحالي؟",
+      "confirmAction": "تنزيل وتحديث",
+      "successToast": "تم تحديث agy إلى الإصدار {{version}}",
+      "fallbackHint": "إذا لم ينجح التحديث التلقائي، يمكنك تجربة أداة التحديث الرسمية لـ <agy>agy</agy>:",
+      "tryOfficialUpdater": "تجربة المُحدِّث الرسمي",
+      "steps": {
+        "download": "تنزيل حزمة التحديث",
+        "replace": "استبدال <agy>agy</agy> والتحقق منه"
+      }
     }
   },
   "export": {
@@ -984,6 +1028,39 @@
       "desktopOnlyOpenWord": "الفتح المباشر في Word متاح في تطبيق سطح المكتب فقط.",
       "printDialogHint": "ستُفتح نافذة الطباعة؛ اختر «حفظ بتنسيق PDF» أو «Print to File».",
       "printFailed": "تعذّر فتح نافذة الطباعة."
+    }
+  },
+  "tray": {
+    "tooltip": "AgyShell",
+    "showHide": "إظهار / إخفاء AgyShell",
+    "newChat": "محادثة جديدة",
+    "settings": "الإعدادات",
+    "checkUpdate": "التحقق من التحديثات",
+    "quit": "إنهاء AgyShell",
+    "hiddenHint": "لا يزال AgyShell يعمل في شريط المهام؛ للخروج الكامل استخدم خيار الإنهاء من قائمة الأيقونة."
+  },
+  "appUpdate": {
+    "headerButton": "تحديث التطبيق",
+    "headerTooltip": "يتوفّر الإصدار <ver>{{version}}</ver> من <brand>AgyShell</brand>",
+    "toastAvailable": "يتوفّر الإصدار {{version}} من AgyShell",
+    "toastAction": "تحديث…",
+    "later": "لاحقًا",
+    "upToDate": "أنت تستخدم أحدث إصدار",
+    "checkFailed": "تعذّر التحقق من التحديثات",
+    "dialog": {
+      "title": "تحديث <brand>AgyShell</brand>",
+      "versions": "من <cur>{{current}}</cur> إلى <lat>{{latest}}</lat>",
+      "releasedOn": "صدر في {{date}}",
+      "releaseNotes": "ما الجديد في هذا الإصدار",
+      "activeRunWarning": "هناك عملية جارية الآن؛ سيؤدي بدء التحديث إلى إيقافها.",
+      "downloading": "جارٍ تنزيل التحديث…",
+      "installing": "جارٍ تثبيت التحديث…",
+      "readyToRestart": "تم تثبيت التحديث. أعد تشغيل التطبيق لتطبيق التغييرات.",
+      "failed": "فشل تثبيت التحديث.",
+      "downloadAndInstall": "تنزيل وتثبيت",
+      "skipVersion": "تجاهل هذا الإصدار",
+      "restartNow": "إعادة التشغيل الآن",
+      "downloadFromGithub": "التنزيل من GitHub"
     }
   }
 }

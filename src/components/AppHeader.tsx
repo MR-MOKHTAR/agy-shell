@@ -1,4 +1,4 @@
-import { Folder, Moon, RefreshCw, Settings, Sun } from "lucide-react";
+import { ArrowUpCircle, Folder, Moon, RefreshCw, Settings, Sun } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
@@ -7,6 +7,7 @@ import { WindowControls } from "@/components/WindowControls";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAgyStatus } from "@/hooks/use-agy-status";
+import { useAppUpdate } from "@/hooks/use-app-update";
 import { isRtlLang } from "@/i18n";
 import { resolveTaskModel } from "@/lib/models";
 import { findQuotaGroupForModel, formatResetRelative, groupRemaining } from "@/lib/quota";
@@ -256,6 +257,8 @@ export function AppHeader() {
   const updateSettings = useApp((s) => s.updateSettings);
   const openSettings = useApp((s) => s.openSettings);
   const { info, checking, update, check, checkUpdate, loadModels, loadQuota } = useAgyStatus();
+  const appUpdateVersion = useAppUpdate((s) => s.availableVersion);
+  const openAppUpdateDialog = useAppUpdate((s) => s.openDialog);
   const theme = useResolvedTheme();
   const session = useActiveSession();
   const group = session?.groupId ? groups.find((g) => g.id === session.groupId) : undefined;
@@ -313,6 +316,34 @@ export function AppHeader() {
 
         <QuotaIndicator />
         <AgyStatusDot />
+
+        {appUpdateVersion && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                dir={uiDir}
+                onClick={openAppUpdateDialog}
+                className="h-7 rounded-full border border-primary/35 bg-primary/12 px-2.5 text-xs font-medium text-primary hover:bg-primary/20"
+              >
+                <ArrowUpCircle data-icon="inline-start" />
+                {t("appUpdate.headerButton")}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="start" collisionPadding={8} dir={uiDir}>
+              <Trans
+                i18nKey="appUpdate.headerTooltip"
+                values={{ version: appUpdateVersion }}
+                components={{
+                  brand: <bdi dir="ltr" />,
+                  ver: <bdi dir="ltr" className="font-mono" />,
+                }}
+              />
+            </TooltipContent>
+          </Tooltip>
+        )}
 
         {showRecheck && (
           <Button
