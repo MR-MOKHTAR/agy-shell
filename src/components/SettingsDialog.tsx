@@ -1,4 +1,5 @@
 import { Archive, Paintbrush, ScrollText, SlidersHorizontal, Sparkles, Terminal, X } from "lucide-react";
+import { useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { AdvancedTab } from "@/components/settings/AdvancedTab";
@@ -12,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAgyStatus } from "@/hooks/use-agy-status";
+import { useAppUpdate } from "@/hooks/use-app-update";
 import { isRtlLang } from "@/i18n";
 import { useApp, type SettingsTab } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,17 @@ export function SettingsDialog() {
   const activeTab = useApp((s) => s.settingsTab);
   const set = useApp((s) => s.set);
   const updateAvailable = useAgyStatus((s) => !!s.info?.version && !s.info.error && !!s.update?.available);
+  const currentAppVersion = useAppUpdate((s) => s.currentVersion);
+  const availableAppVersion = useAppUpdate((s) => s.availableVersion);
+  const openAppUpdateDialog = useAppUpdate((s) => s.openDialog);
+
+  useEffect(() => {
+    if (currentAppVersion === null) {
+      void useAppUpdate.getState().loadCurrentVersion();
+    }
+  }, [currentAppVersion]);
+
+  const appVersion = currentAppVersion || __APP_VERSION__;
 
   return (
     <Dialog open={open} onOpenChange={(o) => set({ settingsOpen: o })}>
@@ -112,10 +125,34 @@ export function SettingsDialog() {
               );
             })}
             <DialogDescription
-              className="mt-auto border-t border-border px-3 pt-2.5 pb-1 text-xs text-muted-foreground"
+              className="mt-auto flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-border px-3 pt-2.5 pb-1 text-xs text-muted-foreground"
               dir="ltr"
             >
-              AgyShell 0.1.0
+              <span>AgyShell {appVersion}</span>
+              {availableAppVersion && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={openAppUpdateDialog}
+                      aria-label={t("appUpdate.toastAvailable", { version: availableAppVersion })}
+                      className="cursor-pointer rounded text-primary/85 transition-colors outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      → {availableAppVersion}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side={isRtl ? "left" : "right"}>
+                    <Trans
+                      i18nKey="appUpdate.headerTooltip"
+                      values={{ version: availableAppVersion }}
+                      components={{
+                        brand: <bdi dir="ltr" />,
+                        ver: <bdi dir="ltr" className="font-mono" />,
+                      }}
+                    />
+                  </TooltipContent>
+                </Tooltip>
+              )}
             </DialogDescription>
           </nav>
 
