@@ -9,6 +9,7 @@ import {
   cancelInstallAgy,
   installAgy,
   toInstallFailure,
+  updateAgy,
   type InstallEvent,
   type InstallFailure,
   type InstallResult,
@@ -44,11 +45,17 @@ interface Progress {
 }
 
 export interface AgyInstallPanelProps {
+  /** Whether to run a fresh install (`install_agy`) or an in-place update (`update_agy`). */
+  mode?: "install" | "update";
+  /** Configured `agy` binary path (used in `update` mode to resolve the binary to replace). */
+  bin?: string;
   /** Finished: the binary is in place (the dialog then verifies it with `detect_agy`). */
   onSuccess: (result: InstallResult) => void;
   onFailure: (failure: InstallFailure) => void;
   /** Whether the dialog considers the flow failed (shows the manual fallback). */
   failed: boolean;
+  /** Optional fallback for `update` mode: run the CLI's own `agy update` inside the PTY. */
+  onFallbackPty?: () => void;
 }
 
 /** Localized one-line explanation of an install failure. */
@@ -58,8 +65,16 @@ export function installFailureText(f: InstallFailure): string {
   return i18n.t(`setup.install.errors.${f.code}` as const, { host });
 }
 
-export function AgyInstallPanel({ onSuccess, onFailure, failed }: AgyInstallPanelProps) {
+export function AgyInstallPanel({
+  mode = "install",
+  bin = "",
+  onSuccess,
+  onFailure,
+  failed,
+  onFallbackPty,
+}: AgyInstallPanelProps) {
   const { t } = useTranslation();
+  const isUpdate = mode === "update";
   const [stage, setStage] = useState<InstallStage | null>(null);
   const [done, setDone] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
@@ -109,7 +124,8 @@ export function AgyInstallPanel({ onSuccess, onFailure, failed }: AgyInstallPane
       }
     };
 
-    installAgy(handle)
+    const run = isUpdate ? updateAgy(bin, handle) : installAgy(handle);
+    run
       .then((res) => {
         finished = true;
         if (!active) return;
@@ -128,7 +144,7 @@ export function AgyInstallPanel({ onSuccess, onFailure, failed }: AgyInstallPane
       active = false;
       if (!finished) void cancelInstallAgy();
     };
-  }, []);
+  }, [isUpdate, bin]);
 
   const currentStep = stage ? stepOf(stage) : "manifest";
   const currentIdx = STEP_ORDER.indexOf(currentStep);
@@ -158,11 +174,16 @@ export function AgyInstallPanel({ onSuccess, onFailure, failed }: AgyInstallPane
           t("setup.install.steps.manifest")
         );
       case "download":
-        return t("setup.install.steps.download");
+        return t(isUpdate ? "setup.update.steps.download" : "setup.install.steps.download");
       case "verify":
         return t("setup.install.steps.verify");
       case "install":
-        return <Trans i18nKey="setup.install.steps.install" components={{ agy: <bdi dir="ltr" /> }} />;
+        return (
+          <Trans
+            i18nKey={isUpdate ? "setup.update.steps.replace" : "setup.install.steps.install"}
+            components={{ agy: <bdi dir="ltr" /> }}
+          />
+        );
     }
   };
 
@@ -268,7 +289,7 @@ export function AgyInstallPanel({ onSuccess, onFailure, failed }: AgyInstallPane
         })}
       </ol>
 
-      {failed && (
+      {failed && !isUpdate && (
         <div className="flex flex-col gap-2 rounded-xl border border-border/65 bg-muted/25 p-4 text-xs leading-5">
           <span className="text-foreground/90">{t("setup.install.manual.hint")}</span>
           <div className="flex items-center gap-2">
@@ -284,6 +305,18 @@ export function AgyInstallPanel({ onSuccess, onFailure, failed }: AgyInstallPane
               {copied ? t("common.copied") : t("common.copy")}
             </Button>
           </div>
+        </div>
+      )}
+
+      {failed && isUpdate && onFallbackPty && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/65 bg-muted/25 p-4 text-xs leading-5">
+          <span className="text-foreground/90">
+            <Trans i18nKey="setup.update.fallbackHint" components={{ agy: <bdi dir="ltr" /> }} />
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={onFallbackPty}>
+            <Terminal data-icon="inline-start" />
+            {t("setup.update.tryOfficialUpdater")}
+          </Button>
         </div>
       )}
 

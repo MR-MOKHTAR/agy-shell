@@ -3,22 +3,36 @@ mod export;
 mod install;
 mod pty;
 mod skills;
+mod tray;
 
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    {
+        builder = builder
+            .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+                tray::show_main_window(app);
+            }))
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            .plugin(tauri_plugin_process::init());
+    }
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(agy::AgyState::default())
         .manage(pty::PtyState::default())
         .manage(install::InstallState::default())
-        .setup(|_app| {
+        .manage(tray::TrayState::default())
+        .setup(|app| {
             export::cleanup_temp_exports();
+            tray::setup(app)?;
             Ok(())
         })
+        .on_window_event(tray::handle_window_event)
         .invoke_handler(tauri::generate_handler![
             agy::detect_agy,
             agy::list_models,
@@ -36,6 +50,7 @@ pub fn run() {
             export::pdf::export_pdf,
             export::pdf::pdf_browser_available,
             install::install_agy,
+            install::update_agy,
             install::install_agy_cancel,
             pty::pty_start,
             pty::pty_write,
@@ -43,6 +58,9 @@ pub fn run() {
             pty::pty_kill,
             pty::probe_account_tui,
             skills::ensure_skills,
+            tray::set_tray_labels,
+            tray::set_close_to_tray,
+            tray::quit_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

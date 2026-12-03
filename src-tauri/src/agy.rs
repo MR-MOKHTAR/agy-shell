@@ -74,6 +74,7 @@ pub struct UpdateInfo {
     pub current: Option<String>,
     pub latest: Option<String>,
     pub update_available: bool,
+    pub size: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -582,6 +583,13 @@ fn parse_manifest_version(json_text: &str) -> Option<String> {
     }
 }
 
+fn parse_manifest_size(json_text: &str) -> Option<u64> {
+    let v: serde_json::Value = serde_json::from_str(json_text.trim()).ok()?;
+    v.get("size")
+        .and_then(|s| s.as_u64())
+        .or_else(|| v.get("size_bytes").and_then(|s| s.as_u64()))
+}
+
 async fn fetch_manifest_json(url: &str) -> Option<String> {
     let mut cmd = {
         #[cfg(windows)]
@@ -633,12 +641,16 @@ pub async fn check_agy_update(bin: Option<String>) -> UpdateInfo {
         Err(_) => None,
     };
 
-    let latest = match current_manifest_url() {
-        Some(url) => fetch_manifest_json(&url)
-            .await
-            .and_then(|body| parse_manifest_version(&body)),
+    let manifest_body = match current_manifest_url() {
+        Some(url) => fetch_manifest_json(&url).await,
         None => None,
     };
+    let latest = manifest_body
+        .as_deref()
+        .and_then(parse_manifest_version);
+    let size = manifest_body
+        .as_deref()
+        .and_then(parse_manifest_size);
 
     let update_available = match (&current, &latest) {
         (Some(cur), Some(lat)) => is_newer_version(cur, lat),
@@ -649,6 +661,7 @@ pub async fn check_agy_update(bin: Option<String>) -> UpdateInfo {
         current,
         latest,
         update_available,
+        size,
     }
 }
 

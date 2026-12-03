@@ -57,12 +57,13 @@ export function AgyTab({ open }: { open: boolean }) {
     accountPlan,
     quota,
     update,
+    updateChecking,
     check,
     loadModels,
     loadQuota,
     probeAccountPlan,
     checkUpdate,
-    openSetupDialog,
+    requestUpdate,
     requestLogout,
   } = useAgyStatus();
   const [binDraft, setBinDraft] = useState(settings.bin);
@@ -76,7 +77,7 @@ export function AgyTab({ open }: { open: boolean }) {
     if (useAgyStatus.getState().info?.version) {
       void loadModels(targetBin);
       void loadQuota(targetBin);
-      void checkUpdate(targetBin);
+      void checkUpdate(targetBin, { force: true });
     }
   };
 
@@ -151,12 +152,12 @@ export function AgyTab({ open }: { open: boolean }) {
                   {info.version}
                 </bdi>
               </span>
-              {updateAvailable && (
+              {updateAvailable ? (
                 <Button
                   type="button"
                   size="xs"
                   variant="secondary"
-                  onClick={() => openSetupDialog("update")}
+                  onClick={() => requestUpdate()}
                   className="h-6 rounded-full border border-primary/30 bg-primary/12 px-2.5 text-[0.7rem] font-medium text-primary hover:bg-primary/20"
                 >
                   <ArrowUpCircle data-icon="inline-start" />
@@ -166,6 +167,18 @@ export function AgyTab({ open }: { open: boolean }) {
                       ({update.latest})
                     </bdi>
                   )}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  disabled={updateChecking}
+                  onClick={() => void checkUpdate(settings.bin, { force: true, manualToast: true })}
+                  className="h-6 rounded-full px-2 text-[0.7rem] text-muted-foreground hover:text-foreground"
+                >
+                  <RefreshCw className={cn("size-3", updateChecking && "animate-spin")} data-icon="inline-start" />
+                  {t("settings.agy.checkUpdate")}
                 </Button>
               )}
             </div>

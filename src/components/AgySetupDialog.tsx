@@ -38,7 +38,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useAgyStatus } from "@/hooks/use-agy-status";
-import { getQuota, inTauri, type InstallFailure, type PtyKind } from "@/lib/agy";
+import { getQuota, inTauri, type InstallFailure, type InstallResult, type PtyKind } from "@/lib/agy";
 import { copyText, readClipboardText } from "@/lib/io";
 import { isApiKeyModeError, isNotSignedInError } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
@@ -121,6 +121,7 @@ export function AgySetupDialog() {
   const [logoutStep, setLogoutStep] = useState<1 | 2 | 3>(1);
   const [logoutPollingActive, setLogoutPollingActive] = useState(false);
   const [terminalExpanded, setTerminalExpanded] = useState(false);
+  const [usePtyFallbackForUpdate, setUsePtyFallbackForUpdate] = useState(false);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
 
   const terminalRef = useRef<AgyTerminalHandle>(null);
@@ -189,7 +190,8 @@ export function AgySetupDialog() {
     setCodePromptReady(false);
     setLogoutStep(1);
     setLogoutPollingActive(false);
-    setTerminalExpanded(kind === "update");
+    setUsePtyFallbackForUpdate(false);
+    setTerminalExpanded(false);
     setErrorDetail(null);
   }, [kind, attempt, clearAllTimers]);
 
@@ -634,14 +636,18 @@ export function AgySetupDialog() {
         setPhase("verifying");
         await check(bin);
         if (!mountedRef.current) return;
+        const nextVersion = useAgyStatus.getState().info?.version || update?.latest || "";
         clearUpdate();
         void loadModels(bin);
+        void loadQuota(bin);
         setPhase("success");
+        toast.success(t("setup.update.successToast", { version: nextVersion }));
       }
     },
     [
       kind,
       bin,
+      update?.latest,
       completeLoginSuccess,
       completeLogoutSuccess,
       clearAllTimers,
@@ -649,6 +655,7 @@ export function AgySetupDialog() {
       t,
       check,
       loadModels,
+      loadQuota,
       clearUpdate,
     ],
   );
@@ -672,6 +679,23 @@ export function AgySetupDialog() {
       setPhase("failed");
     }
   }, [bin, check, checkUpdate, ensureSkills, loadModels, loadQuota, t]);
+
+  const handleUpdateSuccess = useCallback(
+    async (res: InstallResult) => {
+      if (!mountedRef.current) return;
+      setPhase("verifying");
+      await check(bin);
+      if (!mountedRef.current) return;
+      const nextInfo = useAgyStatus.getState().info;
+      clearUpdate();
+      void loadModels(bin);
+      void loadQuota(bin);
+      setPhase("success");
+      const finalVersion = nextInfo?.version || res.version;
+      toast.success(t("setup.update.successToast", { version: finalVersion }));
+    },
+    [bin, check, clearUpdate, loadModels, loadQuota, t],
+  );
 
   const handleInstallFailure = useCallback(
     (f: InstallFailure) => {
@@ -701,6 +725,7 @@ export function AgySetupDialog() {
   if (!kind) return null;
 
   const isRunning = phase === "running" || phase === "verifying";
+  const isNativePanel = kind === "install" || (kind === "update" && !usePtyFallbackForUpdate);
   const collapsibleTerminal = kind === "login" || kind === "logout";
 
   const flowIcon = (k: PtyKind) => {
@@ -1000,18 +1025,32 @@ export function AgySetupDialog() {
           </div>
         )}
 
-        {/* Native installer: steps, live download progress and readable errors */}
-        {kind === "install" && (
+        {/* Native installer / updater: steps, live download progress and readable errors */}
+        {isNativePanel && (
           <AgyInstallPanel
-            key={`install-${attempt}`}
+            key={`${kind}-${attempt}`}
+            mode={kind === "update" ? "update" : "install"}
+            bin={bin}
             failed={phase === "failed"}
-            onSuccess={() => void handleInstallSuccess()}
+            onSuccess={(res) =>
+              void (kind === "update" ? handleUpdateSuccess(res) : handleInstallSuccess())
+            }
             onFailure={handleInstallFailure}
+            onFallbackPty={
+              kind === "update"
+                ? () => {
+                    setErrorDetail(null);
+                    setPhase("running");
+                    setUsePtyFallbackForUpdate(true);
+                    setTerminalExpanded(true);
+                  }
+                : undefined
+            }
           />
         )}
 
-        {/* Embedded interactive terminal (always mounted so PTY stays alive when collapsed) */}
-        {kind !== "install" && (
+        {/* Embedded interactive terminal (always mounted for PTY flows so PTY stays alive when collapsed) */}
+        {!isNativePanel && (
         <div
           className={cn(
             collapsibleTerminal && !terminalExpanded
@@ -1021,7 +1060,7 @@ export function AgySetupDialog() {
           aria-hidden={collapsibleTerminal && !terminalExpanded}
         >
           <AgyTerminal
-            key={`${kind}-${attempt}`}
+            key={`${kind}-${attempt}-${usePtyFallbackForUpdate ? "pty" : "std"}`}
             ref={terminalRef}
             kind={kind}
             bin={bin}

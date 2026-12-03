@@ -57,6 +57,10 @@ export interface Settings {
   exportJustify: boolean;
   lastExportDir: string;
   lastExportFormat: ExportFormat;
+  closeToTray: boolean;
+  trayHintShown: boolean;
+  appUpdateAutoCheck: boolean;
+  appUpdateSkippedVersion: string;
   groups: ChatGroup[];
 }
 
@@ -80,6 +84,10 @@ export const DEFAULT_SETTINGS: Settings = {
   exportJustify: true,
   lastExportDir: "",
   lastExportFormat: "docx",
+  closeToTray: true,
+  trayHintShown: false,
+  appUpdateAutoCheck: true,
+  appUpdateSkippedVersion: "",
   groups: [],
 };
 
@@ -259,6 +267,7 @@ export const useApp = create<AppState>()(
             ...DEFAULT_SETTINGS,
             groups: s.settings.groups,
             uiLanguage: s.settings.uiLanguage,
+            trayHintShown: s.settings.trayHintShown,
           },
         })),
 

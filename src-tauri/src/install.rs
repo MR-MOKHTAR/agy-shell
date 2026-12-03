@@ -40,6 +40,8 @@ const MAX_ATTEMPTS: u32 = 4;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 /// Upper bound for `agy install` (shell/PATH setup).
 const SETUP_TIMEOUT: Duration = Duration::from_secs(120);
+/// Upper bound for post-update `<target> --version` verification.
+const VERIFY_TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -96,6 +98,8 @@ pub enum FailCode {
     Extract,
     /// The binary could not be written (permissions, file in use…).
     Write,
+    /// The newly installed binary failed its post-update self-check and was rolled back.
+    Verify,
     /// No release exists for this OS/CPU.
     Unsupported,
     Cancelled,
@@ -144,13 +148,14 @@ struct Manifest {
     sha512: String,
 }
 
-/// Where and how to install; [`Plan::for_this_machine`] mirrors the official scripts.
+/// Where and how to install or update; [`Plan::for_this_machine`] mirrors the official scripts.
 #[derive(Debug, Clone)]
 pub(crate) struct Plan {
     pub manifest_url: String,
-    pub target_dir: PathBuf,
+    pub target_path: PathBuf,
     pub staging_dir: PathBuf,
     pub run_setup: bool,
+    pub is_update: bool,
 }
 
 pub(crate) fn binary_file_name() -> &'static str {
@@ -196,10 +201,21 @@ impl Plan {
         };
         Ok(Self {
             manifest_url,
-            target_dir,
+            target_path: target_dir.join(binary_file_name()),
             staging_dir,
             run_setup: true,
+            is_update: false,
         })
+    }
+
+    pub(crate) fn for_update(bin: Option<&str>) -> Result<Self, InstallFailure> {
+        let mut plan = Self::for_this_machine()?;
+        if let Ok(resolved) = crate::agy::resolve_bin(bin) {
+            plan.target_path = resolved;
+        }
+        plan.run_setup = false;
+        plan.is_update = true;
+        Ok(plan)
     }
 }
 
@@ -587,6 +603,273 @@ fn place_binary(src: &Path, target: &Path) -> Result<(), InstallFailure> {
     Ok(())
 }
 
+/// Returns `<target>.previous` (e.g. `~/.local/bin/agy.previous` or `agy.exe.previous`).
+pub(crate) fn backup_path_for(target: &Path) -> PathBuf {
+    let mut os = target.as_os_str().to_os_string();
+    os.push(".previous");
+    PathBuf::from(os)
+}
+
+/// Backs up the existing `target` to `<target>.previous` (if present), then atomically replaces
+/// `target` with `src`. Returns the backup path when a backup was created.
+fn replace_binary_with_backup(src: &Path, target: &Path) -> Result<Option<PathBuf>, InstallFailure> {
+    let dir = target.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(dir)
+        .map_err(|e| InstallFailure::new(FailCode::Write, format!("{}: {e}", dir.display())))?;
+    let target_name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(binary_file_name());
+    let tmp = dir.join(format!(".{target_name}.agyshell-new"));
+    let _ = fs::remove_file(&tmp);
+    fs::copy(src, &tmp)
+        .map_err(|e| InstallFailure::new(FailCode::Write, format!("{}: {e}", tmp.display())))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o755));
+    }
+
+    let backup = backup_path_for(target);
+    let backup_path = if target.exists() {
+        fs::copy(target, &backup).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            InstallFailure::new(
+                FailCode::Write,
+                format!("backup {}: {e}", backup.display()),
+            )
+        })?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if let Ok(meta) = fs::metadata(target) {
+                let _ = fs::set_permissions(
+                    &backup,
+                    fs::Permissions::from_mode(meta.permissions().mode()),
+                );
+            }
+        }
+        Some(backup)
+    } else {
+        None
+    };
+
+    if let Err(first_err) = fs::rename(&tmp, target) {
+        // On Windows, renaming over an existing/running executable can fail; move the old
+        // binary to `.previous` first and then rename the new binary into place.
+        #[cfg(windows)]
+        {
+            let fallback_backup = backup_path_for(target);
+            let _ = fs::remove_file(&fallback_backup);
+            if fs::rename(target, &fallback_backup).is_ok() {
+                if let Err(e2) = fs::rename(&tmp, target) {
+                    let _ = fs::rename(&fallback_backup, target);
+                    let _ = fs::remove_file(&tmp);
+                    return Err(InstallFailure::new(
+                        FailCode::Write,
+                        format!("{}: {e2}", target.display()),
+                    ));
+                }
+                return Ok(Some(fallback_backup));
+            }
+        }
+        let _ = fs::remove_file(&tmp);
+        return Err(InstallFailure::new(
+            FailCode::Write,
+            format!("{}: {first_err}", target.display()),
+        ));
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let _ = Command::new("xattr")
+            .args(["-d", "com.apple.quarantine"])
+            .arg(target)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+
+    Ok(backup_path)
+}
+
+/// Restores `backup` over `target` atomically when post-update verification fails.
+pub(crate) fn restore_backup(backup: &Path, target: &Path) -> Result<(), String> {
+    let dir = target.parent().unwrap_or(Path::new("."));
+    let target_name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(binary_file_name());
+    let tmp = dir.join(format!(".{target_name}.agyshell-restore"));
+    let _ = fs::remove_file(&tmp);
+    fs::copy(backup, &tmp).map_err(|e| format!("copy backup: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(meta) = fs::metadata(backup) {
+            let _ = fs::set_permissions(
+                &tmp,
+                fs::Permissions::from_mode(meta.permissions().mode()),
+            );
+        } else {
+            let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o755));
+        }
+    }
+    if let Err(e) = fs::rename(&tmp, target) {
+        #[cfg(windows)]
+        {
+            let _ = fs::remove_file(target);
+            if let Err(e2) = fs::rename(&tmp, target) {
+                let _ = fs::remove_file(&tmp);
+                return Err(format!("restore rename: {e2} (initial: {e})"));
+            }
+            return Ok(());
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = fs::remove_file(&tmp);
+            return Err(format!("restore rename: {e}"));
+        }
+    }
+    Ok(())
+}
+
+/// Runs `<bin> --version` with a timeout to verify the updated binary starts and reports a version.
+pub(crate) fn verify_binary_version(bin: &Path, timeout: Duration) -> Result<String, String> {
+    let mut cmd = Command::new(bin);
+    cmd.arg("--version")
+        .env("PATH", crate::agy::headless_path())
+        .env("NO_COLOR", "1")
+        .env("TERM", "dumb")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if !cfg!(windows) {
+        cmd.env("BROWSER", "true");
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("failed to launch {}: {e}", bin.display()))?;
+
+    let stdout_handle = child.stdout.take().map(|mut s| {
+        std::thread::spawn(move || {
+            let mut buf = String::new();
+            let _ = s.read_to_string(&mut buf);
+            buf
+        })
+    });
+    let stderr_handle = child.stderr.take().map(|mut s| {
+        std::thread::spawn(move || {
+            let mut buf = String::new();
+            let _ = s.read_to_string(&mut buf);
+            buf
+        })
+    });
+
+    let start = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if start.elapsed() >= timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(format!(
+                        "`{} --version` timed out after {}s",
+                        bin.display(),
+                        timeout.as_secs()
+                    ));
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!("wait failed: {e}"));
+            }
+        }
+    };
+
+    let stdout = stdout_handle
+        .and_then(|h| h.join().ok())
+        .unwrap_or_default();
+    let stderr = stderr_handle
+        .and_then(|h| h.join().ok())
+        .unwrap_or_default();
+
+    if !status.success() {
+        let detail = if !stderr.trim().is_empty() {
+            stderr.trim().to_string()
+        } else if !stdout.trim().is_empty() {
+            stdout.trim().to_string()
+        } else {
+            format!("exit status {status}")
+        };
+        return Err(format!("`--version` failed ({status}): {detail}"));
+    }
+
+    let first_line = stdout.lines().next().unwrap_or("").trim().to_string();
+    if first_line.is_empty() {
+        return Err("`--version` produced empty output".to_string());
+    }
+    Ok(first_line)
+}
+
+/// Replaces `target` with `src` (after backing up the existing binary to `<target>.previous`),
+/// verifies `<target> --version`, and automatically restores the backup if verification fails.
+pub(crate) fn install_and_verify_update(
+    src: &Path,
+    target: &Path,
+    emit: Emit,
+) -> Result<String, InstallFailure> {
+    let backup = replace_binary_with_backup(src, target)?;
+    if let Some(ref b) = backup {
+        emit(InstallEvent::Log {
+            line: format!("Backed up previous binary to {}", b.display()),
+        });
+    }
+    emit(InstallEvent::Log {
+        line: format!("Updated {}", target.display()),
+    });
+    emit(InstallEvent::Stage {
+        stage: InstallStage::Configure,
+    });
+
+    match verify_binary_version(target, VERIFY_TIMEOUT) {
+        Ok(ver) => {
+            emit(InstallEvent::Log {
+                line: format!("Verified new binary: {ver}"),
+            });
+            Ok(ver)
+        }
+        Err(reason) => {
+            emit(InstallEvent::Log {
+                line: format!("Verification failed: {reason}"),
+            });
+            if let Some(ref b) = backup {
+                match restore_backup(b, target) {
+                    Ok(()) => emit(InstallEvent::Log {
+                        line: format!("Restored previous binary from {}", b.display()),
+                    }),
+                    Err(restore_err) => emit(InstallEvent::Log {
+                        line: format!("Failed to restore backup: {restore_err}"),
+                    }),
+                }
+            }
+            Err(InstallFailure::new(
+                FailCode::Verify,
+                format!("new binary failed self-check (rolled back): {reason}"),
+            ))
+        }
+    }
+}
+
 fn strip_ansi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
@@ -815,7 +1098,7 @@ pub(crate) fn run_install(
     emit(InstallEvent::Stage {
         stage: InstallStage::Extract,
     });
-    let target = plan.target_dir.join(binary_file_name());
+    let target = &plan.target_path;
     let is_tar_gz = manifest.url.contains(".tar.gz");
     let extracted = plan.staging_dir.join("antigravity.extracted");
     let source = if is_tar_gz {
@@ -824,18 +1107,26 @@ pub(crate) fn run_install(
     } else {
         part.clone()
     };
-    place_binary(&source, &target)?;
-    let _ = fs::remove_file(&extracted);
-    let _ = fs::remove_file(&part);
-    emit(InstallEvent::Log {
-        line: format!("Installed to {}", target.display()),
-    });
 
-    if plan.run_setup {
-        emit(InstallEvent::Stage {
-            stage: InstallStage::Configure,
+    if plan.is_update {
+        let verify_res = install_and_verify_update(&source, target, emit);
+        let _ = fs::remove_file(&extracted);
+        let _ = fs::remove_file(&part);
+        verify_res?;
+    } else {
+        place_binary(&source, target)?;
+        let _ = fs::remove_file(&extracted);
+        let _ = fs::remove_file(&part);
+        emit(InstallEvent::Log {
+            line: format!("Installed to {}", target.display()),
         });
-        run_setup(&target, emit, cancel);
+
+        if plan.run_setup {
+            emit(InstallEvent::Stage {
+                stage: InstallStage::Configure,
+            });
+            run_setup(target, emit, cancel);
+        }
     }
 
     Ok(InstallResult {
@@ -860,9 +1151,9 @@ impl InstallState {
     }
 }
 
-#[tauri::command]
-pub async fn install_agy(
+async fn run_plan_command(
     state: State<'_, InstallState>,
+    plan: Plan,
     on_event: Channel<InstallEvent>,
 ) -> Result<InstallResult, InstallFailure> {
     let cancel = Arc::new(AtomicBool::new(false));
@@ -872,7 +1163,6 @@ pub async fn install_agy(
         prev.store(true, Ordering::SeqCst);
     }
 
-    let plan = Plan::for_this_machine()?;
     let worker_cancel = cancel.clone();
     let mut task = tauri::async_runtime::spawn_blocking(move || {
         let emit = move |ev: InstallEvent| {
@@ -902,6 +1192,25 @@ pub async fn install_agy(
         *guard = None;
     }
     result
+}
+
+#[tauri::command]
+pub async fn install_agy(
+    state: State<'_, InstallState>,
+    on_event: Channel<InstallEvent>,
+) -> Result<InstallResult, InstallFailure> {
+    let plan = Plan::for_this_machine()?;
+    run_plan_command(state, plan, on_event).await
+}
+
+#[tauri::command]
+pub async fn update_agy(
+    state: State<'_, InstallState>,
+    bin: Option<String>,
+    on_event: Channel<InstallEvent>,
+) -> Result<InstallResult, InstallFailure> {
+    let plan = Plan::for_update(bin.as_deref())?;
+    run_plan_command(state, plan, on_event).await
 }
 
 #[tauri::command]
@@ -1083,9 +1392,10 @@ mod tests {
 
         let plan = Plan {
             manifest_url: format!("{manifest_base}/manifest.json"),
-            target_dir: d.join("bin"),
+            target_path: d.join("bin").join(binary_file_name()),
             staging_dir: d.join("staging"),
             run_setup: false,
+            is_update: false,
         };
         let events: Mutex<Vec<InstallEvent>> = Mutex::new(Vec::new());
         let emit = |ev: InstallEvent| events.lock().unwrap().push(ev);
@@ -1122,9 +1432,10 @@ mod tests {
         let (manifest_base, _) = serve(Vec::new(), manifest);
         let plan = Plan {
             manifest_url: format!("{manifest_base}/manifest.json"),
-            target_dir: d.join("bin"),
+            target_path: d.join("bin").join(binary_file_name()),
             staging_dir: d.join("staging"),
             run_setup: false,
+            is_update: false,
         };
         let emit = |_: InstallEvent| {};
         let err = run_install(&plan, &emit, &AtomicBool::new(false)).unwrap_err();
@@ -1145,9 +1456,10 @@ mod tests {
             .port();
         let plan = Plan {
             manifest_url: format!("http://127.0.0.1:{port}/manifest.json"),
-            target_dir: d.join("bin"),
+            target_path: d.join("bin").join(binary_file_name()),
             staging_dir: d.join("staging"),
             run_setup: false,
+            is_update: false,
         };
         let emit = |_: InstallEvent| {};
         let err = run_install(&plan, &emit, &AtomicBool::new(false)).unwrap_err();
@@ -1162,9 +1474,10 @@ mod tests {
         let (manifest_base, _) = serve(Vec::new(), String::new());
         let plan = Plan {
             manifest_url: format!("{manifest_base}/manifest.json"),
-            target_dir: d.join("bin"),
+            target_path: d.join("bin").join(binary_file_name()),
             staging_dir: d.join("staging"),
             run_setup: false,
+            is_update: false,
         };
         let emit = |_: InstallEvent| {};
         let cancel = AtomicBool::new(true);
@@ -1176,6 +1489,60 @@ mod tests {
         let _ = fs::remove_dir_all(d);
     }
 
+    #[test]
+    #[cfg(unix)]
+    fn update_backs_up_and_verifies_new_binary() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let d = temp_dir("update-ok");
+        let bin_dir = d.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let target = bin_dir.join("agy");
+        let old_script = b"#!/bin/sh\necho \"agy 1.0.0\"\n";
+        fs::write(&target, old_script).unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let src = d.join("new-agy");
+        let new_script = b"#!/bin/sh\necho \"agy 2.0.0\"\n";
+        fs::write(&src, new_script).unwrap();
+
+        let emit = |_: InstallEvent| {};
+        let ver = install_and_verify_update(&src, &target, &emit).expect("update succeeds");
+        assert_eq!(ver, "agy 2.0.0");
+        assert_eq!(fs::read(&target).unwrap(), new_script);
+        let backup = backup_path_for(&target);
+        assert_eq!(fs::read(&backup).unwrap(), old_script);
+
+        let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn update_rolls_back_when_new_binary_fails_verification() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let d = temp_dir("update-rollback");
+        let bin_dir = d.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let target = bin_dir.join("agy");
+        let old_script = b"#!/bin/sh\necho \"agy 1.0.0\"\n";
+        fs::write(&target, old_script).unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let src = d.join("broken-agy");
+        let broken_script = b"#!/bin/sh\nexit 1\n";
+        fs::write(&src, broken_script).unwrap();
+
+        let emit = |_: InstallEvent| {};
+        let err = install_and_verify_update(&src, &target, &emit).unwrap_err();
+        assert_eq!(err.code, FailCode::Verify);
+        assert_eq!(fs::read(&target).unwrap(), old_script);
+        let restored_ver = verify_binary_version(&target, Duration::from_secs(5)).unwrap();
+        assert_eq!(restored_ver, "agy 1.0.0");
+
+        let _ = fs::remove_dir_all(d);
+    }
+
     /// Real end-to-end install from the official release server into a temp dir
     /// (no `agy install` setup). Run with `cargo test -- --ignored real_install`.
     #[test]
@@ -1183,7 +1550,7 @@ mod tests {
     fn real_install_into_temp_dir() {
         let d = temp_dir("real");
         let mut plan = Plan::for_this_machine().unwrap();
-        plan.target_dir = d.join("bin");
+        plan.target_path = d.join("bin").join(binary_file_name());
         plan.staging_dir = d.join("staging");
         plan.run_setup = false;
         let emit = |ev: InstallEvent| {

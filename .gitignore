@@ -25,3 +25,4 @@ dist-ssr
 
 # Copied agent session logs
 .agy-session/
+.agy-ref/

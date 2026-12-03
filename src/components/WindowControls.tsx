@@ -2,7 +2,10 @@ import { getCurrentWindow } from "@tauri-apps/api/window"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { isRtlLang } from "@/i18n"
 import { inTauri } from "@/lib/agy"
+import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 // The window has no system title bar (`decorations: false`), so the header draws these itself.
@@ -15,7 +18,9 @@ const BUTTON =
   "grid h-full w-11.5 place-items-center text-foreground/60 transition-colors outline-none hover:text-foreground hover:bg-foreground/8 focus-visible:bg-foreground/8"
 
 export function WindowControls() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const uiDir: "rtl" | "ltr" = isRtlLang(i18n.language) ? "rtl" : "ltr"
+  const closeToTray = useApp((s) => s.settings.closeToTray)
   const [maximized, setMaximized] = useState(false)
 
   useEffect(() => {
@@ -40,6 +45,8 @@ export function WindowControls() {
   }, [])
 
   if (!inTauri) return null
+
+  const closeLabel = closeToTray ? t("windowControls.closeToTray") : t("windowControls.close")
 
   return (
     // physical order like Windows: minimise, maximise, close (close in the top-right corner)
@@ -71,16 +78,23 @@ export function WindowControls() {
           </svg>
         )}
       </button>
-      <button
-        type="button"
-        className={cn(BUTTON, "hover:bg-[#c42b1c] hover:text-white")}
-        aria-label={t("windowControls.close")}
-        onClick={() => void currentWindow().close()}
-      >
-        <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" aria-hidden>
-          <path d="M.5.5l9 9m0-9l-9 9" />
-        </svg>
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className={cn(BUTTON, "hover:bg-[#c42b1c] hover:text-white")}
+            aria-label={closeLabel}
+            onClick={() => void currentWindow().close()}
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" aria-hidden>
+              <path d="M.5.5l9 9m0-9l-9 9" />
+            </svg>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" align="end" collisionPadding={8} dir={uiDir}>
+          {closeLabel}
+        </TooltipContent>
+      </Tooltip>
     </div>
   )
 }
