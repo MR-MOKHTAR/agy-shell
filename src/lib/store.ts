@@ -6,8 +6,10 @@ import {
   DEFAULT_PREAMBLE,
   DEFAULT_TASKS,
   isBuiltinTaskId,
+  isLegacyPreamble,
   LEGACY_DEFAULT_PROMPTS,
   type TaskPreset,
+  withBuiltinTasks,
 } from "./tasks";
 
 export type BackgroundId = "github" | "dracula" | "catppuccin" | "nord" | "one" | "neutral";
@@ -280,6 +282,8 @@ export const useApp = create<AppState>()(
 
       deleteTask: (id) =>
         set((s) => {
+          // Built-in tasks can only be reset, never deleted.
+          if (isBuiltinTaskId(id)) return {};
           const tasks = s.tasks.filter((t) => t.id !== id);
           return {
             tasks,
@@ -300,11 +304,14 @@ export const useApp = create<AppState>()(
           return { tasks: [...DEFAULT_TASKS, ...custom] };
         }),
 
-      replaceTasks: (tasks) =>
-        set((s) => ({
-          tasks,
-          taskId: tasks.some((t) => t.id === s.taskId) ? s.taskId : (tasks[0]?.id ?? ""),
-        })),
+      replaceTasks: (incoming) =>
+        set((s) => {
+          const tasks = withBuiltinTasks(incoming);
+          return {
+            tasks,
+            taskId: tasks.some((t) => t.id === s.taskId) ? s.taskId : (tasks[0]?.id ?? ""),
+          };
+        }),
 
       setText: (text) => set({ text }),
       setFile: (file) => set({ file }),
@@ -474,9 +481,9 @@ export const useApp = create<AppState>()(
             ...next,
             tasks: next.tasks.map((task) => {
               if (!isBuiltinTaskId(task.id)) return task;
-              const legacyPrompt = LEGACY_DEFAULT_PROMPTS[task.id];
+              const legacyPrompts = LEGACY_DEFAULT_PROMPTS[task.id];
               const def = DEFAULT_TASKS.find((d) => d.id === task.id);
-              if (!legacyPrompt || !def || task.prompt !== legacyPrompt) return task;
+              if (!legacyPrompts || !def || !legacyPrompts.includes(task.prompt)) return task;
               return {
                 ...task,
                 prompt: def.prompt,
@@ -501,22 +508,21 @@ export const useApp = create<AppState>()(
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
-        const mergedTasks =
-          p.tasks && p.tasks.length > 0
-            ? [
-                ...p.tasks,
-                ...DEFAULT_TASKS.filter((d) => d.id === "free" && !p.tasks!.some((t) => t.id === "free")),
-              ]
-            : DEFAULT_TASKS;
+        // Every built-in task is always present, carries the current default prompt unless the
+        // user edited it, and custom tasks are kept as they are.
+        const mergedTasks = p.tasks && p.tasks.length > 0 ? withBuiltinTasks(p.tasks) : DEFAULT_TASKS;
+        const storedPreamble = p.settings?.preamble;
         return {
           ...current,
           ...p,
           settings: {
             ...DEFAULT_SETTINGS,
             ...(p.settings ?? {}),
+            ...(isLegacyPreamble(storedPreamble) ? { preamble: DEFAULT_PREAMBLE } : {}),
             background: coerceBackgroundId(p.settings?.background),
           },
           tasks: mergedTasks,
+          taskId: p.taskId && mergedTasks.some((t) => t.id === p.taskId) ? p.taskId : current.taskId,
           sessions: (p.sessions ?? []).map((sess) => ({
             ...sess,
             messages: sess.messages.map((m) =>

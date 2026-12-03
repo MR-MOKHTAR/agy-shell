@@ -617,7 +617,8 @@
         "language": "Target language",
         "translation_rules": "Translation rules",
         "transcribe_rules": "Transcription rules",
-        "date": "Date"
+        "date": "Date",
+        "skill_dir": "Correction skill folder"
       },
       "details": {
         "title": "Details",

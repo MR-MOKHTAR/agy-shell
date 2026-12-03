@@ -685,7 +685,8 @@
         "language": "اللغة المستهدفة",
         "translation_rules": "قواعد الترجمة",
         "transcribe_rules": "قواعد التفريغ",
-        "date": "التاريخ"
+        "date": "التاريخ",
+        "skill_dir": "مجلد مهارة التصحيح"
       },
       "details": {
         "title": "التفاصيل",

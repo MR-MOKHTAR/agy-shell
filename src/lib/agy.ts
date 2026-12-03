@@ -15,7 +15,7 @@ import {
   type QuickActionMeta,
   type StepInfo,
 } from "./store";
-import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset } from "./tasks";
+import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset, usesBookishSkill } from "./tasks";
 
 export type { QuotaBucket, QuotaGroup, QuotaInfo };
 
@@ -417,6 +417,22 @@ async function executeTurn({
   const targetSessionId = existingSession ? existingSession.id : crypto.randomUUID();
   const existingConvId = fresh ? undefined : existingSession?.conversationId;
 
+  // The bookish-correction task needs the bundled skill: make sure it is installed and
+  // tell agy exactly where it lives (and allow reading that folder below).
+  const needsSkill = usesBookishSkill(task);
+  let skillDir: string | null = null;
+  if (needsSkill) {
+    skillDir = useAgyStatus.getState().skillsDir;
+    if (!skillDir) {
+      await useAgyStatus.getState().ensureSkills();
+      skillDir = useAgyStatus.getState().skillsDir;
+    }
+    if (useApp.getState().running) {
+      toast.info(i18n.t("agy.toasts.alreadyRunning"));
+      return;
+    }
+  }
+
   // For follow-up turns in an existing agy conversation under the free task, skip repeating the preamble.
   const preamble = existingConvId && task.id === FOLLOW_UP_TASK ? "" : st.settings.preamble;
   const prompt = buildPrompt(preamble, task.prompt, {
@@ -424,6 +440,7 @@ async function executeTurn({
     file: file?.path,
     language,
     transcribeStyle: task.transcribeStyle,
+    skillDir: skillDir ?? undefined,
   });
 
   const resolved = resolveTaskModel(task, st.settings, cachedModels);
@@ -672,19 +689,8 @@ async function executeTurn({
     .filter(Boolean);
   const addDirs: string[] = [];
   if (file?.path) addDirs.push(dirname(file.path));
-  const usesBookishSkill =
-    task.id === "correct" ||
-    task.prompt.includes("bookish-correction") ||
-    prompt.includes("bookish-correction");
-  if (usesBookishSkill) {
-    let skillDir = useAgyStatus.getState().skillsDir;
-    if (!skillDir) {
-      await useAgyStatus.getState().ensureSkills();
-      skillDir = useAgyStatus.getState().skillsDir;
-    }
-    if (skillDir && !addDirs.includes(skillDir)) {
-      addDirs.push(skillDir);
-    }
+  if (needsSkill && skillDir && !addDirs.includes(skillDir)) {
+    addDirs.push(skillDir);
   }
 
   try {

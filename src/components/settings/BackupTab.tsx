@@ -16,7 +16,7 @@ import {
 import { openJsonFile, saveTextAs } from "@/lib/io";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
-import type { TaskPreset } from "@/lib/tasks";
+import { DEFAULT_PREAMBLE, isLegacyPreamble, type TaskPreset } from "@/lib/tasks";
 
 export function BackupTab() {
   const { t } = useTranslation();
@@ -50,7 +50,7 @@ export function BackupTab() {
       }
       replaceTasks(list);
       if (!Array.isArray(data) && typeof data.preamble === "string") {
-        updateSettings({ preamble: data.preamble });
+        updateSettings({ preamble: isLegacyPreamble(data.preamble) ? DEFAULT_PREAMBLE : data.preamble });
       }
       toast.success(t("settings.backup.toasts.imported", { count: list.length, n: fa(list.length) }));
     } catch (e) {

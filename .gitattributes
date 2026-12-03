@@ -1,0 +1,12 @@
+# Keep text files (prompts, skill files, sources) with LF endings on every platform,
+# so Windows builds embed exactly the same prompt and skill text as Linux builds.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.jpg binary
+*.gif binary

@@ -34,12 +34,13 @@ import {
   taskText,
   type TaskPreset,
   type TranscribeStyle,
+  usesBookishSkill,
 } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 const VAR_LABEL_KEYS: Record<
   string,
-  `settings.prompts.variables.${"text" | "file" | "file_name" | "language" | "translation_rules" | "transcribe_rules" | "date"}`
+  `settings.prompts.variables.${"text" | "file" | "file_name" | "language" | "translation_rules" | "transcribe_rules" | "date" | "skill_dir"}`
 > = {
   text: "settings.prompts.variables.text",
   file: "settings.prompts.variables.file",
@@ -48,6 +49,7 @@ const VAR_LABEL_KEYS: Record<
   translation_rules: "settings.prompts.variables.translation_rules",
   transcribe_rules: "settings.prompts.variables.transcribe_rules",
   date: "settings.prompts.variables.date",
+  skill_dir: "settings.prompts.variables.skill_dir",
 };
 
 function tasksEqual(a: TaskPreset, b: TaskPreset): boolean {
@@ -77,6 +79,7 @@ export function PromptsTab() {
   const deleteTask = useApp((s) => s.deleteTask);
   const resetTask = useApp((s) => s.resetTask);
   const models = useAgyStatus((s) => s.models);
+  const skillsDir = useAgyStatus((s) => s.skillsDir);
 
   const [selectedId, setSelectedId] = useState<string>(() =>
     editingTaskId && tasks.some((t) => t.id === editingTaskId) ? editingTaskId : (tasks[0]?.id ?? ""),
@@ -194,6 +197,7 @@ export function PromptsTab() {
         file: "/home/user/voice/sample.m4a",
         language: form.defaultLanguage || LANGUAGES[0],
         transcribeStyle: form.transcribeStyle,
+        skillDir: usesBookishSkill(form) ? (skillsDir ?? "~/.agents/skills/bookish-correction") : undefined,
       })
     : "";
 

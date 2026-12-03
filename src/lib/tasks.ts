@@ -12,6 +12,7 @@
  *   {{translation_rules}}  دستورالعمل ترجمه بر اساس زبان مقصد
  *   {{transcribe_rules}}   دستورالعمل رونویسی بر اساس شیوهٔ انتخاب‌شده
  *   {{date}}               تاریخ امروز
+ *   {{skill_dir}}          پوشهٔ نصب مهارت تصحیح کتابی (bookish-correction)
  *
  * Optional sections:
  *   [[ ... ]]              فقط در صورتی ارسال می‌شود که همهٔ متغیرهای {{...}} داخل آن غیرخالی باشند.
@@ -19,17 +20,35 @@
 
 import i18n from "@/i18n";
 
-import summarizeTemplateRaw from "./prompts/summarize.template.md?raw";
-import transcribeStyleClassic from "./prompts/transcribe-style-classic.md?raw";
-import transcribeStyleLight from "./prompts/transcribe-style-light.md?raw";
-import transcribeStyleSimple from "./prompts/transcribe-style-simple.md?raw";
-import transcribeStyleTidy from "./prompts/transcribe-style-tidy.md?raw";
-import transcribeTemplateRaw from "./prompts/transcribe.template.md?raw";
-import translateLangAr from "./prompts/translate-language-ar.md?raw";
-import translateLangEn from "./prompts/translate-language-en.md?raw";
-import translateLangFa from "./prompts/translate-language-fa.md?raw";
-import translateLangUr from "./prompts/translate-language-ur.md?raw";
-import translateTemplateRaw from "./prompts/translate.template.md?raw";
+import summarizeTemplateMd from "./prompts/summarize.template.md?raw";
+import transcribeStyleClassicMd from "./prompts/transcribe-style-classic.md?raw";
+import transcribeStyleLightMd from "./prompts/transcribe-style-light.md?raw";
+import transcribeStyleSimpleMd from "./prompts/transcribe-style-simple.md?raw";
+import transcribeStyleTidyMd from "./prompts/transcribe-style-tidy.md?raw";
+import transcribeTemplateMd from "./prompts/transcribe.template.md?raw";
+import translateLangArMd from "./prompts/translate-language-ar.md?raw";
+import translateLangEnMd from "./prompts/translate-language-en.md?raw";
+import translateLangFaMd from "./prompts/translate-language-fa.md?raw";
+import translateLangUrMd from "./prompts/translate-language-ur.md?raw";
+import translateTemplateMd from "./prompts/translate.template.md?raw";
+
+/** Normalize line endings so prompts are identical on every platform (Windows checkouts may use CRLF). */
+const lf = (raw: string) => raw.replace(/\r\n?/g, "\n");
+
+const summarizeTemplateRaw = lf(summarizeTemplateMd);
+const transcribeStyleClassic = lf(transcribeStyleClassicMd);
+const transcribeStyleLight = lf(transcribeStyleLightMd);
+const transcribeStyleSimple = lf(transcribeStyleSimpleMd);
+const transcribeStyleTidy = lf(transcribeStyleTidyMd);
+const transcribeTemplateRaw = lf(transcribeTemplateMd);
+const translateLangAr = lf(translateLangArMd);
+const translateLangEn = lf(translateLangEnMd);
+const translateLangFa = lf(translateLangFaMd);
+const translateLangUr = lf(translateLangUrMd);
+const translateTemplateRaw = lf(translateTemplateMd);
+
+/** Name of the bundled Agent Skill used by the bookish-correction task. */
+export const BOOKISH_SKILL = "bookish-correction";
 
 export type InputKind = "text" | "audio";
 
@@ -144,12 +163,28 @@ const LANGUAGE_ENGLISH_NAME: Record<TargetLanguageCode, string> = {
   zh: "Chinese",
 };
 
-export const DEFAULT_PREAMBLE = `تو یک دستیار پردازش متن هستی که از طریق یک برنامه‌ی دسکتاپ فراخوانی می‌شوی.
+/**
+ * Instructions sent before every task prompt. Written in English like the task
+ * templates, so the model never sees a second instruction language that could pull
+ * its output towards Persian (e.g. an Arabic lesson transcribed or corrected in Persian).
+ */
+export const DEFAULT_PREAMBLE = `You are a text-processing assistant called from a desktop app.
+- Do not create, edit or delete any file, and do not run any command. Read a file only when the task below tells you to (for example an audio file to transcribe, or the files of a skill).
+- Return only the final output: no preface, no explanation, no closing remark.
+- Write the output in the language the task below calls for, never in the language of these instructions.`;
+
+/** Earlier default preambles: a stored preamble equal to one of these is upgraded to the current default. */
+export const LEGACY_PREAMBLES: string[] = [
+  `تو یک دستیار پردازش متن هستی که از طریق یک برنامه‌ی دسکتاپ فراخوانی می‌شوی.
 - هیچ فایلی ایجاد، ویرایش یا حذف نکن و هیچ فرمانی اجرا نکن، مگر این که وظیفه صراحتاً خواندن یک فایل را بخواهد.
-- فقط خروجی نهایی را برگردان؛ بدون مقدمه، توضیح اضافه یا جمله‌هایی مثل «این هم متن اصلاح‌شده».`;
+- فقط خروجی نهایی را برگردان؛ بدون مقدمه، توضیح اضافه یا جمله‌هایی مثل «این هم متن اصلاح‌شده».`,
+];
 
-const DEFAULT_CORRECT_PROMPT = `Use the \`bookish-correction\` skill to turn this raw speech-to-text lesson transcript into publication-ready تقريرات in فصحى علمية / لحن کتابی (تصحیح کتابی). Load the skill's SKILL.md and read ALL nine reference modules in its references/ folder before writing. Follow every rule of the skill and its reference modules. Return ONLY the corrected text, with no preface, no explanation, and no code block.
-
+const DEFAULT_CORRECT_PROMPT = `Use the \`bookish-correction\` skill to turn this raw speech-to-text lesson transcript into publication-ready تقريرات / تقریرات (تصحیح کتابی), written in the lesson's own language. Load the skill's SKILL.md and read ALL nine reference modules in its references/ folder before writing. Follow every rule of the skill and its reference modules. Return ONLY the corrected text, with no preface, no explanation, and no code block.
+[[
+The skill is installed in this folder: {{skill_dir}}
+Read {{skill_dir}}/SKILL.md and every file in {{skill_dir}}/references/ from there.
+]]
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 THE TRANSCRIPT
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -172,9 +207,23 @@ const DEFAULT_TRANSLATE_PROMPT = translateTemplateRaw
 
 const DEFAULT_SUMMARIZE_PROMPT = summarizeTemplateRaw.trim().replace("{text}", "{{text}}");
 
-/** Previous built-in default prompts, used to migrate unmodified stored tasks to the new Paik defaults. */
-export const LEGACY_DEFAULT_PROMPTS: Partial<Record<BuiltinTaskId, string>> = {
-  correct: `متن زیر به‌صورت خودکار از گفتار به نوشتار تبدیل شده و ممکن است خطا داشته باشد.
+/** Bookish-correction prompt shipped before the skill folder was named in the prompt. */
+const PREVIOUS_CORRECT_PROMPT = `Use the \`bookish-correction\` skill to turn this raw speech-to-text lesson transcript into publication-ready تقريرات in فصحى علمية / لحن کتابی (تصحیح کتابی). Load the skill's SKILL.md and read ALL nine reference modules in its references/ folder before writing. Follow every rule of the skill and its reference modules. Return ONLY the corrected text, with no preface, no explanation, and no code block.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+THE TRANSCRIPT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+{{text}}`;
+
+/**
+ * Earlier built-in default prompts. A stored built-in task whose prompt still equals one of
+ * these was never edited by the user, so it is upgraded to the current default on load.
+ * When a default prompt changes, append the old text here.
+ */
+export const LEGACY_DEFAULT_PROMPTS: Partial<Record<BuiltinTaskId, string[]>> = {
+  correct: [
+    `متن زیر به‌صورت خودکار از گفتار به نوشتار تبدیل شده و ممکن است خطا داشته باشد.
 آن را با دقت تصحیح کن:
 - غلط‌های املایی و کلماتی که اشتباه شنیده شده‌اند را بر اساس بافت جمله درست کن.
 - نشانه‌گذاری (نقطه، ویرگول، علامت سؤال) و پاراگراف‌بندی مناسب اضافه کن.
@@ -186,7 +235,10 @@ export const LEGACY_DEFAULT_PROMPTS: Partial<Record<BuiltinTaskId, string>> = {
 """
 {{text}}
 """`,
-  transcribe: `فایل صوتی موجود در مسیر زیر را بخوان و گفتار داخل آن را کامل و دقیق رونویسی کن.
+    PREVIOUS_CORRECT_PROMPT,
+  ],
+  transcribe: [
+    `فایل صوتی موجود در مسیر زیر را بخوان و گفتار داخل آن را کامل و دقیق رونویسی کن.
 مسیر فایل: {{file}}
 
 - متن را به همان زبانی که صحبت شده بنویس.
@@ -194,7 +246,9 @@ export const LEGACY_DEFAULT_PROMPTS: Partial<Record<BuiltinTaskId, string>> = {
 - اگر چند گوینده وجود دارد، هر بخش را با «گوینده ۱:»، «گوینده ۲:» و ... مشخص کن.
 - بخش‌های نامفهوم را با [نامفهوم] علامت بزن.
 - فقط متن رونویسی را برگردان.`,
-  translate: `متن زیر را به زبان «{{language}}» ترجمه کن.
+  ],
+  translate: [
+    `متن زیر را به زبان «{{language}}» ترجمه کن.
 - ترجمه روان، طبیعی و وفادار به معنای اصلی باشد.
 - اصطلاحات تخصصی و نام‌های خاص را درست منتقل کن.
 - قالب‌بندی (پاراگراف‌ها، فهرست‌ها) را حفظ کن.
@@ -204,7 +258,9 @@ export const LEGACY_DEFAULT_PROMPTS: Partial<Record<BuiltinTaskId, string>> = {
 """
 {{text}}
 """`,
-  summarize: `متن زیر را خلاصه کن:
+  ],
+  summarize: [
+    `متن زیر را خلاصه کن:
 - یک پاراگراف کوتاه به‌عنوان چکیده.
 - سپس نکات کلیدی به صورت فهرست گلوله‌ای.
 - به همان زبان متن اصلی بنویس.
@@ -213,6 +269,7 @@ export const LEGACY_DEFAULT_PROMPTS: Partial<Record<BuiltinTaskId, string>> = {
 """
 {{text}}
 """`,
+  ],
 };
 
 const LEGACY_DEFAULT_TEXTS: Partial<Record<BuiltinTaskId, Partial<Record<TaskTextField, string>>>> = {
@@ -283,6 +340,59 @@ export function isBuiltinTaskId(id: string): id is BuiltinTaskId {
   return id === "correct" || id === "transcribe" || id === "translate" || id === "summarize" || id === "free";
 }
 
+const sameText = (a: string, b: string) => lf(a).trim() === lf(b).trim();
+
+/** True when a stored preamble is an earlier default the user never edited. */
+export function isLegacyPreamble(preamble: string | undefined): boolean {
+  if (preamble === undefined) return false;
+  return LEGACY_PREAMBLES.some((old) => sameText(old, preamble));
+}
+
+/**
+ * Bring a stored built-in task up to date: add fields introduced by newer versions and,
+ * when its prompt is still an earlier default (i.e. never edited), switch it to the
+ * current default prompt so each built-in task carries exactly one, current prompt.
+ * Custom tasks are returned unchanged.
+ */
+export function upgradeBuiltinTask(task: TaskPreset): TaskPreset {
+  if (!isBuiltinTaskId(task.id)) return task.builtin ? { ...task, builtin: false } : task;
+  const def = DEFAULT_TASKS.find((d) => d.id === task.id);
+  if (!def) return task;
+  const merged: TaskPreset = { ...def, ...task, builtin: true };
+  const legacy = LEGACY_DEFAULT_PROMPTS[task.id] ?? [];
+  if (typeof task.prompt !== "string" || !task.prompt.trim() || legacy.some((old) => sameText(old, task.prompt))) {
+    merged.prompt = def.prompt;
+  }
+  return merged;
+}
+
+/**
+ * Keep every built-in task in the list (they cannot be deleted) and drop duplicate ids.
+ * Missing built-ins are restored at their default position.
+ */
+export function withBuiltinTasks(tasks: TaskPreset[]): TaskPreset[] {
+  const seen = new Set<string>();
+  const unique = tasks.filter((t) => {
+    if (!t || typeof t.id !== "string" || seen.has(t.id)) return false;
+    seen.add(t.id);
+    return true;
+  });
+  const upgraded = unique.map(upgradeBuiltinTask);
+  const missing = DEFAULT_TASKS.filter((d) => !seen.has(d.id));
+  if (missing.length === 0) return upgraded;
+  const result = [...upgraded];
+  for (const def of missing) {
+    const defIndex = DEFAULT_TASKS.findIndex((d) => d.id === def.id);
+    result.splice(Math.min(defIndex, result.length), 0, def);
+  }
+  return result;
+}
+
+/** Whether the prompt of this task needs the bundled bookish-correction skill. */
+export function usesBookishSkill(task: Pick<TaskPreset, "id" | "prompt">): boolean {
+  return task.id === "correct" || task.prompt.includes(BOOKISH_SKILL);
+}
+
 /**
  * Return the localized display text for a built-in task when its stored value
  * still matches the original Persian default; otherwise return the user's own text.
@@ -344,6 +454,7 @@ export const TEMPLATE_VARIABLES: { key: string; label: string }[] = [
   { key: "translation_rules", label: "قواعد ترجمه" },
   { key: "transcribe_rules", label: "قواعد رونویسی" },
   { key: "date", label: "تاریخ" },
+  { key: "skill_dir", label: "پوشهٔ مهارت تصحیح" },
 ];
 
 export interface TemplateVars {
@@ -351,6 +462,8 @@ export interface TemplateVars {
   file?: string;
   language?: string;
   transcribeStyle?: TranscribeStyle;
+  /** Folder of the installed bookish-correction skill (empty when unknown). */
+  skillDir?: string;
 }
 
 export function resolveTranslationRules(language?: string): string {
@@ -430,6 +543,7 @@ export function renderTemplate(template: string, vars: TemplateVars): string {
     translation_rules: resolveTranslationRules(vars.language),
     transcribe_rules: resolveTranscribeRules(vars.transcribeStyle),
     date: new Date().toLocaleDateString("fa-IR"),
+    skill_dir: vars.skillDir ?? "",
   };
 
   // Resolve Paik-style optional sections [[ ... ]] before variable substitution

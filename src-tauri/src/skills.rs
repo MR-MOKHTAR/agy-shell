@@ -5,7 +5,7 @@
 //! `~/.agents/skills/bookish-correction/` when managed by AgyShell.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::Serialize;
 
@@ -64,11 +64,6 @@ pub struct SkillsInfo {
     pub managed: bool,
 }
 
-fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-}
 
 /// Deterministic 128-bit FNV-1a hash over all embedded skill paths and contents.
 fn content_hash(files: &[(&str, &str)]) -> String {
@@ -157,13 +152,14 @@ pub fn ensure_skills_in(home: &Path) -> Result<SkillsInfo, String> {
 
 #[tauri::command]
 pub fn ensure_skills() -> Result<SkillsInfo, String> {
-    let home = home_dir().ok_or_else(|| "Could not determine user home directory".to_string())?;
+    let home = crate::agy::home_dir().ok_or_else(|| "Could not determine user home directory".to_string())?;
     ensure_skills_in(&home)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct TempHome(PathBuf);
