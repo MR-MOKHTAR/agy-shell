@@ -785,11 +785,42 @@
     },
     "install": {
       "title": "Install <agy>agy</agy>",
-      "description": "AgyShell will download and install <agy>agy</agy> automatically from the official source. This may take about a minute.",
+      "description": "AgyShell downloads <agy>agy</agy> directly from the official source, verifies the file and installs it on your computer. The download is about 100–250 MB and can take a few minutes on a slow connection.",
       "running": "Downloading and installing <agy>agy</agy>…",
       "success": "<agy>agy</agy> installed",
-      "failed": "Installing <agy>agy</agy> failed. Check the messages below and try again.",
-      "notDetectedAfterInstall": "Installation finished, but the agy executable could not be found. Check the path or try again."
+      "failed": "Installing <agy>agy</agy> failed. Please try again.",
+      "notDetectedAfterInstall": "Installation finished, but the agy executable could not be found. Check the path or try again.",
+      "steps": {
+        "manifest": "Getting the latest version",
+        "manifestDone": "Latest version: <ver>{{version}}</ver>",
+        "download": "Downloading the package",
+        "verify": "Verifying the file",
+        "install": "Installing and configuring <agy>agy</agy>"
+      },
+      "progress": {
+        "sizeOf": "{{done}} of {{total}}",
+        "speed": "{{speed}}/s",
+        "eta": "about {{time}} left",
+        "from": "from <host>{{host}}</host>",
+        "slow": "The connection is slow and the file is large; the download is still running, please keep this window open.",
+        "retrying": "Connection dropped; retrying ({{attempt}} of {{max}}) and resuming where it stopped…",
+        "resumed": "Resumed the download where it previously stopped."
+      },
+      "errors": {
+        "network": "Could not connect to {{host}}. Check your internet, VPN or proxy settings and try again.",
+        "stalled": "The download from {{host}} stalled several times. Check your connection; “Try again” resumes where it stopped.",
+        "http": "{{host}} refused the request. Please try again later.",
+        "manifest": "The version information from the official server could not be read. Please try again later.",
+        "checksum": "The downloaded file was corrupted and has been deleted. Please try again.",
+        "extract": "Unpacking the package failed. Please try again.",
+        "write": "Could not save agy to disk. Close agy if it is running and check disk space and folder permissions.",
+        "unsupported": "No agy release exists for this operating system or CPU.",
+        "cancelled": "Installation cancelled.",
+        "other": "Installation stopped with an unexpected error. See the details."
+      },
+      "manual": {
+        "hint": "If the automatic install does not work, you can run the official command in a terminal:"
+      }
     },
     "login": {
       "title": "Connect <google>Google</google> account",

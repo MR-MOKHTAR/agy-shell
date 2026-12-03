@@ -25,6 +25,7 @@ import {
   stripAnsi,
   type AgyTerminalHandle,
 } from "@/components/AgyTerminal";
+import { AgyInstallPanel, installFailureText } from "@/components/AgyInstallPanel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,7 +38,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useAgyStatus } from "@/hooks/use-agy-status";
-import { getQuota, inTauri, type PtyKind } from "@/lib/agy";
+import { getQuota, inTauri, type InstallFailure, type PtyKind } from "@/lib/agy";
 import { copyText, readClipboardText } from "@/lib/io";
 import { isApiKeyModeError, isNotSignedInError } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
@@ -188,7 +189,7 @@ export function AgySetupDialog() {
     setCodePromptReady(false);
     setLogoutStep(1);
     setLogoutPollingActive(false);
-    setTerminalExpanded(kind === "install" || kind === "update");
+    setTerminalExpanded(kind === "update");
     setErrorDetail(null);
   }, [kind, attempt, clearAllTimers]);
 
@@ -625,29 +626,6 @@ export function AgySetupDialog() {
         return;
       }
 
-      if (kind === "install") {
-        if (code !== 0) {
-          setPhase("failed");
-          return;
-        }
-        setPhase("verifying");
-        await check(bin);
-        if (!mountedRef.current) return;
-        const nextInfo = useAgyStatus.getState().info;
-        if (nextInfo?.version && !nextInfo.error) {
-          void ensureSkills();
-          void loadModels(bin);
-          void checkUpdate(bin);
-          await loadQuota(bin);
-          if (!mountedRef.current) return;
-          setPhase("success");
-        } else {
-          setErrorDetail(nextInfo?.error || t("setup.install.notDetectedAfterInstall"));
-          setPhase("failed");
-        }
-        return;
-      }
-
       if (kind === "update") {
         if (code !== 0) {
           setPhase("failed");
@@ -670,12 +648,38 @@ export function AgySetupDialog() {
       applyQuotaError,
       t,
       check,
-      ensureSkills,
       loadModels,
-      checkUpdate,
-      loadQuota,
       clearUpdate,
     ],
+  );
+
+  // The native installer finished placing the binary: confirm the app can now run it.
+  const handleInstallSuccess = useCallback(async () => {
+    if (!mountedRef.current) return;
+    setPhase("verifying");
+    await check(bin);
+    if (!mountedRef.current) return;
+    const nextInfo = useAgyStatus.getState().info;
+    if (nextInfo?.version && !nextInfo.error) {
+      void ensureSkills();
+      void loadModels(bin);
+      void checkUpdate(bin);
+      await loadQuota(bin);
+      if (!mountedRef.current) return;
+      setPhase("success");
+    } else {
+      setErrorDetail(nextInfo?.error || t("setup.install.notDetectedAfterInstall"));
+      setPhase("failed");
+    }
+  }, [bin, check, checkUpdate, ensureSkills, loadModels, loadQuota, t]);
+
+  const handleInstallFailure = useCallback(
+    (f: InstallFailure) => {
+      if (!mountedRef.current || f.code === "cancelled") return;
+      setErrorDetail(installFailureText(f));
+      setPhase("failed");
+    },
+    [],
   );
 
   const handleClose = useCallback(() => {
@@ -996,7 +1000,18 @@ export function AgySetupDialog() {
           </div>
         )}
 
+        {/* Native installer: steps, live download progress and readable errors */}
+        {kind === "install" && (
+          <AgyInstallPanel
+            key={`install-${attempt}`}
+            failed={phase === "failed"}
+            onSuccess={() => void handleInstallSuccess()}
+            onFailure={handleInstallFailure}
+          />
+        )}
+
         {/* Embedded interactive terminal (always mounted so PTY stays alive when collapsed) */}
+        {kind !== "install" && (
         <div
           className={cn(
             collapsibleTerminal && !terminalExpanded
@@ -1018,6 +1033,7 @@ export function AgySetupDialog() {
             className={collapsibleTerminal ? "h-56 sm:h-64" : undefined}
           />
         </div>
+        )}
 
         <DialogFooter className="-mx-5 -mb-5 px-5 py-3.5">
           {phase === "failed" && (
