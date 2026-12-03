@@ -119,10 +119,18 @@ pub struct QuotaInfo {
 // Binary resolution
 // ---------------------------------------------------------------------------
 
+/// The home folder `agy` resolves `~` to. On Windows that is `%USERPROFILE%`; `HOME`
+/// may point elsewhere there (e.g. set by Git for Windows or MSYS), so it is only a fallback.
 pub(crate) fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
+    #[cfg(windows)]
+    let found = std::env::var_os("USERPROFILE")
+        .filter(|v| !v.is_empty())
+        .or_else(|| std::env::var_os("HOME").filter(|v| !v.is_empty()));
+    #[cfg(not(windows))]
+    let found = std::env::var_os("HOME")
+        .filter(|v| !v.is_empty())
+        .or_else(|| std::env::var_os("USERPROFILE").filter(|v| !v.is_empty()));
+    found.map(PathBuf::from)
 }
 
 /// Directories that GUI launchers frequently leave out of `PATH`.

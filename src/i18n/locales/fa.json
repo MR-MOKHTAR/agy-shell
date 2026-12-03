@@ -617,7 +617,8 @@
         "language": "زبان مقصد",
         "translation_rules": "قواعد ترجمه",
         "transcribe_rules": "قواعد رونویسی",
-        "date": "تاریخ"
+        "date": "تاریخ",
+        "skill_dir": "پوشهٔ مهارت تصحیح"
       },
       "details": {
         "title": "مشخصات",
