@@ -377,6 +377,11 @@ async function prepareItemRequest(
     };
   }
 
+  const CLEAN_OUTPUT_NOTE =
+    "Write a clean final translation only — never include your own corrections, doubts or comments.";
+  const PART_FRAGMENT_NOTE =
+    "This part may begin or end in the middle of a sentence: translate the fragment exactly as it is, without completing or dropping it.";
+
   if (file.kind === "pdf") {
     let pdfPath = item.chunkPath;
     if (!pdfPath) {
@@ -399,13 +404,16 @@ async function prepareItemRequest(
     });
 
     const pageNote = item.range ? ` (pages ${item.range[0]}–${item.range[1]})` : "";
+    const extraPdfNote =
+      item.count > 1 ? ` ${PART_FRAGMENT_NOTE} ${CLEAN_OUTPUT_NOTE}` : ` ${CLEAN_OUTPUT_NOTE}`;
     const parts: string[] = [
       basePrompt,
       `The attached PDF file is located at: ${pdfPath}\n` +
         `This PDF is part ${item.index + 1} of ${item.count}${pageNote} of «${file.name}»: ` +
         `read the PDF file yourself with your file tool, translate ALL of its text completely and in order ` +
         `(page by page, including footnotes, headings, and tables as Markdown tables), do not summarize, ` +
-        `do not skip pages, and output only the translation in Markdown. For scanned pages, read the image text directly.`,
+        `do not skip pages, and output only the translation in Markdown. For scanned pages, read the image text directly.` +
+        extraPdfNote,
     ];
     if (job.options.note?.trim()) {
       parts.push(`ADDITIONAL CONTEXT / TERMINOLOGY NOTES:\n${job.options.note.trim()}`);
@@ -461,9 +469,12 @@ async function prepareItemRequest(
     sections.push(
       `NOTE: This is part ${item.index + 1} of ${item.count} of «${file.name}». ` +
         `Translate exactly this part completely, keep its headings and structure, output only the translation ` +
-        `with no extra notes, and keep terminology consistent with the previous part.` +
+        `with no extra notes, and keep terminology consistent with the previous part. ` +
+        `${PART_FRAGMENT_NOTE} ${CLEAN_OUTPUT_NOTE}` +
         continuityBlock,
     );
+  } else {
+    sections.push(`NOTE: ${CLEAN_OUTPUT_NOTE}`);
   }
 
   if (job.options.note?.trim()) {
