@@ -386,6 +386,15 @@
       "batch": "Batch",
       "library": "Library"
     },
+    "sectionHeaders": {
+      "chats": "Recent",
+      "batch": "Batch jobs",
+      "library": "Collections"
+    },
+    "searchToggleAria": "Search",
+    "moreOptionsAria": "More options",
+    "clearAllChats": "Clear all chats",
+    "resetFilters": "Clear filters",
     "jobsSection": {
       "title": "Batch jobs",
       "showAll": "Show all ({{n}})",
@@ -409,7 +418,14 @@
         "paused": "Paused",
         "done": "Completed",
         "canceled": "Stopped"
-      }
+      },
+      "filterHeading": "Filter by type",
+      "filterAll": "All",
+      "filterTranscribe": "Transcribe",
+      "filterTranslate": "Translate",
+      "sortHeading": "Sort by",
+      "sortNewest": "Newest",
+      "sortName": "Name"
     },
     "librarySection": {
       "emptyHint": "Batch outputs and saved chat responses are organized here."

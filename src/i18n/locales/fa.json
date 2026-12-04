@@ -386,6 +386,15 @@
       "batch": "کار گروهی",
       "library": "کتابخانه"
     },
+    "sectionHeaders": {
+      "chats": "اخیر",
+      "batch": "کارهای گروهی",
+      "library": "مجموعه‌ها"
+    },
+    "searchToggleAria": "جستجو",
+    "moreOptionsAria": "گزینه‌های بیشتر",
+    "clearAllChats": "پاک کردن همهٔ گفتگوها",
+    "resetFilters": "پاک کردن فیلترها",
     "jobsSection": {
       "title": "کارهای گروهی",
       "showAll": "نمایش همه ({{n}})",
@@ -409,7 +418,14 @@
         "paused": "مکث‌شده",
         "done": "انجام‌شده",
         "canceled": "متوقف‌شده"
-      }
+      },
+      "filterHeading": "فیلتر نوع کار",
+      "filterAll": "همه",
+      "filterTranscribe": "رونویسی",
+      "filterTranslate": "ترجمه",
+      "sortHeading": "مرتب‌سازی",
+      "sortNewest": "جدیدترین",
+      "sortName": "نام"
     },
     "librarySection": {
       "emptyHint": "خروجی کارهای گروهی و پاسخ‌های ذخیره‌شده اینجا دسته‌بندی می‌شوند."

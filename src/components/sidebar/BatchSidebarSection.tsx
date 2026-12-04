@@ -1,8 +1,7 @@
 import {
+  ArrowDownWideNarrow,
   AudioLines,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
+  Check,
   Ellipsis,
   FolderOpen,
   Languages,
@@ -12,16 +11,15 @@ import {
   Pencil,
   Play,
   RotateCcw,
-  Search,
   Square,
   Trash2,
-  TriangleAlert,
   X,
 } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { formatCount, formatShortDate } from "@/components/batch/batch-format";
+import { formatCount } from "@/components/batch/batch-format";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,12 +42,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { isRtlLang } from "@/i18n";
 import { cancelJob, pauseJob, resumeJob, retryFailed } from "@/lib/jobs/runner";
 import { jobStats, useJobs } from "@/lib/jobs/store";
-import type { Job, JobRuntime } from "@/lib/jobs/types";
+import type { Job, JobKind, JobRuntime } from "@/lib/jobs/types";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { SidebarGroupHeader } from "./SidebarGroupHeader";
+import { SidebarSectionHeader } from "./SidebarSectionHeader";
 
 type BatchGroupKey = "running" | "paused" | "done" | "canceled";
+type BatchKindFilter = "all" | JobKind;
+type BatchSort = "newest" | "name";
 
 const BATCH_GROUP_ORDER: BatchGroupKey[] = ["running", "paused", "done", "canceled"];
 
@@ -77,7 +79,8 @@ const BatchJobRow = memo(function BatchJobRow({
   onRequestStop: (job: Job) => void;
   onRequestDelete: (job: Job) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const reducedMotion = useReducedMotion();
   const patchJob = useJobs((s) => s.patchJob);
 
   const [renaming, setRenaming] = useState(false);
@@ -114,25 +117,7 @@ const BatchJobRow = memo(function BatchJobRow({
   const canPause = job.status === "running";
   const canResume = job.status === "paused" || job.status === "draft";
   const canStop = job.status === "running" || job.status === "paused";
-  const KindIcon = job.kind === "transcribe" ? AudioLines : Languages;
-
-  let statusIcon: React.ReactNode;
-  if (isRunning) {
-    statusIcon = (
-      <span
-        className="size-3 shrink-0 animate-spin rounded-full border-[1.75px] border-primary/25 border-t-primary"
-        aria-hidden
-      />
-    );
-  } else if (isWaitingQuota) {
-    statusIcon = <Clock className="size-3 shrink-0 text-warning" aria-hidden />;
-  } else if (job.status === "paused" || job.status === "draft") {
-    statusIcon = <Pause className="size-3 shrink-0 text-warning" aria-hidden />;
-  } else if (job.status === "done" && !hasErrors) {
-    statusIcon = <CheckCircle2 className="size-3 shrink-0 text-success" aria-hidden />;
-  } else {
-    statusIcon = <TriangleAlert className="size-3 shrink-0 text-warning" aria-hidden />;
-  }
+  const activeTotalFiles = Math.max(0, stats.files.total - stats.files.skipped);
 
   const quickAction = canPause
     ? {
@@ -156,13 +141,13 @@ const BatchJobRow = memo(function BatchJobRow({
 
   if (renaming) {
     return (
-      <div className="flex items-center gap-2 rounded-xl bg-background/80 px-2.5 py-2 ring-2 ring-primary/40">
+      <div className="flex h-12 items-center rounded-[0.5rem] bg-background px-2.5 ring-2 ring-ring/40">
         <input
           ref={inputRef}
           defaultValue={job.title}
           dir="auto"
           aria-label={t("batch.job.editTitleAria")}
-          className="min-w-0 flex-1 bg-transparent text-xs font-medium text-foreground outline-none"
+          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -179,7 +164,6 @@ const BatchJobRow = memo(function BatchJobRow({
   }
 
   const QuickIcon = quickAction?.icon;
-  const activeTotalFiles = Math.max(0, stats.files.total - stats.files.skipped);
 
   return (
     <div
@@ -202,48 +186,45 @@ const BatchJobRow = memo(function BatchJobRow({
         }
       }}
       className={cn(
-        "group/job relative flex cursor-pointer flex-col gap-1.5 rounded-xl px-2 py-2 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-        active ? "sidebar-item-active" : "text-foreground/85 hover:bg-foreground/5 hover:text-foreground",
+        "group/job relative flex h-12 cursor-pointer flex-col justify-center gap-1 rounded-[0.5rem] px-2.5 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        active
+          ? "bg-accent text-accent-foreground"
+          : "text-foreground/85 hover:bg-foreground/[0.05] hover:text-foreground",
       )}
     >
-      {/* Top row: kind icon, title, status/hover actions */}
+      {/* Line 1: subtle status dot/spinner + title + hover actions */}
       <div className="flex items-center gap-2">
+        {isRunning ? (
+          <span
+            className={cn(
+              "size-3 shrink-0 rounded-full border-[1.5px] border-primary/25 border-t-primary",
+              !reducedMotion && "animate-spin",
+            )}
+            aria-hidden
+          />
+        ) : (
+          <span
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              isWaitingQuota || job.status === "paused" || job.status === "draft"
+                ? "bg-warning"
+                : job.status === "done" && !hasErrors
+                  ? "bg-success"
+                  : "bg-warning",
+            )}
+            aria-hidden
+          />
+        )}
+
         <span
-          className={cn(
-            "relative grid size-7 shrink-0 place-items-center rounded-lg",
-            active ? "bg-primary-solid text-primary-foreground" : "bg-muted text-muted-foreground",
-          )}
+          className={cn("min-w-0 flex-1 truncate text-sm leading-tight", active ? "font-medium" : "font-normal")}
+          dir="auto"
+          title={job.title}
         >
-          <KindIcon className="size-3.5" />
-          {isRunning && (
-            <span className="absolute -top-0.5 -end-0.5 size-2 animate-pulse rounded-full border-[1.5px] border-card bg-primary" />
-          )}
+          {job.title}
         </span>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            {statusIcon}
-            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" dir="auto" title={job.title}>
-              {job.title}
-            </span>
-          </div>
-          <div className="mt-0.5 flex items-center justify-between gap-2 text-[0.6875rem] text-muted-foreground tabular-nums">
-            <span className="truncate">
-              {t("sidebar.batchSection.filesProgress", {
-                done: formatCount(stats.files.done),
-                total: formatCount(activeTotalFiles || stats.files.total),
-              })}
-              {hasErrors ? ` • ${t("sidebar.batchSection.errorsInline", { n: fa(stats.files.error) })}` : ""}
-            </span>
-            <span className="shrink-0 opacity-80">{formatShortDate(job.updatedAt, i18n.language)}</span>
-          </div>
-        </div>
-
-        {/* Hover quick action + overflow menu */}
-        <div
-          className="flex shrink-0 items-center gap-0.5"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
           {quickAction && QuickIcon && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -251,7 +232,7 @@ const BatchJobRow = memo(function BatchJobRow({
                   type="button"
                   aria-label={quickAction.label}
                   onClick={quickAction.onClick}
-                  className="grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity outline-none group-hover/job:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="grid size-6 place-items-center rounded-[0.5rem] text-muted-foreground opacity-0 transition-opacity outline-none group-hover/job:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <QuickIcon className="size-3.5" />
                 </button>
@@ -265,9 +246,9 @@ const BatchJobRow = memo(function BatchJobRow({
               <button
                 type="button"
                 aria-label={t("sidebar.batchSection.optionsAria")}
-                className="grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity outline-none group-hover/job:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:opacity-100"
+                className="grid size-6 place-items-center rounded-[0.5rem] text-muted-foreground opacity-0 transition-opacity outline-none group-hover/job:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:opacity-100"
               >
-                <Ellipsis className="size-3.5" />
+                <Ellipsis className="size-4" />
               </button>
             </DropdownMenuTrigger>
             {menuOpen && (
@@ -327,9 +308,9 @@ const BatchJobRow = memo(function BatchJobRow({
         </div>
       </div>
 
-      {/* Thin progress bar + percent */}
-      <div className="flex items-center gap-2 ps-9">
-        <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/10">
+      {/* Line 2: thin progress bar + compact muted meta (percent, files) */}
+      <div className="flex items-center gap-2">
+        <div className="h-1 min-w-10 flex-1 overflow-hidden rounded-full bg-foreground/10">
           <div
             className={cn(
               "h-full rounded-full transition-[width] duration-300",
@@ -342,8 +323,13 @@ const BatchJobRow = memo(function BatchJobRow({
             style={{ width: `${Math.max(isRunning ? 4 : 0, Math.min(100, pct))}%` }}
           />
         </div>
-        <span className="shrink-0 text-[0.625rem] text-muted-foreground tabular-nums">
+        <span className="shrink-0 truncate text-xs leading-tight text-muted-foreground tabular-nums">
           {t("common.percent", { value: fa(pct) })}
+          {" · "}
+          {t("sidebar.batchSection.filesProgress", {
+            done: formatCount(stats.files.done),
+            total: formatCount(activeTotalFiles || stats.files.total),
+          })}
         </span>
       </div>
     </div>
@@ -365,23 +351,34 @@ export function BatchSidebarSection({ onNavigate }: { onNavigate?: () => void })
   const openBatchWizard = useApp((s) => s.openBatchWizard);
 
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [kindFilter, setKindFilter] = useState<BatchKindFilter>("all");
+  const [sort, setSort] = useState<BatchSort>("newest");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [stoppingJob, setStoppingJob] = useState<Job | null>(null);
   const [deletingJob, setDeletingJob] = useState<Job | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return jobs;
     return jobs.filter((j) => {
+      if (kindFilter !== "all" && j.kind !== kindFilter) return false;
+      if (!q) return true;
       if (j.title.toLowerCase().includes(q)) return true;
       if ((j.source.root ?? "").toLowerCase().includes(q)) return true;
       return j.files.some((f) => f.name.toLowerCase().includes(q));
     });
-  }, [jobs, query]);
+  }, [jobs, query, kindFilter]);
 
   const groups = useMemo(() => {
+    const locale = i18n.language || "fa";
+    const sorted = [...filtered].sort((a, b) => {
+      if (sort === "name") {
+        return a.title.localeCompare(b.title, locale, { numeric: true, sensitivity: "base" });
+      }
+      return b.updatedAt - a.updatedAt;
+    });
     const map = new Map<BatchGroupKey, Job[]>();
-    for (const j of [...filtered].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    for (const j of sorted) {
       const k = groupKeyOf(j);
       const list = map.get(k);
       if (list) list.push(j);
@@ -392,7 +389,7 @@ export function BatchSidebarSection({ onNavigate }: { onNavigate?: () => void })
       label: t(`sidebar.batchSection.groups.${k}`),
       items: map.get(k)!,
     }));
-  }, [filtered, t]);
+  }, [filtered, sort, i18n.language, t]);
 
   const handleConfirmDelete = async () => {
     if (!deletingJob) return;
@@ -407,78 +404,128 @@ export function BatchSidebarSection({ onNavigate }: { onNavigate?: () => void })
     }
   };
 
+  const hasCustomFilter = kindFilter !== "all" || sort !== "newest";
+
+  const clearFilters = () => {
+    setQuery("");
+    setSearchOpen(false);
+    setKindFilter("all");
+    setSort("newest");
+  };
+
+  const menuContent =
+    jobs.length > 0 ? (
+      <>
+        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+          {t("sidebar.batchSection.filterHeading")}
+        </div>
+        <DropdownMenuItem onSelect={() => setKindFilter("all")}>
+          <Layers />
+          <span className="flex-1 truncate">{t("sidebar.batchSection.filterAll")}</span>
+          {kindFilter === "all" && <Check className="ms-auto size-3.5 text-primary" />}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setKindFilter("transcribe")}>
+          <AudioLines />
+          <span className="flex-1 truncate">{t("sidebar.batchSection.filterTranscribe")}</span>
+          {kindFilter === "transcribe" && <Check className="ms-auto size-3.5 text-primary" />}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setKindFilter("translate")}>
+          <Languages />
+          <span className="flex-1 truncate">{t("sidebar.batchSection.filterTranslate")}</span>
+          {kindFilter === "translate" && <Check className="ms-auto size-3.5 text-primary" />}
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+          {t("sidebar.batchSection.sortHeading")}
+        </div>
+        <DropdownMenuItem onSelect={() => setSort("newest")}>
+          <ArrowDownWideNarrow />
+          <span className="flex-1 truncate">{t("sidebar.batchSection.sortNewest")}</span>
+          {sort === "newest" && <Check className="ms-auto size-3.5 text-primary" />}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setSort("name")}>
+          <ArrowDownWideNarrow />
+          <span className="flex-1 truncate">{t("sidebar.batchSection.sortName")}</span>
+          {sort === "name" && <Check className="ms-auto size-3.5 text-primary" />}
+        </DropdownMenuItem>
+      </>
+    ) : undefined;
+
+  const activeBanner =
+    kindFilter !== "all" ? (
+      <div className="flex items-center justify-between gap-2 rounded-[0.5rem] bg-accent px-2.5 py-1 text-xs text-accent-foreground">
+        <span className="truncate font-medium">
+          {kindFilter === "transcribe"
+            ? t("sidebar.batchSection.filterTranscribe")
+            : t("sidebar.batchSection.filterTranslate")}
+        </span>
+        <button
+          type="button"
+          aria-label={t("sidebar.resetFilters")}
+          onClick={() => setKindFilter("all")}
+          className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+        >
+          <X className="size-3" />
+        </button>
+      </div>
+    ) : undefined;
+
   return (
     <>
-      {jobs.length > 0 && (
-        <div className="shrink-0 px-3 pb-2">
-          <label className="flex h-8.5 min-w-0 items-center gap-2 rounded-xl border border-input bg-background px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
-            <Search className="size-3.5 shrink-0" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("sidebar.batchSection.searchPlaceholder")}
-              dir="auto"
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && query) {
-                  e.preventDefault();
-                  setQuery("");
-                }
-              }}
-              className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label={t("sidebar.clearSearch")}
-                onClick={() => setQuery("")}
-                className="rounded p-0.5 hover:text-foreground"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </label>
-        </div>
-      )}
+      <SidebarSectionHeader
+        title={t("sidebar.sectionHeaders.batch")}
+        query={query}
+        searchOpen={searchOpen}
+        searchPlaceholder={t("sidebar.batchSection.searchPlaceholder")}
+        showSearch={jobs.length > 0}
+        hasActiveMenuFilter={hasCustomFilter}
+        menuContent={menuContent}
+        activeBanner={activeBanner}
+        onQueryChange={setQuery}
+        onSearchOpenChange={setSearchOpen}
+      />
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label={t("sidebar.tabs.batch")}>
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3" aria-label={t("sidebar.tabs.batch")}>
         {jobs.length === 0 ? (
-          <div className="flex h-48 flex-col items-center justify-center px-4 text-center text-muted-foreground/80">
-            <Layers className="mb-2 size-8 stroke-1 opacity-40" />
-            <p className="text-xs font-medium">{t("sidebar.batchSection.emptyTitle")}</p>
-            <p className="mt-1 text-[0.6875rem] leading-5 text-muted-foreground/70">
-              {t("sidebar.batchSection.emptyHint")}
-            </p>
+          <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
+            <p className="text-xs text-muted-foreground">{t("sidebar.batchSection.emptyTitle")}</p>
+            <button
+              type="button"
+              onClick={() => {
+                openBatchWizard();
+                onNavigate?.();
+              }}
+              className="text-xs font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              {t("sidebar.newBatch")}
+            </button>
           </div>
         ) : groups.length === 0 ? (
-          <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-            {t("sidebar.batchSection.noMatches")}
-          </p>
+          <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
+            <p className="text-xs text-muted-foreground">{t("sidebar.batchSection.noMatches")}</p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="text-xs font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              {t("sidebar.resetFilters")}
+            </button>
+          </div>
         ) : (
           groups.map((grp) => {
             const isCollapsed = !!collapsed[grp.key];
             return (
-              <section key={grp.key} className="mb-2.5">
-                <div className="flex items-center gap-1 px-2 pt-1.5 pb-1">
-                  <button
-                    type="button"
-                    onClick={() => setCollapsed((c) => ({ ...c, [grp.key]: !c[grp.key] }))}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-start text-[0.6875rem] font-bold text-muted-foreground/80 hover:text-foreground"
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "size-3 shrink-0 transition-transform",
-                        isCollapsed && (isRtl ? "rotate-90" : "-rotate-90"),
-                      )}
-                    />
-                    <span className="truncate">{grp.label}</span>
-                    <span className="text-[0.625rem] font-normal text-muted-foreground/60 tabular-nums">
-                      {fa(grp.items.length)}
-                    </span>
-                  </button>
-                </div>
+              <section key={grp.key} className="mt-2">
+                <SidebarGroupHeader
+                  label={grp.label}
+                  collapsed={isCollapsed}
+                  isRtl={isRtl}
+                  onToggle={() => setCollapsed((c) => ({ ...c, [grp.key]: !c[grp.key] }))}
+                />
 
                 {!isCollapsed && (
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex flex-col gap-1">
                     {grp.items.map((job) => (
                       <BatchJobRow
                         key={job.id}
@@ -504,12 +551,6 @@ export function BatchSidebarSection({ onNavigate }: { onNavigate?: () => void })
           })
         )}
       </nav>
-
-      {jobs.length > 0 && (
-        <div className="flex shrink-0 items-center justify-between border-t border-border/50 px-3.5 py-2.5 text-[0.6875rem] text-muted-foreground tabular-nums">
-          <span>{t("sidebar.batchSection.jobCount", { count: jobs.length, n: fa(jobs.length) })}</span>
-        </div>
-      )}
 
       {/* Stop confirmation */}
       <AlertDialog

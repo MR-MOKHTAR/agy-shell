@@ -438,6 +438,15 @@
       "batch": "العمل الدفعي",
       "library": "المكتبة"
     },
+    "sectionHeaders": {
+      "chats": "الأخيرة",
+      "batch": "المهام الدفعية",
+      "library": "المجموعات"
+    },
+    "searchToggleAria": "بحث",
+    "moreOptionsAria": "خيارات إضافية",
+    "clearAllChats": "مسح جميع المحادثات",
+    "resetFilters": "مسح الفلاتر",
     "jobsSection": {
       "title": "المهام الدفعية",
       "showAll": "عرض الكل ({{n}})",
@@ -465,7 +474,14 @@
         "paused": "متوقفة مؤقتًا",
         "done": "مكتملة",
         "canceled": "متوقفة"
-      }
+      },
+      "filterHeading": "تصفية حسب النوع",
+      "filterAll": "الكل",
+      "filterTranscribe": "تفريغ صوتي",
+      "filterTranslate": "ترجمة",
+      "sortHeading": "الترتيب",
+      "sortNewest": "الأحدث",
+      "sortName": "الاسم"
     },
     "librarySection": {
       "emptyHint": "تُحفظ هنا مخرجات العمل الدفعي والردود المحفوظة من المحادثات."
