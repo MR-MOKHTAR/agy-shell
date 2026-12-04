@@ -1,13 +1,62 @@
 import i18n from "@/i18n";
-import { appdataWrite, pdfInfo, readDocumentText } from "@/lib/batch-api";
+import { appdataWrite, pdfInfo, readDocumentText, type ScannedFile } from "@/lib/batch-api";
 import { useLibrary } from "@/lib/library/store";
 import { newSafeId } from "@/lib/library/types";
 import { countWords, planPdfRanges, splitTextSmart } from "./chunking";
+import { clampSetting } from "./limits";
 import { sortItemsByFileOrder, useJobs } from "./store";
-import { createInitialItemSteps, type Job, type JobItem } from "./types";
+import { createInitialItemSteps, type Job, type JobItem, type JobKind } from "./types";
 
 const chunkTextRel = (jobId: string, fileId: string, partIndex: number) =>
   `jobs/${jobId}/${fileId}-${String(partIndex + 1).padStart(3, "0")}.txt`;
+
+/**
+ * Estimate how many planned chunks a scanned file will produce under the same rules as `planJob`:
+ * - Audio files always produce 1 chunk.
+ * - PDF files use `planPdfRanges` with the file's page count and estimated words-per-page.
+ * - Text / `.docx` files match `splitTextSmart`'s target & 35% trailing-chunk merge threshold.
+ */
+export function estimateFileChunks(
+  file: Pick<ScannedFile, "kind" | "pages" | "words">,
+  chunkWords: number,
+): number {
+  const target = clampSetting("chunkWords", chunkWords);
+  if (file.kind === "audio") return 1;
+  if (file.kind === "pdf") {
+    const pages = file.pages && file.pages > 0 ? file.pages : 0;
+    if (pages <= 0) return 1;
+    const wpp = file.words && file.words > 0 ? file.words / pages : 300;
+    return Math.max(1, planPdfRanges(pages, wpp, target).length);
+  }
+  const words = file.words && file.words > 0 ? file.words : 0;
+  if (words <= target) return 1;
+  const full = Math.floor(words / target);
+  const rem = words - full * target;
+  if (rem === 0) return full;
+  // Mirrors splitTextSmart: merge tiny trailing chunk (< 35% of target) into previous when <= 135%.
+  if (full >= 1 && rem < target * 0.35) return full;
+  return full + 1;
+}
+
+/**
+ * Estimate the total number of `agy` requests for a list of scanned files.
+ * For audio with `autoCorrect`, each file takes 2 requests (transcribe + bookish correction).
+ * For documents, returns the sum of planned chunks across all files.
+ */
+export function estimateJobRequests(
+  files: ReadonlyArray<Pick<ScannedFile, "kind" | "pages" | "words">>,
+  kind: JobKind,
+  opts: { chunkWords: number; autoCorrect?: boolean },
+): number {
+  if (kind === "transcribe") {
+    return files.length * (opts.autoCorrect ? 2 : 1);
+  }
+  let total = 0;
+  for (const f of files) {
+    total += estimateFileChunks(f, opts.chunkWords);
+  }
+  return total;
+}
 
 /**
  * Plan work items for every pending file in `job`:

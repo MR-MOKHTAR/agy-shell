@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -36,6 +37,18 @@ const AgySetupDialog = lazy(() =>
 
 const AppUpdateDialog = lazy(() =>
   import("@/components/AppUpdateDialog").then((m) => ({ default: m.AppUpdateDialog })),
+);
+
+const BatchWizard = lazy(() =>
+  import("@/components/batch/BatchWizard").then((m) => ({ default: m.BatchWizard })),
+);
+
+const JobView = lazy(() =>
+  import("@/components/batch/JobView").then((m) => ({ default: m.JobView })),
+);
+
+const LibraryView = lazy(() =>
+  import("@/components/batch/LibraryView").then((m) => ({ default: m.LibraryView })),
 );
 
 const AGY_UPDATE_POLL_MS = 6 * 60 * 60 * 1000;
@@ -144,10 +157,16 @@ function useShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       const ctrl = e.ctrlKey || e.metaKey;
       if (!ctrl || e.altKey) return;
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
 
       const s = useApp.getState();
-      if (e.key === "Enter") {
+      if (e.code === "KeyB" && e.shiftKey) {
+        e.preventDefault();
+        s.openBatchWizard();
+      } else if (e.code === "KeyL" && e.shiftKey) {
+        e.preventDefault();
+        s.openLibrary();
+      } else if (e.key === "Enter" && s.mainView === "chat") {
         e.preventDefault();
         if (s.running) {
           if (s.running.sessionId === s.activeSessionId) void cancelActiveRun();
@@ -163,7 +182,7 @@ function useShortcuts() {
       } else if (e.key === "," || (e.code === "Comma" && !e.shiftKey)) {
         e.preventDefault();
         s.openSettings("agy");
-      } else if (e.code === "KeyS" && !e.shiftKey) {
+      } else if (e.code === "KeyS" && !e.shiftKey && s.mainView === "chat") {
         const target = e.target as HTMLElement | null;
         if (
           target &&
@@ -179,7 +198,7 @@ function useShortcuts() {
           e.preventDefault();
           void saveLatestAnswer();
         }
-      } else if (e.code === "KeyC" && e.shiftKey) {
+      } else if (e.code === "KeyC" && e.shiftKey && s.mainView === "chat") {
         const sess = s.activeSessionId ? s.sessions.find((x) => x.id === s.activeSessionId) : undefined;
         const lastAssistant = sess?.messages
           .slice()
@@ -191,7 +210,7 @@ function useShortcuts() {
             .then(() => toast.success(i18n.t("common.toasts.copiedResponse")))
             .catch((err) => toast.error(i18n.t("common.toasts.copyFailed"), { description: String(err) }));
         }
-      } else if (/^Digit[1-9]$/.test(e.code) && !e.shiftKey) {
+      } else if (/^Digit[1-9]$/.test(e.code) && !e.shiftKey && s.mainView === "chat") {
         const task = s.tasks[Number(e.code.slice(5)) - 1];
         if (!task || s.running) return;
         e.preventDefault();
@@ -209,6 +228,8 @@ export default function App() {
   useShortcuts();
   useApplyTheme();
   const { dir, isRtl, needsLanguagePicker } = useUiLanguage();
+  const reducedMotion = useReducedMotion();
+  const mainView = useApp((s) => s.mainView);
   const settingsOpen = useApp((s) => s.settingsOpen);
   const setupDialogKind = useAgyStatus((s) => s.setupDialogKind);
   const appUpdateDialogOpen = useAppUpdate((s) => s.dialogOpen);
@@ -222,7 +243,33 @@ export default function App() {
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
             <Sidebar />
             <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-              <ChatView />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={mainView}
+                  initial={reducedMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={reducedMotion ? undefined : { opacity: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.16, ease: "easeOut" }}
+                  className="flex min-h-0 flex-1 flex-col overflow-hidden"
+                >
+                  {mainView === "chat" && <ChatView />}
+                  {mainView === "batch-new" && (
+                    <Suspense fallback={null}>
+                      <BatchWizard />
+                    </Suspense>
+                  )}
+                  {mainView === "job" && (
+                    <Suspense fallback={null}>
+                      <JobView />
+                    </Suspense>
+                  )}
+                  {mainView === "library" && (
+                    <Suspense fallback={null}>
+                      <LibraryView />
+                    </Suspense>
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
         </div>

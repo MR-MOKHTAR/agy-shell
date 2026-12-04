@@ -1333,6 +1333,38 @@ export function retryItem(jobId: string, itemId: string): void {
   }
 }
 
+/** Reset a single failed/canceled/skipped file (and its non-done items) back to pending and run it. */
+export function retryFile(jobId: string, fileId: string): void {
+  const job = getJob(jobId);
+  if (!job) return;
+  const target = job.files.find((f) => f.id === fileId);
+  if (!target || target.status === "running" || target.status === "done") return;
+
+  useJobs.getState().patchJob(jobId, (j) => ({
+    files: j.files.map((f) =>
+      f.id === fileId ? { ...f, status: "pending" as const, error: undefined, skippedReason: undefined } : f,
+    ),
+    items: j.items.map((it) =>
+      it.fileId === fileId && it.status !== "done"
+        ? {
+            ...it,
+            status: "pending" as const,
+            attempts: 0,
+            error: undefined,
+            errorKind: undefined,
+            startedAt: undefined,
+            finishedAt: undefined,
+            steps: createInitialItemSteps(),
+          }
+        : it,
+    ),
+  }));
+
+  if (activeSession?.jobId !== jobId) {
+    startJob(jobId);
+  }
+}
+
 /** Skip a single pending, errored, or running item (aborting it if currently running). */
 export function skipItem(jobId: string, itemId: string): void {
   const job = getJob(jobId);

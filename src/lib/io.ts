@@ -31,6 +31,7 @@ export async function writeTextFile(path: string, contents: string): Promise<voi
 }
 
 export const TEXT_EXTENSIONS = ["txt", "md", "srt", "vtt", "csv", "json", "log", "text"];
+export const DOCUMENT_EXTENSIONS = ["pdf", "docx", "txt", "md", "markdown", "srt", "vtt", "text"];
 export const AUDIO_EXTENSIONS = ["mp3", "wav", "m4a", "ogg", "oga", "opus", "flac", "aac", "webm", "mp4", "amr", "wma"];
 
 export function extOf(path: string) {
@@ -91,10 +92,35 @@ export async function pickAudioFile(): Promise<FileAttachment | null> {
   return getFileAttachment(path);
 }
 
-export async function pickDirectory(): Promise<string | null> {
-  if (!inTauri) return null;
+export async function pickDirectory(mockFallback?: string): Promise<string | null> {
+  if (!inTauri) return mockFallback ?? null;
   const path = await open({ directory: true, multiple: false });
   return !path || Array.isArray(path) ? null : path;
+}
+
+export async function pickBatchFiles(kind: "audio" | "documents"): Promise<string[] | null> {
+  if (!inTauri) {
+    return kind === "audio"
+      ? ["/mock/lectures/01-intro.mp3", "/mock/lectures/02-overview.m4a", "/mock/lectures/lesson-1.mp3"]
+      : ["/mock/books/treatise-volume-1.pdf", "/mock/books/chapter-notes.docx", "/mock/books/glossary.txt"];
+  }
+  const filters =
+    kind === "audio"
+      ? [
+          { name: i18n.t("io.filters.audio"), extensions: AUDIO_EXTENSIONS },
+          { name: i18n.t("io.filters.allFiles"), extensions: ["*"] },
+        ]
+      : [
+          { name: i18n.t("io.filters.documents"), extensions: DOCUMENT_EXTENSIONS },
+          { name: i18n.t("io.filters.allFiles"), extensions: ["*"] },
+        ];
+  const picked = await open({
+    multiple: true,
+    directory: false,
+    filters,
+  });
+  if (!picked) return null;
+  return Array.isArray(picked) ? picked : [picked];
 }
 
 export async function saveTextAs(text: string, defaultName: string): Promise<string | null> {

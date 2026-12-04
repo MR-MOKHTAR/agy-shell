@@ -3,6 +3,8 @@ import { persist } from "zustand/middleware";
 import i18n from "@/i18n";
 import type { FileAttachment } from "./io";
 import { BATCH_DEFAULTS, clampSetting } from "./jobs/limits";
+import { useJobs } from "./jobs/store";
+import type { JobKind } from "./jobs/types";
 import {
   DEFAULT_PREAMBLE,
   DEFAULT_TASKS,
@@ -31,6 +33,7 @@ export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
 export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
 export type ExportFormat = "docx" | "pdf" | "txt" | "md";
+export type MainView = "chat" | "batch-new" | "job" | "library";
 
 export interface ChatGroup {
   id: string;
@@ -210,6 +213,10 @@ interface AppState {
   dragging: boolean;
   running: RunningInfo | null;
 
+  mainView: MainView;
+  batchWizardKind: JobKind | null;
+  libraryCollectionId: string | null;
+
   set: (patch: Partial<AppState>) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   resetSettings: () => void;
@@ -230,6 +237,9 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
+  openBatchWizard: (kind?: JobKind) => void;
+  openJob: (jobId: string) => void;
+  openLibrary: (collectionId?: string) => void;
 
   newChat: () => void;
   selectSession: (id: string) => void;
@@ -271,6 +281,10 @@ export const useApp = create<AppState>()(
       editingTaskId: null,
       dragging: false,
       running: null,
+
+      mainView: "chat",
+      batchWizardKind: null,
+      libraryCollectionId: null,
 
       set: (patch) => set(patch),
       updateSettings: (patch) =>
@@ -358,6 +372,7 @@ export const useApp = create<AppState>()(
       sendToComposer: (text, taskId) => {
         set((s) => ({
           text,
+          mainView: "chat",
           ...(taskId && s.tasks.some((t) => t.id === taskId) ? { taskId } : {}),
         }));
         focusInput();
@@ -368,8 +383,25 @@ export const useApp = create<AppState>()(
       openSettings: (tab = "model", taskId = null) =>
         set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
 
+      openBatchWizard: (kind) =>
+        set({
+          mainView: "batch-new",
+          batchWizardKind: kind ?? null,
+        }),
+
+      openJob: (jobId) => {
+        useJobs.getState().setActiveJob(jobId);
+        set({ mainView: "job" });
+      },
+
+      openLibrary: (collectionId) =>
+        set({
+          mainView: "library",
+          libraryCollectionId: collectionId ?? null,
+        }),
+
       newChat: () => {
-        set({ activeSessionId: null });
+        set({ activeSessionId: null, mainView: "chat" });
         focusInput();
       },
 
@@ -380,6 +412,7 @@ export const useApp = create<AppState>()(
           const taskExists = s.tasks.some((t) => t.id === sess.taskId);
           return {
             activeSessionId: id,
+            mainView: "chat",
             taskId: taskExists ? sess.taskId : s.taskId,
           };
         }),

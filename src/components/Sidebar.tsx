@@ -1,16 +1,20 @@
 import {
   Check,
+  CheckCircle2,
   ChevronDown,
   Clock,
   Ellipsis,
   Folder,
   FolderPlus,
+  FolderSync,
   Layers,
+  LibraryBig,
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  Pause,
   Pencil,
   Pin,
   PinOff,
@@ -18,6 +22,7 @@ import {
   SlidersHorizontal,
   SquarePen,
   Trash2,
+  TriangleAlert,
   X,
 } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -46,12 +51,88 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isRtlLang } from "@/i18n";
 import { fa } from "@/lib/rtl";
+import { jobStats, useJobs } from "@/lib/jobs/store";
+import type { Job, JobRuntime } from "@/lib/jobs/types";
+import { useLibrary } from "@/lib/library/store";
 import { useApp, type ChatGroup, type ChatSession, type GroupColor } from "@/lib/store";
 import { taskText } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 const DAY = 24 * 60 * 60 * 1000;
 const SIDEBAR_SECTION_STEP = 25;
+const SIDEBAR_JOBS_PREVIEW = 5;
+
+function JobSidebarRow({
+  job,
+  runtime,
+  active,
+  onPick,
+}: {
+  job: Job;
+  runtime?: JobRuntime;
+  active: boolean;
+  onPick: () => void;
+}) {
+  const { t } = useTranslation();
+  const stats = jobStats(job);
+  const pct = Math.round(stats.percent);
+  const isRunning = job.status === "running";
+  const isWaitingQuota = runtime?.phase.kind === "waiting-quota";
+  const hasErrors = stats.files.error > 0;
+
+  let statusIcon: React.ReactNode;
+  if (isRunning) {
+    statusIcon = (
+      <span
+        className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-primary/25 border-t-primary"
+        aria-hidden
+      />
+    );
+  } else if (isWaitingQuota) {
+    statusIcon = <Clock className="size-3.5 shrink-0 text-warning" />;
+  } else if (job.status === "paused") {
+    statusIcon = <Pause className="size-3.5 shrink-0 text-warning" />;
+  } else if (job.status === "done" && !hasErrors) {
+    statusIcon = <CheckCircle2 className="size-3.5 shrink-0 text-success" />;
+  } else {
+    statusIcon = <TriangleAlert className="size-3.5 shrink-0 text-warning" />;
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "group/job flex w-full flex-col gap-1 rounded-xl px-2.5 py-1.5 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        active ? "sidebar-item-active" : "text-foreground/85 hover:bg-foreground/5 hover:text-foreground",
+      )}
+    >
+      <div className="flex items-center gap-2">
+        {statusIcon}
+        <span className="min-w-0 flex-1 truncate text-xs font-medium" dir="auto">
+          {job.title}
+        </span>
+        <span className="shrink-0 text-[0.625rem] text-muted-foreground tabular-nums">
+          {t("common.percent", { value: fa(pct) })}
+        </span>
+      </div>
+      <div className="h-1 w-full overflow-hidden rounded-full bg-foreground/10">
+        <div
+          className={cn(
+            "h-full rounded-full transition-[width] duration-300",
+            job.status === "done" && !hasErrors
+              ? "bg-success"
+              : job.status === "canceled" || hasErrors
+                ? "bg-warning"
+                : "bg-primary",
+          )}
+          style={{ width: `${Math.max(isRunning ? 4 : 0, Math.min(100, pct))}%` }}
+        />
+      </div>
+    </button>
+  );
+}
 
 type ArchiveView = "time" | "task" | "group";
 type TimeGroupKey = "pinned" | "today" | "yesterday" | "last7Days" | "last30Days" | "older";
@@ -241,7 +322,11 @@ export function Sidebar() {
   const tasks = useApp((s) => s.tasks);
   const groups = useApp((s) => s.settings.groups);
   const activeSessionId = useApp((s) => s.activeSessionId);
+  const mainView = useApp((s) => s.mainView);
   const selectSession = useApp((s) => s.selectSession);
+  const openBatchWizard = useApp((s) => s.openBatchWizard);
+  const openJob = useApp((s) => s.openJob);
+  const openLibrary = useApp((s) => s.openLibrary);
   const clearAllSessions = useApp((s) => s.clearAllSessions);
   const createGroup = useApp((s) => s.createGroup);
   const renameGroup = useApp((s) => s.renameGroup);
@@ -250,12 +335,24 @@ export function Sidebar() {
   const newChat = useApp((s) => s.newChat);
   const narrow = useMediaQuery("(max-width: 899px)");
 
+  const jobs = useJobs((s) => s.jobs);
+  const jobRuntime = useJobs((s) => s.runtime);
+  const activeJobId = useJobs((s) => s.activeJobId);
+  const libraryCount = useLibrary((s) => s.items.length);
+
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ArchiveView>("time");
   const [taskFilter, setTaskFilter] = useState<string>("all");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [sectionLimits, setSectionLimits] = useState<Record<string, number>>({});
+  const [showAllJobs, setShowAllJobs] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+
+  const runningJob = useMemo(() => jobs.find((j) => j.status === "running"), [jobs]);
+  const visibleJobs = useMemo(
+    () => (showAllJobs ? jobs : jobs.slice(0, SIDEBAR_JOBS_PREVIEW)),
+    [jobs, showAllJobs],
+  );
 
   // Group create / edit dialog
   const [groupDialogOpen, setGroupDialogOpen] = useState(false);
@@ -457,6 +554,74 @@ export function Sidebar() {
               {t("sidebar.newChat")} <Kbd dir="ltr">Ctrl+N</Kbd>
             </TooltipContent>
           </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={mainView === "batch-new" ? "secondary" : "ghost"}
+                size="icon-sm"
+                onClick={() => openBatchWizard()}
+                aria-label={t("sidebar.batchWork")}
+                className={cn(
+                  "size-8 rounded-xl",
+                  mainView === "batch-new"
+                    ? "bg-primary/14 text-primary hover:bg-primary/20"
+                    : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground",
+                )}
+              >
+                <FolderSync className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side={tooltipSide}>
+              {t("sidebar.batchWork")} <Kbd dir="ltr">Ctrl+Shift+B</Kbd>
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={mainView === "library" ? "secondary" : "ghost"}
+                size="icon-sm"
+                onClick={() => openLibrary()}
+                aria-label={t("sidebar.library")}
+                className={cn(
+                  "relative size-8 rounded-xl",
+                  mainView === "library"
+                    ? "bg-primary/14 text-primary hover:bg-primary/20"
+                    : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground",
+                )}
+              >
+                <LibraryBig className="size-4" />
+                {libraryCount > 0 && (
+                  <span className="absolute -top-0.5 -end-0.5 grid min-w-4 place-items-center rounded-full bg-primary-solid px-1 text-[0.5625rem] leading-3.5 font-bold text-primary-foreground tabular-nums">
+                    {libraryCount > 99 ? fa("99+") : fa(libraryCount)}
+                  </span>
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side={tooltipSide}>
+              {t("sidebar.library")} <Kbd dir="ltr">Ctrl+Shift+L</Kbd>
+            </TooltipContent>
+          </Tooltip>
+
+          {runningJob && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant={mainView === "job" && activeJobId === runningJob.id ? "secondary" : "ghost"}
+                  size="icon-sm"
+                  onClick={() => openJob(runningJob.id)}
+                  aria-label={t("sidebar.jobsSection.runningTooltip", { title: runningJob.title })}
+                  className="relative size-8 rounded-xl text-primary hover:bg-primary/12"
+                >
+                  <span className="size-4 animate-spin rounded-full border-2 border-primary/25 border-t-primary" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side={tooltipSide}>
+                {t("sidebar.jobsSection.runningTooltip", { title: runningJob.title })}
+              </TooltipContent>
+            </Tooltip>
+          )}
         </div>
       )}
 
@@ -486,6 +651,87 @@ export function Sidebar() {
               Ctrl+N
             </Kbd>
           </Button>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                openBatchWizard();
+                if (narrow) close();
+              }}
+              aria-current={mainView === "batch-new" ? "page" : undefined}
+              className={cn(
+                "flex h-9 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                mainView === "batch-new"
+                  ? "sidebar-item-active border-transparent text-primary"
+                  : "border-border/70 bg-background/70 text-foreground/85 hover:bg-foreground/5 hover:text-foreground",
+              )}
+            >
+              <FolderSync className="size-3.5 shrink-0 text-primary" />
+              <span className="truncate">{t("sidebar.batchWork")}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                openLibrary();
+                if (narrow) close();
+              }}
+              aria-current={mainView === "library" ? "page" : undefined}
+              className={cn(
+                "flex h-9 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                mainView === "library"
+                  ? "sidebar-item-active border-transparent text-primary"
+                  : "border-border/70 bg-background/70 text-foreground/85 hover:bg-foreground/5 hover:text-foreground",
+              )}
+            >
+              <LibraryBig className="size-3.5 shrink-0 text-primary" />
+              <span className="truncate">{t("sidebar.library")}</span>
+              {libraryCount > 0 && (
+                <span className="ms-0.5 rounded-full bg-primary/14 px-1.5 py-0.2 text-[0.625rem] font-bold text-primary tabular-nums">
+                  {fa(libraryCount)}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {jobs.length > 0 && (
+            <div className="mt-0.5 rounded-xl border border-border/60 bg-background/50 p-1.5">
+              <div className="flex items-center justify-between px-1.5 pb-1">
+                <span className="text-[0.6875rem] font-bold text-muted-foreground">
+                  {t("sidebar.jobsSection.title")}
+                </span>
+                <span className="text-[0.625rem] text-muted-foreground/70 tabular-nums">
+                  {fa(jobs.length)}
+                </span>
+              </div>
+              <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
+                {visibleJobs.map((job) => (
+                  <JobSidebarRow
+                    key={job.id}
+                    job={job}
+                    runtime={jobRuntime[job.id]}
+                    active={mainView === "job" && activeJobId === job.id}
+                    onPick={() => {
+                      openJob(job.id);
+                      if (narrow) close();
+                    }}
+                  />
+                ))}
+              </div>
+              {jobs.length > SIDEBAR_JOBS_PREVIEW && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllJobs((v) => !v)}
+                  className="mt-1 w-full rounded-lg px-2 py-1 text-center text-[0.6875rem] font-medium text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+                >
+                  {showAllJobs
+                    ? t("sidebar.jobsSection.showLess")
+                    : t("sidebar.jobsSection.showAll", { n: fa(jobs.length) })}
+                </button>
+              )}
+            </div>
+          )}
 
           {(sessions.length > 0 || groups.length > 0) && (
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -701,7 +947,7 @@ export function Sidebar() {
                                 <SessionItem
                                   key={s.id}
                                   session={s}
-                                  active={s.id === activeSessionId}
+                                  active={mainView === "chat" && s.id === activeSessionId}
                                   onPick={() => pick(s.id)}
                                   onCreateGroupForSession={(sid) => openNewGroup(sid)}
                                 />

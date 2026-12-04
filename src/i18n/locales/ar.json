@@ -111,6 +111,7 @@
     "filters": {
       "text": "نص",
       "audio": "صوت",
+      "documents": "مستندات (PDF، Word، نص)",
       "allFiles": "جميع الملفات"
     }
   },
@@ -413,6 +414,14 @@
     "collapse": "إغلاق الشريط الجانبي",
     "expand": "فتح الشريط الجانبي",
     "newChat": "محادثة جديدة",
+    "batchWork": "العمل الدفعي",
+    "library": "المكتبة",
+    "jobsSection": {
+      "title": "المهام الدفعية",
+      "showAll": "عرض الكل ({{n}})",
+      "showLess": "عرض أقل",
+      "runningTooltip": "مهمة قيد التنفيذ: {{title}}"
+    },
     "searchPlaceholder": "بحث…",
     "clearSearch": "مسح البحث",
     "viewOptionsAria": "تنظيم الأرشيف وتصفيته",
@@ -1123,6 +1132,251 @@
     "toasts": {
       "finished": "اكتملت «{{title}}» (تم حفظ {{done}} ملف).",
       "finishedWithErrors": "اكتملت «{{title}}» ({{done}} مكتمل، {{error}} مع أخطاء)."
+    }
+  },
+  "batch": {
+    "units": {
+      "hour": "{{n}} ساعة",
+      "hoursAndMinutes": "{{hours}} و{{minutes}}",
+      "file": "{{n}} ملف",
+      "page": "{{n}} صفحة",
+      "request": "{{n}} طلب",
+      "part": "{{n}} جزء",
+      "aboutRange": "نحو {{min}} إلى {{max}}",
+      "aboutSingle": "نحو {{time}}",
+      "lessThanMinute": "أقل من دقيقة",
+      "rootFolder": "المجلد الرئيسي"
+    },
+    "wizard": {
+      "title": "عمل دفعي جديد",
+      "subtitle": "عالِج مجموعة من الملفات الصوتية أو المستندات والكتب الطويلة بهدوء وتلقائية.",
+      "backToChat": "رجوع",
+      "next": "الخطوة التالية",
+      "prev": "الخطوة السابقة",
+      "start": "بدء",
+      "starting": "جارٍ البدء…",
+      "steps": {
+        "kind": "اختيار المهمة",
+        "source": "اختيار الملفات",
+        "review": "المراجعة والإحصاءات",
+        "settings": "الإعدادات والبدء"
+      },
+      "kind": {
+        "heading": "ما العمل الذي تريد إنجازه؟",
+        "hint": "اختر نوع العمل الدفعي لتجهيز الإعدادات والإحصاءات المناسبة له.",
+        "transcribeTitle": "تفريغ دفعي للصوتيات",
+        "transcribeDesc": "اختر مجلدًا أو عدة ملفات صوتية لتفريغها بالترتيب وحفظ نصوصها في المكتبة تلقائيًا.",
+        "transcribeFormats": "MP3، M4A، WAV، OGG، FLAC وغيرها",
+        "translateTitle": "ترجمة دفعية للملفات",
+        "translateDesc": "ترجم ملفات PDF الطويلة وملفات Word والنصوص مع تقسيم ذكي يحافظ على اتساق المصطلحات.",
+        "translateFormats": "PDF (حتى الكتب الضخمة)، DOCX، TXT، MD"
+      },
+      "source": {
+        "headingAudio": "اختر ملفاتك الصوتية",
+        "headingDocuments": "اختر الملفات أو مجلد المستندات",
+        "hintAudio": "يمكنك اختيار مجلد كامل أو تحديد عدة ملفات صوتية معيّنة.",
+        "hintDocuments": "يمكنك اختيار مجلد يضم كتبًا ومستندات أو تحديد عدة ملفات مباشرة.",
+        "pickFolder": "اختيار مجلد",
+        "pickFiles": "اختيار ملفات",
+        "includeSubfolders": "تضمين المجلدات الفرعية",
+        "includeSubfoldersHint": "يتم فحص الملفات داخل المجلدات الفرعية وترتيبها طبيعيًا.",
+        "scanning": "جارٍ فحص الملفات وقراءة التفاصيل…",
+        "scanningHint": "يتم احتساب مدد الصوتيات وعدد صفحات المستندات.",
+        "emptyError": "لم يتم العثور على أي ملف مدعوم في المسار المحدّد.",
+        "scanError": "تعذّر فحص الملفات",
+        "changeSource": "تغيير المجلد أو الملفات",
+        "selectedFolder": "المجلد المحدّد: <folder>{{name}}</folder>",
+        "selectedFiles": "تم اختيار {{n}} ملف"
+      },
+      "review": {
+        "heading": "مراجعة الملفات وتقدير العمل",
+        "hint": "قبل البدء يمكنك تحديد الملفات المطلوبة أو استبعادها ومعاينة الإحصاءات الدقيقة.",
+        "truncatedWarning": "يحتوي هذا المجلد على أكثر من {{max}} ملف؛ حُدِّد العدد بأول {{max}} ملف لضمان السلاسة.",
+        "stats": {
+          "files": "عدد الملفات",
+          "selectedOfTotal": "{{selected}} من {{total}}",
+          "duration": "المدة الصوتية الإجمالية",
+          "pagesAndWords": "الصفحات وتقدير الكلمات",
+          "pagesOnly": "{{pages}} صفحة",
+          "wordsApprox": "≈ {{words}} كلمة",
+          "size": "الحجم الإجمالي",
+          "requests": "عدد الطلبات",
+          "requestsAutoCorrectHint": "مع التصحيح الكتابي التلقائي (×٢)",
+          "requestsChunksHint": "وفق تقسيم {{n}} كلمة لكل جزء",
+          "estimate": "الوقت التقريبي",
+          "estimateLabel": "تقدير تقريبي يشمل فترات الاستراحة"
+        },
+        "formatsHeading": "التوزيع حسب الصيغة",
+        "foldersHeading": "التوزيع حسب المجلد الفرعي ({{n}})",
+        "filesHeading": "قائمة الملفات",
+        "selectAll": "تحديد الكل",
+        "selectNone": "إلغاء التحديد",
+        "selectOnlyNew": "الجديدة فقط",
+        "alreadyDoneBadge": "أُنجز مسبقًا",
+        "scannedPdfBadge": "ممسوح ضوئيًا — سيقرأ النموذج صور الصفحات مباشرة",
+        "cols": {
+          "name": "اسم الملف",
+          "folder": "المجلد",
+          "metaAudio": "المدة",
+          "metaDoc": "الصفحات / الكلمات",
+          "size": "الحجم"
+        },
+        "showMoreFiles": "عرض {{n}} ملف آخر ({{remaining}} متبقٍ)",
+        "skippedHeading": "ملفات تم تخطّيها ({{n}})",
+        "skipReasons": {
+          "unsupported": "صيغة غير مدعومة",
+          "empty": "ملف فارغ",
+          "unreadable": "غير قابل للقراءة",
+          "encrypted": "محمي بكلمة مرور",
+          "too_large": "حجم الملف يتجاوز الحد المسموح"
+        },
+        "noSelectionHint": "حدّد ملفًا واحدًا على الأقل للمتابعة."
+      },
+      "settings": {
+        "heading": "إعدادات التنفيذ والبدء",
+        "hint": "راجع الخيارات المناسبة ثم اضغط على «بدء».",
+        "titleLabel": "عنوان هذه المهمة",
+        "titlePlaceholder": "مثال: تفريغ دروس الأسبوع الأول",
+        "taskCardTitle": "خيارات المهمة",
+        "transcribeStyleLabel": "أسلوب التفريغ",
+        "autoCorrectLabel": "تصحيح كتابي تلقائي بعد التفريغ",
+        "autoCorrectHint": "بعد انتهاء تفريغ كل ملف، يُرسل نصه تلقائيًا للتصحيح الكتابي (طلبان لكل ملف).",
+        "targetLanguageLabel": "اللغة المستهدفة للترجمة",
+        "noteLabel": "ملاحظة إرشادية للنموذج (اختياري)",
+        "notePlaceholderAudio": "أسماء الأعلام أو المصطلحات أو موضوع الصوتيات…",
+        "notePlaceholderDoc": "المصطلحات المعتمدة أو الأسلوب المطلوب أو سياق الكتاب…",
+        "paceCardTitle": "وتيرة الإرسال وسلامة الحساب",
+        "paceExplanation": "تُرسل الطلبات بانتظام مع استراحة قصيرة بين كل مرحلة للحفاظ على سلامة حسابك وتجنّب قيود الاستخدام.",
+        "concurrencyLabel": "عدد الملفات المتزامنة",
+        "concurrencyHint": "يُفضّل إبقاؤه على ١؛ القيم الأعلى أسرع لكنها أكثر مخاطرة.",
+        "delayLabel": "الاستراحة بين الطلبات",
+        "delayValue": "{{n}} ثانية",
+        "jitterLabel": "إيقاع عشوائي طبيعي",
+        "jitterHint": "يُغيّر مدة الاستراحة قليلًا كل مرة ليكون الإرسال طبيعيًا.",
+        "retriesLabel": "إعادة المحاولة عند الخطأ المؤقت",
+        "retriesValue": "{{n}} مرات",
+        "retriesNone": "دون إعادة",
+        "chunkWordsLabel": "حجم كل جزء في الترجمة",
+        "chunkWordsValue": "{{n}} كلمة",
+        "chunkWordsHint": "أكبر = طلبات أقل؛ أصغر = دقة أعلى في النصوص الصعبة",
+        "summaryLine": "{{files}} ملف • {{requests}} طلب • {{estimate}}"
+      }
+    },
+    "job": {
+      "emptyTitle": "لم يتم اختيار مهمة",
+      "emptyHint": "ابدأ عملًا دفعيًا جديدًا أو اختر إحدى المهام من الشريط الجانبي.",
+      "startNewBatch": "بدء عمل دفعي جديد",
+      "editTitleAria": "تعديل عنوان المهمة",
+      "status": {
+        "draft": "مسوّدة",
+        "running": "قيد التنفيذ",
+        "resting": "في استراحة",
+        "waiting-quota": "بانتظار الحصة",
+        "paused": "متوقفة مؤقتًا",
+        "done": "مكتملة",
+        "canceled": "ملغاة"
+      },
+      "actions": {
+        "pause": "إيقاف مؤقت",
+        "resume": "استئناف",
+        "stop": "إيقاف كامل",
+        "retryFailed": "إعادة الفاشلة ({{n}})",
+        "openLibrary": "فتح في المكتبة",
+        "exportAll": "تصدير الكل…",
+        "deleteJob": "حذف المهمة"
+      },
+      "stopDialog": {
+        "title": "إيقاف هذه المهمة نهائيًا؟",
+        "description": "سيُقطع تشغيل الملف الحالي وتُلغى الملفات المتبقية، بينما تبقى جميع النصوص المحفوظة في المكتبة آمنة.",
+        "confirm": "نعم، أوقف المهمة"
+      },
+      "deleteDialog": {
+        "title": "حذف «{{title}}»؟",
+        "description": "سيُزال سجل هذه المهمة من القائمة فقط، وتبقى جميع المخرجات المحفوظة في المكتبة دون تغيير.",
+        "confirm": "حذف المهمة"
+      },
+      "stats": {
+        "doneOfTotal": "المكتمل",
+        "failed": "الفاشل",
+        "remaining": "المتبقي",
+        "elapsed": "الوقت الفعّال",
+        "eta": "الوقت المتبقي",
+        "etaCalculating": "جارٍ الحساب…",
+        "wordsProduced": "الكلمات الناتجة",
+        "tokensUsed": "التوكنات المستهلكة"
+      },
+      "phase": {
+        "preparingTitle": "جارٍ تجهيز الملفات…",
+        "preparingHint": "يتم تحليل المستندات وتقسيم الأجزاء قبل بدء الإرسال.",
+        "workingTitle": "العمل جارٍ على «<file>{{name}}</file>»",
+        "workingPart": "الجزء {{index}} من {{total}}",
+        "workingOtherActive": "+ {{n}} عنصر متزامن آخر",
+        "livePreviewLabel": "معاينة مباشرة للنص الوارد",
+        "restingTitle": "استراحة قصيرة لسلامة الحساب — {{seconds}} ثانية",
+        "restingHint": "أثناء الاستراحة تُحفظ المخرجات ويُجهّز الجزء التالي.",
+        "quotaTitle": "نفدت حصة الحساب مؤقتًا",
+        "quotaResumeAt": "ستستأنف المهمة تلقائيًا في الساعة {{time}}.",
+        "quotaResumeManual": "عندما تتجدّد الحصة يمكنك الاستئناف من الزر أدناه.",
+        "resumeNow": "استئناف الآن",
+        "finishingTitle": "جارٍ الإنهاء والحفظ…",
+        "finishingHint": "يتم تثبيت جميع المخرجات في المكتبة.",
+        "doneTitle": "اكتملت المهمة بنجاح!",
+        "doneWithErrorsTitle": "اكتملت المهمة (مع {{error}} خطأ)",
+        "doneSummary": "اكتمل حفظ {{done}} ملف في المكتبة • {{words}} كلمة • المدة الفعّالة: {{elapsed}}",
+        "pausedTitle": "المهمة متوقفة مؤقتًا",
+        "pausedHint": "تم حفظ تقدّمك؛ يمكنك الاستئناف في أي وقت.",
+        "canceledTitle": "تم إيقاف المهمة",
+        "canceledHint": "الملفات المكتملة قبل الإيقاف ما زالت محفوظة في المكتبة."
+      },
+      "timeline": {
+        "heading": "قائمة الملفات ({{n}})",
+        "partBadge": "جزء {{done}}/{{total}}",
+        "moveUp": "نقل للأعلى",
+        "moveDown": "نقل للأسفل",
+        "skip": "تخطّي هذا الملف",
+        "retry": "إعادة المحاولة",
+        "showMore": "عرض {{n}} ملف آخر",
+        "skippedReasons": {
+          "duplicate": "موجود مسبقًا في المكتبة",
+          "empty": "ملف فارغ",
+          "user": "تم تخطّيه بناءً على طلبك"
+        }
+      },
+      "log": {
+        "heading": "سجل النشاط ({{n}})",
+        "empty": "لا توجد أحداث مسجّلة بعد."
+      }
+    },
+    "exportDialog": {
+      "title": "تصدير جميع الملفات",
+      "description": "اختر صيغة التصدير ومجلد الحفظ. سيتم الحفاظ على بنية المجلدات الفرعية.",
+      "formatLabel": "صيغة الملفات",
+      "formats": {
+        "docx": "مستند Word (.docx)",
+        "md": "نص منسّق Markdown (.md)",
+        "txt": "نص عادي (.txt)"
+      },
+      "chooseFolderAndExport": "اختيار مجلد وتصدير",
+      "exporting": "جارٍ حفظ الملفات…",
+      "successToast": "تم تصدير {{written}} ملف بنجاح.",
+      "partialToast": "تم تصدير {{written}} ملف وفشل {{failed}}.",
+      "failedToast": "تعذّر التصدير."
+    },
+    "library": {
+      "title": "المكتبة",
+      "subtitle": "تُحفظ هنا جميع النصوص المفرّغة والمترجمة بصورة منظّمة.",
+      "collectionsCount": "{{n}} مجموعة",
+      "itemsCount": "{{n}} نص",
+      "wordsCount": "{{n}} كلمة",
+      "emptyTitle": "المكتبة فارغة حاليًا",
+      "emptyHint": "عند تشغيل أول عمل دفعي ستُحفظ المخرجات هنا تلقائيًا.",
+      "newBatch": "بدء عمل دفعي",
+      "allCollections": "المجموعات",
+      "selectItemHint": "اختر ملفًا لعرض نصه.",
+      "loadingText": "جارٍ قراءة النص…",
+      "exportCollection": "تصدير المجموعة…",
+      "copyText": "نسخ النص",
+      "copiedText": "تم النسخ"
     }
   }
 }

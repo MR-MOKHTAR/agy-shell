@@ -1,0 +1,442 @@
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button } from "@/components/ui/button";
+import { isRtlLang } from "@/i18n";
+import { inspectFiles, scanFolder, type ScannedFile, type ScanResult } from "@/lib/batch-api";
+import { nameOf, pickBatchFiles, pickDirectory } from "@/lib/io";
+import { startJob } from "@/lib/jobs/runner";
+import { useJobs } from "@/lib/jobs/store";
+import type { JobKind, JobSource } from "@/lib/jobs/types";
+import { useLibrary } from "@/lib/library/store";
+import { fa } from "@/lib/rtl";
+import { useApp } from "@/lib/store";
+import { LANGUAGES } from "@/lib/tasks";
+import { cn } from "@/lib/utils";
+import { formatShortDate } from "./batch-format";
+import { WizardStepKind } from "./WizardStepKind";
+import { WizardStepReview } from "./WizardStepReview";
+import { WizardStepSettings, type WizardSettingsState } from "./WizardStepSettings";
+import { WizardStepSource } from "./WizardStepSource";
+
+type WizardStep = 1 | 2 | 3 | 4;
+
+const STEP_META = [
+  { id: 1 as WizardStep, key: "batch.wizard.steps.kind" as const },
+  { id: 2 as WizardStep, key: "batch.wizard.steps.source" as const },
+  { id: 3 as WizardStep, key: "batch.wizard.steps.review" as const },
+  { id: 4 as WizardStep, key: "batch.wizard.steps.settings" as const },
+];
+
+function buildDefaultWizardTitle(kind: JobKind, source: JobSource, files: ScannedFile[], lang: string): string {
+  const datePart = formatShortDate(Date.now(), lang);
+  const rootName = source.root ? nameOf(source.root.replace(/[\\/]+$/, "")) : "";
+  const base = rootName || (files.length === 1 ? files[0].name : "");
+  if (base) return `${base} — ${datePart}`;
+  return `${kind === "transcribe" ? "Audio" : "Documents"} — ${datePart}`;
+}
+
+export function BatchWizard() {
+  const { t, i18n } = useTranslation();
+  const isRtl = isRtlLang(i18n.language);
+  const reducedMotion = useReducedMotion();
+
+  const initialKind = useApp((s) => s.batchWizardKind);
+  const settings = useApp((s) => s.settings);
+  const tasks = useApp((s) => s.tasks);
+  const languages = useApp((s) => s.languages);
+  const openJob = useApp((s) => s.openJob);
+  const newChat = useApp((s) => s.newChat);
+
+  const libraryItems = useLibrary((s) => s.items);
+  const findDuplicate = useLibrary((s) => s.findDuplicate);
+
+  const transcribeTask = tasks.find((tk) => tk.id === "transcribe");
+  const translateTask = tasks.find((tk) => tk.id === "translate");
+  const defaultLanguage = languages["translate"] || translateTask?.defaultLanguage || LANGUAGES[0];
+
+  const [step, setStep] = useState<WizardStep>(initialKind ? 2 : 1);
+  const [kind, setKind] = useState<JobKind | null>(initialKind);
+  const [recursive, setRecursive] = useState(true);
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [source, setSource] = useState<JobSource>({});
+  const [scan, setScan] = useState<ScanResult | null>(null);
+  const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => new Set());
+  const [starting, setStarting] = useState(false);
+
+  const [wizardSettings, setWizardSettings] = useState<WizardSettingsState>(() => ({
+    title: "",
+    transcribeStyle: transcribeTask?.transcribeStyle ?? "tidy",
+    autoCorrect: Boolean(transcribeTask?.autoCorrect ?? false),
+    language: defaultLanguage,
+    note: "",
+    concurrency: settings.batchConcurrency,
+    delaySec: settings.batchDelaySec,
+    jitter: settings.batchJitter,
+    retries: settings.batchRetries,
+    chunkWords: settings.translateChunkWords,
+  }));
+
+  // Compute duplicate paths against the in-app library for the current kind & target language.
+  const duplicatePaths = useMemo(() => {
+    const out = new Set<string>();
+    if (!scan || !kind) return out;
+    const itemKind = kind === "transcribe" ? "transcript" : "translation";
+    for (const f of scan.files) {
+      const dup = findDuplicate({
+        sourcePath: f.path,
+        sourceSize: f.size,
+        sourceMtime: f.modified,
+        kind: itemKind,
+        language: kind === "translate" ? wizardSettings.language : undefined,
+      });
+      if (dup) out.add(f.path);
+    }
+    return out;
+  }, [scan, kind, wizardSettings.language, libraryItems, findDuplicate]);
+
+  const applyScanResult = useCallback(
+    (result: ScanResult, nextSource: JobSource, targetKind: JobKind) => {
+      if (result.files.length === 0) {
+        setScanError(t("batch.wizard.source.emptyError"));
+        return;
+      }
+      setScan(result);
+      setSource(nextSource);
+      setScanError(null);
+
+      // Compute initial checked set (skip already-done files when settings.batchSkipDone is on).
+      const itemKind = targetKind === "transcribe" ? "transcript" : "translation";
+      const nextSelected = new Set<string>();
+      for (const f of result.files) {
+        const isDup =
+          settings.batchSkipDone &&
+          !!useLibrary.getState().findDuplicate({
+            sourcePath: f.path,
+            sourceSize: f.size,
+            sourceMtime: f.modified,
+            kind: itemKind,
+            language: targetKind === "translate" ? wizardSettings.language : undefined,
+          });
+        if (!isDup) nextSelected.add(f.path);
+      }
+      setSelectedPaths(nextSelected);
+
+      setWizardSettings((prev) => ({
+        ...prev,
+        title: buildDefaultWizardTitle(targetKind, nextSource, result.files, i18n.language),
+      }));
+      setStep(3);
+    },
+    [settings.batchSkipDone, wizardSettings.language, i18n.language, t],
+  );
+
+  // Re-sync default selection if initialKind changes externally while on step 1
+  useEffect(() => {
+    if (initialKind && !kind) {
+      setKind(initialKind);
+      setStep(2);
+    }
+  }, [initialKind, kind]);
+
+  const handleSelectKind = (picked: JobKind) => {
+    if (kind !== picked) {
+      setScan(null);
+      setSource({});
+      setSelectedPaths(new Set());
+      setScanError(null);
+    }
+    setKind(picked);
+    setStep(2);
+  };
+
+  const handlePickFolder = async () => {
+    if (!kind || scanning) return;
+    setScanError(null);
+    try {
+      const mockDir = kind === "transcribe" ? "/mock/lectures-course" : "/mock/books-collection";
+      const dir = await pickDirectory(mockDir);
+      if (!dir) return;
+      setScanning(true);
+      const res = await scanFolder(dir, kind === "transcribe" ? "audio" : "documents", recursive);
+      applyScanResult(res, { root: dir, recursive }, kind);
+    } catch (err) {
+      setScanError(`${t("batch.wizard.source.scanError")}: ${String(err)}`);
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const handlePickFiles = async () => {
+    if (!kind || scanning) return;
+    setScanError(null);
+    try {
+      const paths = await pickBatchFiles(kind === "transcribe" ? "audio" : "documents");
+      if (!paths || paths.length === 0) return;
+      setScanning(true);
+      const inspected = await inspectFiles(paths);
+      const filtered = inspected.filter((f) =>
+        kind === "transcribe" ? f.kind === "audio" : f.kind !== "audio",
+      );
+      const res: ScanResult = {
+        root: "",
+        files: filtered,
+        skipped: [],
+        totalSize: filtered.reduce((acc, f) => acc + f.size, 0),
+        totalDurationSecs: filtered.reduce((acc, f) => acc + (f.durationSecs ?? 0), 0),
+        totalPages: filtered.reduce((acc, f) => acc + (f.pages ?? 0), 0),
+        totalWords: filtered.reduce((acc, f) => acc + (f.words ?? 0), 0),
+        truncated: false,
+      };
+      applyScanResult(res, { paths }, kind);
+    } catch (err) {
+      setScanError(`${t("batch.wizard.source.scanError")}: ${String(err)}`);
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const selectedFiles = useMemo(
+    () => (scan ? scan.files.filter((f) => selectedPaths.has(f.path)) : []),
+    [scan, selectedPaths],
+  );
+
+  const togglePath = (path: string) => {
+    setSelectedPaths((prev) => {
+      const next = new Set(prev);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  };
+
+  const selectAll = () => {
+    if (!scan) return;
+    setSelectedPaths(new Set(scan.files.map((f) => f.path)));
+  };
+
+  const selectNone = () => {
+    setSelectedPaths(new Set());
+  };
+
+  const selectOnlyNew = () => {
+    if (!scan) return;
+    setSelectedPaths(new Set(scan.files.filter((f) => !duplicatePaths.has(f.path)).map((f) => f.path)));
+  };
+
+  const handleStart = () => {
+    if (!kind || selectedFiles.length === 0 || starting) return;
+    setStarting(true);
+    try {
+      const job = useJobs.getState().createDraft(
+        kind,
+        source,
+        {
+          taskId: kind,
+          language: kind === "translate" ? wizardSettings.language : undefined,
+          transcribeStyle: kind === "transcribe" ? wizardSettings.transcribeStyle : undefined,
+          autoCorrect: kind === "transcribe" ? wizardSettings.autoCorrect : false,
+          note: wizardSettings.note.trim() || undefined,
+          concurrency: wizardSettings.concurrency,
+          delaySec: wizardSettings.delaySec,
+          jitter: wizardSettings.jitter,
+          retries: wizardSettings.retries,
+          chunkWords: wizardSettings.chunkWords,
+          // Explicit file selection already happened in Step 3 Review.
+          skipDone: false,
+        },
+        selectedFiles,
+        wizardSettings.title.trim() || undefined,
+      );
+      startJob(job.id);
+      openJob(job.id);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const canGoNext =
+    (step === 1 && !!kind) ||
+    (step === 2 && !!scan && scan.files.length > 0 && !scanning) ||
+    (step === 3 && selectedFiles.length > 0);
+
+  const PrevIcon = isRtl ? ArrowRight : ArrowLeft;
+  const NextIcon = isRtl ? ArrowLeft : ArrowRight;
+
+  return (
+    <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {/* Top header + animated 4-step indicator */}
+      <header className="shrink-0 border-b border-border/70 bg-card/45 px-6 py-4">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-base font-bold text-foreground">{t("batch.wizard.title")}</h1>
+              <p className="mt-0.5 text-xs text-muted-foreground">{t("batch.wizard.subtitle")}</p>
+            </div>
+            <Button variant="ghost" size="sm" className="rounded-xl text-xs" onClick={() => newChat()}>
+              <PrevIcon className="size-3.5" />
+              {t("batch.wizard.backToChat")}
+            </Button>
+          </div>
+
+          <nav aria-label={t("batch.wizard.title")} className="flex items-center gap-1.5 sm:gap-2">
+            {STEP_META.map((item, idx) => {
+              const isDone = step > item.id;
+              const isCurrent = step === item.id;
+              const clickable =
+                item.id < step ||
+                (item.id === 2 && !!kind) ||
+                (item.id === 3 && !!scan && scan.files.length > 0) ||
+                (item.id === 4 && !!scan && selectedFiles.length > 0);
+
+              return (
+                <div key={item.id} className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+                  <button
+                    type="button"
+                    disabled={!clickable}
+                    onClick={() => clickable && setStep(item.id)}
+                    aria-current={isCurrent ? "step" : undefined}
+                    className={cn(
+                      "relative flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-2 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default",
+                      isCurrent
+                        ? "text-foreground"
+                        : clickable
+                          ? "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                          : "text-muted-foreground/55",
+                    )}
+                  >
+                    {isCurrent && (
+                      <motion.span
+                        layoutId="wizard-active-step"
+                        transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl border border-primary/30 bg-primary/10"
+                        aria-hidden
+                      />
+                    )}
+                    <span
+                      className={cn(
+                        "relative z-10 grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums transition-colors",
+                        isDone
+                          ? "bg-success text-white"
+                          : isCurrent
+                            ? "bg-primary-solid text-primary-foreground"
+                            : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {isDone ? <Check className="size-3.5" strokeWidth={2.6} /> : fa(item.id)}
+                    </span>
+                    <span className="relative z-10 hidden truncate text-xs font-semibold sm:inline">
+                      {t(item.key)}
+                    </span>
+                  </button>
+                  {idx < STEP_META.length - 1 && (
+                    <span
+                      className={cn(
+                        "hidden h-0.5 w-4 shrink-0 rounded-full transition-colors md:block",
+                        step > item.id ? "bg-success/60" : "bg-border",
+                      )}
+                      aria-hidden
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      {/* Step Body */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-7">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={step}
+            initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {step === 1 && <WizardStepKind selected={kind} onSelect={handleSelectKind} />}
+
+            {step === 2 && kind && (
+              <WizardStepSource
+                kind={kind}
+                recursive={recursive}
+                onRecursiveChange={setRecursive}
+                scanning={scanning}
+                error={scanError}
+                selectedRoot={source.root}
+                selectedCount={scan?.files.length ?? 0}
+                onPickFolder={() => void handlePickFolder()}
+                onPickFiles={() => void handlePickFiles()}
+              />
+            )}
+
+            {step === 3 && kind && scan && (
+              <WizardStepReview
+                kind={kind}
+                scan={scan}
+                selectedPaths={selectedPaths}
+                duplicatePaths={duplicatePaths}
+                chunkWords={wizardSettings.chunkWords}
+                concurrency={wizardSettings.concurrency}
+                delaySec={wizardSettings.delaySec}
+                autoCorrect={wizardSettings.autoCorrect}
+                onTogglePath={togglePath}
+                onSelectAll={selectAll}
+                onSelectNone={selectNone}
+                onSelectOnlyNew={selectOnlyNew}
+                onChangeSource={() => setStep(2)}
+              />
+            )}
+
+            {step === 4 && kind && (
+              <WizardStepSettings
+                kind={kind}
+                selectedFiles={selectedFiles}
+                value={wizardSettings}
+                onChange={(patch) => setWizardSettings((prev) => ({ ...prev, ...patch }))}
+                onStart={handleStart}
+                starting={starting}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Footer navigation (steps 1–3) */}
+      <footer className="shrink-0 border-t border-border/70 bg-card/45 px-6 py-3">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
+          <div>
+            {step > 1 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={() => setStep((s) => Math.max(1, s - 1) as WizardStep)}
+              >
+                <PrevIcon className="size-3.5" />
+                {t("batch.wizard.prev")}
+              </Button>
+            )}
+          </div>
+          <div>
+            {step < 4 && (
+              <Button
+                size="sm"
+                disabled={!canGoNext}
+                className="rounded-xl px-5"
+                onClick={() => setStep((s) => Math.min(4, s + 1) as WizardStep)}
+              >
+                {t("batch.wizard.next")}
+                <NextIcon className="size-3.5" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </footer>
+    </main>
+  );
+}

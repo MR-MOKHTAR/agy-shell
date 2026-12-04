@@ -83,6 +83,7 @@
     "filters": {
       "text": "Text",
       "audio": "Audio",
+      "documents": "Documents (PDF, Word, Text)",
       "allFiles": "All files"
     }
   },
@@ -361,6 +362,14 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "newChat": "New chat",
+    "batchWork": "Batch work",
+    "library": "Library",
+    "jobsSection": {
+      "title": "Batch jobs",
+      "showAll": "Show all ({{n}})",
+      "showLess": "Show less",
+      "runningTooltip": "Running job: {{title}}"
+    },
     "searchPlaceholder": "Search…",
     "clearSearch": "Clear search",
     "viewOptionsAria": "Archive layout and grouping",
@@ -1051,6 +1060,251 @@
     "toasts": {
       "finished": "\"{{title}}\" finished ({{done}} files saved).",
       "finishedWithErrors": "\"{{title}}\" finished ({{done}} saved, {{error}} failed)."
+    }
+  },
+  "batch": {
+    "units": {
+      "hour": "{{n}} hr",
+      "hoursAndMinutes": "{{hours}} {{minutes}}",
+      "file": "{{n}} files",
+      "page": "{{n}} pages",
+      "request": "{{n}} requests",
+      "part": "{{n}} parts",
+      "aboutRange": "~{{min}} – {{max}}",
+      "aboutSingle": "~{{time}}",
+      "lessThanMinute": "under 1 min",
+      "rootFolder": "Main folder"
+    },
+    "wizard": {
+      "title": "New batch job",
+      "subtitle": "Process whole folders of audio recordings or long books automatically, at a calm safe pace.",
+      "backToChat": "Back",
+      "next": "Next step",
+      "prev": "Previous",
+      "start": "Start",
+      "starting": "Starting…",
+      "steps": {
+        "kind": "Choose work",
+        "source": "Choose files",
+        "review": "Review",
+        "settings": "Settings & start"
+      },
+      "kind": {
+        "heading": "What would you like to do?",
+        "hint": "Pick a batch workflow so we can scan the right files and prepare smart estimates.",
+        "transcribeTitle": "Batch audio transcription",
+        "transcribeDesc": "Pick a folder or set of recordings to transcribe one by one and save cleanly into your library.",
+        "transcribeFormats": "MP3, M4A, WAV, OGG, FLAC & more",
+        "translateTitle": "Batch file translation",
+        "translateDesc": "Translate PDFs (including large books), Word documents, and text files with smart chunking and consistent terminology.",
+        "translateFormats": "PDF (even 500+ page books), DOCX, TXT, MD"
+      },
+      "source": {
+        "headingAudio": "Choose your audio files",
+        "headingDocuments": "Choose your documents or folder",
+        "hintAudio": "Select an entire folder of recordings or pick individual audio files.",
+        "hintDocuments": "Select a folder of books and documents, or pick specific files.",
+        "pickFolder": "Choose folder",
+        "pickFiles": "Choose files",
+        "includeSubfolders": "Include sub-folders",
+        "includeSubfoldersHint": "Also scan nested folders and keep files in natural order.",
+        "scanning": "Scanning files and reading metadata…",
+        "scanningHint": "Calculating audio durations, page counts, and word estimates.",
+        "emptyError": "No supported files were found in the selected location.",
+        "scanError": "Couldn't scan the selected files",
+        "changeSource": "Change folder or files",
+        "selectedFolder": "Selected folder: <folder>{{name}}</folder>",
+        "selectedFiles": "{{n}} files selected"
+      },
+      "review": {
+        "heading": "Review files & estimates",
+        "hint": "Check the files you want to include and review the expected workload before starting.",
+        "truncatedWarning": "More than {{max}} files were found; the first {{max}} files were loaded to keep everything smooth.",
+        "stats": {
+          "files": "Files",
+          "selectedOfTotal": "{{selected}} of {{total}}",
+          "duration": "Total duration",
+          "pagesAndWords": "Pages & estimated words",
+          "pagesOnly": "{{pages}} pages",
+          "wordsApprox": "≈ {{words}} words",
+          "size": "Total size",
+          "requests": "Estimated requests",
+          "requestsAutoCorrectHint": "Includes automatic bookish correction (×2)",
+          "requestsChunksHint": "Based on {{n}}-word parts",
+          "estimate": "Estimated time",
+          "estimateLabel": "Approximate range including rests"
+        },
+        "formatsHeading": "By format",
+        "foldersHeading": "By sub-folder ({{n}})",
+        "filesHeading": "Files",
+        "selectAll": "Select all",
+        "selectNone": "Select none",
+        "selectOnlyNew": "New only",
+        "alreadyDoneBadge": "Already done",
+        "scannedPdfBadge": "Scanned — model reads page images directly",
+        "cols": {
+          "name": "File name",
+          "folder": "Folder",
+          "metaAudio": "Duration",
+          "metaDoc": "Pages / Words",
+          "size": "Size"
+        },
+        "showMoreFiles": "Show {{n}} more files ({{remaining}} remaining)",
+        "skippedHeading": "Skipped files ({{n}})",
+        "skipReasons": {
+          "unsupported": "Unsupported format",
+          "empty": "Empty file",
+          "unreadable": "Could not be read",
+          "encrypted": "Password-protected PDF",
+          "too_large": "File exceeds maximum size"
+        },
+        "noSelectionHint": "Select at least one file to continue."
+      },
+      "settings": {
+        "heading": "Settings & start",
+        "hint": "Review your options below and press Start whenever you're ready.",
+        "titleLabel": "Job title",
+        "titlePlaceholder": "e.g., Week 1 Lectures Transcription",
+        "taskCardTitle": "Task options",
+        "transcribeStyleLabel": "Transcription style",
+        "autoCorrectLabel": "Auto-correct into book style after transcription",
+        "autoCorrectHint": "Automatically sends each transcript for bookish correction right after transcription (2 requests per file).",
+        "targetLanguageLabel": "Target language",
+        "noteLabel": "Context note (optional)",
+        "notePlaceholderAudio": "Names, technical terms, or topic of these recordings…",
+        "notePlaceholderDoc": "Glossary terms, preferred tone, or context for these documents…",
+        "paceCardTitle": "Pace & safety",
+        "paceExplanation": "Requests are sent calmly one by one with short rests in between to keep your account safe and avoid rate limits.",
+        "concurrencyLabel": "Simultaneous files",
+        "concurrencyHint": "Keeping this at 1 is safest; higher values are faster but riskier.",
+        "delayLabel": "Rest between requests",
+        "delayValue": "{{n}} sec",
+        "jitterLabel": "Random rhythm",
+        "jitterHint": "Slightly varies each rest pause so the pace stays natural.",
+        "retriesLabel": "Retries on temporary errors",
+        "retriesValue": "{{n}}×",
+        "retriesNone": "No retries",
+        "chunkWordsLabel": "Translation part size",
+        "chunkWordsValue": "{{n}} words",
+        "chunkWordsHint": "Larger = fewer requests; smaller = higher accuracy on difficult texts",
+        "summaryLine": "{{files}} files • {{requests}} requests • {{estimate}}"
+      }
+    },
+    "job": {
+      "emptyTitle": "No job selected",
+      "emptyHint": "Start a new batch job or pick an existing one from the sidebar.",
+      "startNewBatch": "Start new batch job",
+      "editTitleAria": "Edit job title",
+      "status": {
+        "draft": "Draft",
+        "running": "Running",
+        "resting": "Resting",
+        "waiting-quota": "Waiting for quota",
+        "paused": "Paused",
+        "done": "Done",
+        "canceled": "Stopped"
+      },
+      "actions": {
+        "pause": "Pause",
+        "resume": "Resume",
+        "stop": "Stop",
+        "retryFailed": "Retry failed ({{n}})",
+        "openLibrary": "Open in library",
+        "exportAll": "Export all…",
+        "deleteJob": "Delete job"
+      },
+      "stopDialog": {
+        "title": "Stop this job?",
+        "description": "The current item will be canceled and remaining files will not run. Outputs already saved in your library stay safe.",
+        "confirm": "Stop job"
+      },
+      "deleteDialog": {
+        "title": "Delete \"{{title}}\"?",
+        "description": "This removes the job from your list, while keeping every output already saved in your library.",
+        "confirm": "Delete job"
+      },
+      "stats": {
+        "doneOfTotal": "Completed",
+        "failed": "Failed",
+        "remaining": "Remaining",
+        "elapsed": "Active time",
+        "eta": "Remaining time",
+        "etaCalculating": "Calculating…",
+        "wordsProduced": "Words produced",
+        "tokensUsed": "Tokens used"
+      },
+      "phase": {
+        "preparingTitle": "Preparing files…",
+        "preparingHint": "Inspecting documents and splitting parts before sending.",
+        "workingTitle": "Working on “<file>{{name}}</file>”",
+        "workingPart": "Part {{index}} of {{total}}",
+        "workingOtherActive": "+ {{n}} more running",
+        "livePreviewLabel": "Live output preview",
+        "restingTitle": "Short rest for account safety — {{seconds}}s",
+        "restingHint": "Wrapping up saves and preparing the next part while resting.",
+        "quotaTitle": "Account quota temporarily reached",
+        "quotaResumeAt": "This job will continue automatically at {{time}}.",
+        "quotaResumeManual": "You can resume as soon as your quota refreshes.",
+        "resumeNow": "Resume now",
+        "finishingTitle": "Wrapping up and saving…",
+        "finishingHint": "Finalizing all outputs in your library.",
+        "doneTitle": "All done!",
+        "doneWithErrorsTitle": "Finished ({{error}} failed)",
+        "doneSummary": "{{done}} files saved to library • {{words}} words • Active time: {{elapsed}}",
+        "pausedTitle": "Job is paused",
+        "pausedHint": "Your progress is saved; resume whenever you're ready.",
+        "canceledTitle": "Job stopped",
+        "canceledHint": "Files completed before stopping are safely saved in your library."
+      },
+      "timeline": {
+        "heading": "Files ({{n}})",
+        "partBadge": "Part {{done}}/{{total}}",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "skip": "Skip file",
+        "retry": "Retry",
+        "showMore": "Show {{n}} more files",
+        "skippedReasons": {
+          "duplicate": "Already in library",
+          "empty": "Empty file",
+          "user": "Skipped by you"
+        }
+      },
+      "log": {
+        "heading": "Activity log ({{n}})",
+        "empty": "No activity logged yet."
+      }
+    },
+    "exportDialog": {
+      "title": "Export all files",
+      "description": "Choose a file format and destination folder. Sub-folder structure will be preserved.",
+      "formatLabel": "Output format",
+      "formats": {
+        "docx": "Word document (.docx)",
+        "md": "Formatted Markdown (.md)",
+        "txt": "Plain text (.txt)"
+      },
+      "chooseFolderAndExport": "Choose folder & export",
+      "exporting": "Exporting files…",
+      "successToast": "Exported {{written}} files.",
+      "partialToast": "Exported {{written}} files ({{failed}} failed).",
+      "failedToast": "Export failed."
+    },
+    "library": {
+      "title": "Library",
+      "subtitle": "All your transcribed and translated outputs are organized here.",
+      "collectionsCount": "{{n}} collections",
+      "itemsCount": "{{n}} items",
+      "wordsCount": "{{n}} words",
+      "emptyTitle": "Your library is empty",
+      "emptyHint": "Run your first batch job and every output will appear here automatically.",
+      "newBatch": "Start batch job",
+      "allCollections": "Collections",
+      "selectItemHint": "Select an item to read its text.",
+      "loadingText": "Loading text…",
+      "exportCollection": "Export collection…",
+      "copyText": "Copy text",
+      "copiedText": "Copied"
     }
   }
 }
