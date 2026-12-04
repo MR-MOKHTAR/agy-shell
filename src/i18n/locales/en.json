@@ -1443,7 +1443,10 @@
         "transcribe": "Transcripts",
         "translate": "Translations",
         "chat": "From chats",
-        "favorites": "Favorites"
+        "favorites": "Favorites",
+        "filterAria": "Filter and sort collections",
+        "filterHeading": "Filter",
+        "sortHeading": "Sort by"
       },
       "sort": {
         "ariaLabel": "Sort collections",
@@ -1469,6 +1472,8 @@
       "noMatchesHint": "Try changing your search query or active filter to see other collections.",
       "clearFilters": "Show all",
       "item": {
+        "save": "Save",
+        "moreActions": "More actions",
         "favoriteAdd": "Add to favorites",
         "favoriteRemove": "Remove from favorites",
         "rename": "Rename",
@@ -1491,10 +1496,14 @@
       },
       "nav": {
         "backToCollections": "Collections",
+        "backToCollection": "Back to {{title}}",
         "backToItems": "Items",
         "hideItems": "Hide items list",
         "showItems": "Show items list",
-        "switchCollectionAria": "Switch collection"
+        "switchCollectionAria": "Switch collection",
+        "prevItem": "Previous item",
+        "nextItem": "Next item",
+        "itemPosition": "{{current}} of {{total}}"
       },
       "footer": {
         "summary": "{{items}} items • {{words}} words • {{size}}",

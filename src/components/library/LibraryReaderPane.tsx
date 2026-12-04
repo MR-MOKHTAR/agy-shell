@@ -4,23 +4,22 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
+  Ellipsis,
   FileCode2,
   FileText,
   FileType,
   FileType2,
   FolderOpen,
   MessageSquarePlus,
-  PanelLeftClose,
-  PanelLeftOpen,
-  PanelRightClose,
-  PanelRightOpen,
   Pencil,
   Star,
   Trash2,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -31,15 +30,18 @@ import {
   isLatinName,
 } from "@/components/batch/batch-format";
 import { TaskIcon } from "@/components/TaskIcon";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isRtlLang } from "@/i18n";
 import { inTauri } from "@/lib/agy";
@@ -111,67 +113,30 @@ function splitMarkdownSections(raw: string): string[] {
   return sections.length > 0 ? sections : [raw];
 }
 
-function ToolbarIconButton({
-  label,
-  onClick,
-  active,
-  destructive,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  active?: boolean;
-  destructive?: boolean;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={label}
-          disabled={disabled}
-          onClick={onClick}
-          className={cn(
-            "size-8 rounded-lg text-muted-foreground hover:text-foreground",
-            active && "bg-warning/14 text-warning hover:text-warning",
-            destructive && "hover:bg-destructive/10 hover:text-destructive",
-          )}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 export function LibraryReaderPane({
   item,
+  collectionTitle,
+  itemIndex,
+  itemCount,
   text,
   loading,
-  showBackButton,
   onBack,
-  showItemsToggle,
-  itemsCollapsed,
-  onToggleItemsPane,
+  onPrev,
+  onNext,
   onRename,
   onToggleFavorite,
   onDelete,
   className,
 }: {
-  item: LibraryItem | null;
+  item: LibraryItem;
+  collectionTitle?: string;
+  itemIndex: number;
+  itemCount: number;
   text: string;
   loading: boolean;
-  showBackButton?: boolean;
-  onBack?: () => void;
-  showItemsToggle?: boolean;
-  itemsCollapsed?: boolean;
-  onToggleItemsPane?: () => void;
+  onBack: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
   onRename: (nextTitle: string) => void;
   onToggleFavorite: () => void;
   onDelete: () => void;
@@ -180,12 +145,11 @@ export function LibraryReaderPane({
   const { t, i18n } = useTranslation();
   const isRtl = isRtlLang(i18n.language);
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
-  const CollapseItemsIcon = isRtl ? PanelRightClose : PanelLeftClose;
-  const ExpandItemsIcon = isRtl ? PanelRightOpen : PanelLeftOpen;
-  const ItemsToggleIcon = itemsCollapsed ? ExpandItemsIcon : CollapseItemsIcon;
-  const itemsToggleLabel = itemsCollapsed
-    ? t("batch.library.nav.showItems")
-    : t("batch.library.nav.hideItems");
+  const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = isRtl ? ChevronLeft : ChevronRight;
+
+  const hasPrev = itemIndex > 0 && !!onPrev;
+  const hasNext = itemIndex >= 0 && itemIndex < itemCount - 1 && !!onNext;
 
   const lastExportFormat = useApp((s) => s.settings.lastExportFormat);
   const sendToComposer = useApp((s) => s.sendToComposer);
@@ -211,7 +175,7 @@ export function LibraryReaderPane({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
-  }, [item?.id]);
+  }, [item.id]);
 
   useEffect(() => {
     if (renaming) {
@@ -219,6 +183,42 @@ export function LibraryReaderPane({
       requestAnimationFrame(() => renameInputRef.current?.select());
     }
   }, [renaming]);
+
+  // Keyboard ← / → navigation through the collection while reading.
+  useEffect(() => {
+    if (renaming || itemCount <= 1) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) {
+        return;
+      }
+
+      const goNext = isRtl ? e.key === "ArrowLeft" : e.key === "ArrowRight";
+      const goPrev = isRtl ? e.key === "ArrowRight" : e.key === "ArrowLeft";
+      if (goNext && hasNext && onNext) {
+        e.preventDefault();
+        onNext();
+      } else if (goPrev && hasPrev && onPrev) {
+        e.preventDefault();
+        onPrev();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [renaming, itemCount, isRtl, hasNext, hasPrev, onNext, onPrev]);
 
   // Progressively load more sections as the user scrolls down long documents.
   useEffect(() => {
@@ -238,35 +238,6 @@ export function LibraryReaderPane({
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [allRendered, loading, sections.length, visibleSections]);
-
-  if (!item) {
-    return (
-      <section className={cn("relative flex min-h-0 flex-1 flex-col overflow-hidden", className)}>
-        {showItemsToggle && onToggleItemsPane && itemsCollapsed && (
-          <div className="flex shrink-0 items-center border-b border-border bg-card/85 px-4 py-2.5">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={itemsToggleLabel}
-                  onClick={onToggleItemsPane}
-                  className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
-                >
-                  <ItemsToggleIcon className="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{itemsToggleLabel}</TooltipContent>
-            </Tooltip>
-          </div>
-        )}
-        <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
-          {t("batch.library.selectItemHint")}
-        </div>
-      </section>
-    );
-  }
 
   const commitRename = (save: boolean) => {
     if (!save) {
@@ -330,8 +301,11 @@ export function LibraryReaderPane({
   };
 
   const langCode = item.language ? LANGUAGE_CODE_BY_VALUE[item.language] : undefined;
-  const langLabel = langCode ? t(`languages.${langCode}`) : item.language;
+  const langLabel = langCode ? t(`languages.${langCode}`) : item.language?.trim() || null;
   const saveMainLabel = t("export.saveAs", { format: exportFormatLabel(lastExportFormat) });
+  const backLabel = collectionTitle
+    ? t("batch.library.nav.backToCollection", { title: collectionTitle })
+    : t("batch.library.nav.backToItems");
 
   // Order chat follow-up tasks contextually based on item kind.
   const chatOptions =
@@ -345,141 +319,179 @@ export function LibraryReaderPane({
       : item.kind === "translation"
         ? [
             { taskId: "correct", icon: "correct", label: t("batch.library.item.continueCorrect") },
-            { taskId: "summarize", icon: "summarize", label: t("batch.library.item.continueSummarize") },
             { taskId: "translate", icon: "translate", label: t("batch.library.item.continueTranslate") },
+            { taskId: "summarize", icon: "summarize", label: t("batch.library.item.continueSummarize") },
             { taskId: "free", icon: "free", label: t("batch.library.item.continueFree") },
           ]
         : [
-            { taskId: "free", icon: "free", label: t("batch.library.item.continueFree") },
             { taskId: "translate", icon: "translate", label: t("batch.library.item.continueTranslate") },
             { taskId: "correct", icon: "correct", label: t("batch.library.item.continueCorrect") },
             { taskId: "summarize", icon: "summarize", label: t("batch.library.item.continueSummarize") },
+            { taskId: "free", icon: "free", label: t("batch.library.item.continueFree") },
           ];
 
-  const primaryChatOption = chatOptions[0];
+  const metaParts: React.ReactNode[] = [
+    <span key="words">{t("batch.library.wordsCount", { n: formatCount(item.words) })}</span>,
+  ];
+  if (item.durationSecs != null && item.durationSecs > 0) {
+    metaParts.push(
+      <bdi key="dur" dir="ltr">
+        {formatDurationClock(item.durationSecs)}
+      </bdi>,
+    );
+  }
+  if (item.pages != null && item.pages > 0) {
+    metaParts.push(<span key="pages">{t("batch.units.page", { n: formatCount(item.pages) })}</span>);
+  }
+  if (langLabel) {
+    metaParts.push(
+      <span key="lang" dir="auto">
+        {langLabel}
+      </span>,
+    );
+  }
+  if (item.model) {
+    metaParts.push(
+      <bdi key="model" dir="ltr">
+        {item.model}
+      </bdi>,
+    );
+  }
+  metaParts.push(<span key="date">{formatShortDate(item.updatedAt, i18n.language)}</span>);
+
+  const posLabel =
+    itemCount > 1
+      ? t("batch.library.nav.itemPosition", {
+          current: formatCount(itemIndex + 1),
+          total: formatCount(itemCount),
+        })
+      : null;
 
   return (
     <section className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", className)}>
-      {/* Sticky two-row header: Row 1 = nav + full-width title & meta, Row 2 = wrapping end-aligned toolbar */}
-      <div className="sticky top-0 z-10 flex shrink-0 flex-col gap-2 border-b border-border bg-card/90 px-4 py-3 backdrop-blur-xs sm:px-5">
-        {/* Row 1: navigation button + full-width title + meta line */}
-        <div className="flex w-full min-w-0 items-start gap-2">
-          {showBackButton && onBack && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t("batch.library.nav.backToItems")}
-                  onClick={onBack}
-                  className="mt-0.5 size-7.5 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
-                >
-                  <BackIcon className="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t("batch.library.nav.backToItems")}</TooltipContent>
-            </Tooltip>
-          )}
+      {/* Slim single-row reader top bar */}
+      <header className="sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-border/80 bg-card/90 px-4 py-2.5 backdrop-blur-xs sm:gap-3 sm:px-6">
+        {/* Back to collection */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onBack}
+              className="h-8 max-w-[9.5rem] shrink-0 gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:text-foreground sm:max-w-[13rem]"
+            >
+              <BackIcon className="size-4 shrink-0" />
+              <span className="truncate" dir="auto">
+                {backLabel}
+              </span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" align="start" className="max-w-sm break-words" dir="auto">
+            {backLabel}
+          </TooltipContent>
+        </Tooltip>
 
-          {!showBackButton && showItemsToggle && onToggleItemsPane && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={itemsToggleLabel}
-                  aria-pressed={!!itemsCollapsed}
-                  onClick={onToggleItemsPane}
-                  className="mt-0.5 size-7.5 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
-                >
-                  <ItemsToggleIcon className="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{itemsToggleLabel}</TooltipContent>
-            </Tooltip>
-          )}
+        <span className="h-5 w-px shrink-0 bg-border/75" aria-hidden />
 
-          <div className="min-w-0 flex-1">
-            {renaming ? (
-              <input
-                ref={renameInputRef}
-                value={titleDraft}
-                dir="auto"
-                aria-label={t("batch.library.item.renameAria")}
-                onChange={(e) => setTitleDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    commitRename(true);
-                  } else if (e.key === "Escape") {
-                    e.preventDefault();
-                    commitRename(false);
-                  }
-                }}
-                onBlur={() => commitRename(true)}
-                className="h-8 w-full max-w-md rounded-lg border border-primary/50 bg-background px-2.5 text-sm font-bold text-foreground outline-none ring-2 ring-primary/20"
-              />
-            ) : (
+        {/* Item title + ONE muted meta line */}
+        <div className="min-w-0 flex-1">
+          {renaming ? (
+            <input
+              ref={renameInputRef}
+              value={titleDraft}
+              dir="auto"
+              aria-label={t("batch.library.item.renameAria")}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitRename(true);
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  commitRename(false);
+                }
+              }}
+              onBlur={() => commitRename(true)}
+              className="h-7.5 w-full max-w-md rounded-lg border border-primary/50 bg-background px-2.5 text-sm font-bold text-foreground outline-none ring-2 ring-primary/20"
+            />
+          ) : (
+            <div className="flex min-w-0 items-center gap-1.5">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <h2 className="w-full truncate text-sm leading-6 font-bold text-foreground">
+                  <h1 className="min-w-0 truncate text-sm leading-5 font-bold text-foreground">
                     <bdi dir={isLatinName(item.title) ? "ltr" : "auto"}>{item.title}</bdi>
-                  </h2>
+                  </h1>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" align="start" className="max-w-md break-words" dir="auto">
                   {item.title}
                 </TooltipContent>
               </Tooltip>
-            )}
-
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-muted-foreground tabular-nums">
-              <span className="whitespace-nowrap">
-                {t("batch.library.wordsCount", { n: formatCount(item.words) })}
-              </span>
-              {item.durationSecs != null && item.durationSecs > 0 && (
-                <span className="whitespace-nowrap">
-                  • <bdi dir="ltr">{formatDurationClock(item.durationSecs)}</bdi>
-                </span>
+              {item.favorite && (
+                <Star className="size-3.5 shrink-0 fill-current text-warning" aria-hidden />
               )}
-              {item.pages != null && item.pages > 0 && (
-                <span className="whitespace-nowrap">
-                  • {t("batch.units.page", { n: formatCount(item.pages) })}
-                </span>
-              )}
-              {langLabel && (
-                <Badge variant="secondary" className="h-4.5 rounded-full border border-border/60 px-1.5 text-[0.625rem]">
-                  <span dir="auto">{langLabel}</span>
-                </Badge>
-              )}
-              {item.model && (
-                <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap opacity-85">
-                  <span aria-hidden>•</span>
-                  <bdi dir="ltr" className="truncate">
-                    {item.model}
-                  </bdi>
-                </span>
-              )}
-              <span className="whitespace-nowrap opacity-80">
-                • {formatShortDate(item.updatedAt, i18n.language)}
-              </span>
             </div>
-          </div>
+          )}
+
+          <p className="mt-0.5 truncate text-[0.6875rem] leading-4 text-muted-foreground tabular-nums">
+            {metaParts.map((part, i) => (
+              <Fragment key={i}>
+                {i > 0 && (
+                  <span className="mx-1.5 opacity-55" aria-hidden>
+                    ·
+                  </span>
+                )}
+                {part}
+              </Fragment>
+            ))}
+          </p>
         </div>
 
-        {/* Row 2: end-aligned actions toolbar */}
-        <div className="flex w-full flex-wrap items-center justify-end gap-1.5">
-          <ToolbarIconButton
-            label={copied ? t("batch.library.copiedText") : t("batch.library.copyText")}
-            disabled={loading || !text.trim()}
-            onClick={() => void handleCopy()}
-          >
-            {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
-          </ToolbarIconButton>
+        {/* End controls: Prev/Next arrows + Primary Save split + Copy icon + «…» menu */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {itemCount > 1 && (
+            <div className="me-0.5 inline-flex h-8 items-center rounded-lg border border-border/80 bg-background/80 p-0.5">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    disabled={!hasPrev}
+                    aria-label={t("batch.library.nav.prevItem")}
+                    onClick={onPrev}
+                    className="grid size-6.5 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-35"
+                  >
+                    <PrevIcon className="size-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <span>{t("batch.library.nav.prevItem")}</span>
+                  {posLabel && <span className="ms-1.5 opacity-75">({posLabel})</span>}{" "}
+                  <Kbd dir="ltr">{isRtl ? "→" : "←"}</Kbd>
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    disabled={!hasNext}
+                    aria-label={t("batch.library.nav.nextItem")}
+                    onClick={onNext}
+                    className="grid size-6.5 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-35"
+                  >
+                    <NextIcon className="size-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <span>{t("batch.library.nav.nextItem")}</span>
+                  {posLabel && <span className="ms-1.5 opacity-75">({posLabel})</span>}{" "}
+                  <Kbd dir="ltr">{isRtl ? "←" : "→"}</Kbd>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          )}
 
-          {/* Split save/export button matching AssistantMessage */}
-          <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-border bg-background transition-colors hover:border-primary/45">
+          {/* 1. Primary «ذخیره» split button */}
+          <div className="inline-flex h-8 items-center overflow-hidden rounded-lg bg-primary-solid text-primary-foreground shadow-xs">
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -487,14 +499,15 @@ export function LibraryReaderPane({
                   disabled={loading || !text.trim()}
                   aria-label={saveMainLabel}
                   onClick={() => void handleSave(lastExportFormat)}
-                  className="inline-flex h-full items-center justify-center ps-2.5 pe-2 text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:bg-foreground/8 focus-visible:text-foreground disabled:pointer-events-none disabled:opacity-45"
+                  className="inline-flex h-full items-center gap-1.5 ps-2.5 pe-2 text-xs font-semibold transition-colors outline-none hover:bg-primary-foreground/12 focus-visible:bg-primary-foreground/15 disabled:pointer-events-none disabled:opacity-45"
                 >
-                  <Download className="size-3.5" />
+                  <Download className="size-3.5 shrink-0" />
+                  <span>{t("batch.library.item.save")}</span>
                 </button>
               </TooltipTrigger>
-              <TooltipContent>{saveMainLabel}</TooltipContent>
+              <TooltipContent side="bottom">{saveMainLabel}</TooltipContent>
             </Tooltip>
-            <span className="h-4 w-px bg-border" aria-hidden />
+            <span className="h-4 w-px bg-primary-foreground/25" aria-hidden />
             <DropdownMenu>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -502,13 +515,13 @@ export function LibraryReaderPane({
                     <button
                       type="button"
                       aria-label={t("export.menuAria")}
-                      className="inline-flex h-full items-center justify-center px-1.5 text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:bg-foreground/8 focus-visible:text-foreground disabled:pointer-events-none disabled:opacity-45 data-[state=open]:bg-foreground/8 data-[state=open]:text-foreground"
+                      className="inline-flex h-full items-center justify-center px-1.5 transition-colors outline-none hover:bg-primary-foreground/12 focus-visible:bg-primary-foreground/15 disabled:pointer-events-none disabled:opacity-45 data-[state=open]:bg-primary-foreground/15"
                     >
                       <ChevronDown className="size-3.5" />
                     </button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
-                <TooltipContent>{t("export.menuAria")}</TooltipContent>
+                <TooltipContent side="bottom">{t("export.menuAria")}</TooltipContent>
               </Tooltip>
               <DropdownMenuContent side="bottom" align="end" sideOffset={6} className="w-56">
                 <DropdownMenuItem onSelect={() => void handleSave("docx")}>
@@ -540,83 +553,99 @@ export function LibraryReaderPane({
             </DropdownMenu>
           </div>
 
-          {/* Continue in chat split button */}
-          <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-border bg-background transition-colors hover:border-primary/45">
+          {/* 2. Copy icon button */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={copied ? t("batch.library.copiedText") : t("batch.library.copyText")}
+                disabled={loading || !text.trim()}
+                onClick={() => void handleCopy()}
+                className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {copied ? t("batch.library.copiedText") : t("batch.library.copyText")}
+            </TooltipContent>
+          </Tooltip>
+
+          {/* 3. «…» overflow menu */}
+          <DropdownMenu>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  disabled={loading || !text.trim()}
-                  onClick={() => handleContinueInChat(primaryChatOption.taskId)}
-                  className="inline-flex h-full items-center gap-1.5 ps-2.5 pe-2 text-xs font-medium text-foreground/90 transition-colors outline-none hover:bg-primary/10 hover:text-primary focus-visible:bg-primary/10 focus-visible:text-primary disabled:pointer-events-none disabled:opacity-45"
-                >
-                  <MessageSquarePlus className="size-3.5 shrink-0 text-primary" />
-                  <span className="whitespace-nowrap">{t("batch.library.item.continueInChat")}</span>
-                </button>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("batch.library.item.moreActions")}
+                    className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+                  >
+                    <Ellipsis className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
               </TooltipTrigger>
-              <TooltipContent>{primaryChatOption.label}</TooltipContent>
+              <TooltipContent side="bottom">{t("batch.library.item.moreActions")}</TooltipContent>
             </Tooltip>
-            <span className="h-4 w-px bg-border" aria-hidden />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild disabled={loading || !text.trim()}>
-                <button
-                  type="button"
-                  aria-label={t("batch.library.item.continueInChat")}
-                  className="inline-flex h-full items-center justify-center px-1.5 text-muted-foreground transition-colors outline-none hover:bg-primary/10 hover:text-primary focus-visible:bg-primary/10 focus-visible:text-primary disabled:pointer-events-none disabled:opacity-45"
-                >
-                  <ChevronDown className="size-3.5" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent side="bottom" align="end" sideOffset={6} className="w-56">
-                {chatOptions.map((opt) => (
-                  <DropdownMenuItem key={opt.taskId} onSelect={() => handleContinueInChat(opt.taskId)}>
-                    <TaskIcon icon="" id={opt.icon} className="size-4 text-primary/80" />
-                    <span className="truncate">{opt.label}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+            <DropdownMenuContent side="bottom" align="end" sideOffset={6} className="w-56">
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger disabled={loading || !text.trim()}>
+                  <MessageSquarePlus />
+                  <span>{t("batch.library.item.continueInChat")}</span>
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-56">
+                  {chatOptions.map((opt) => (
+                    <DropdownMenuItem key={opt.taskId} onSelect={() => handleContinueInChat(opt.taskId)}>
+                      <TaskIcon icon="" id={opt.icon} className="size-4 text-primary/80" />
+                      <span className="truncate">{opt.label}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
 
-          <ToolbarIconButton
-            label={item.favorite ? t("batch.library.item.favoriteRemove") : t("batch.library.item.favoriteAdd")}
-            active={!!item.favorite}
-            onClick={onToggleFavorite}
-          >
-            <Star className={cn("size-4", item.favorite && "fill-current")} />
-          </ToolbarIconButton>
+              <DropdownMenuItem onSelect={onToggleFavorite}>
+                <Star className={cn(item.favorite && "fill-current text-warning")} />
+                <span>
+                  {item.favorite
+                    ? t("batch.library.item.favoriteRemove")
+                    : t("batch.library.item.favoriteAdd")}
+                </span>
+              </DropdownMenuItem>
 
-          <ToolbarIconButton
-            label={t("batch.library.item.rename")}
-            onClick={() => {
-              setTitleDraft(item.title);
-              setRenaming(true);
-            }}
-          >
-            <Pencil className="size-4" />
-          </ToolbarIconButton>
+              <DropdownMenuItem
+                onSelect={() => {
+                  setTitleDraft(item.title);
+                  setRenaming(true);
+                }}
+              >
+                <Pencil />
+                <span>{t("batch.library.item.rename")}</span>
+              </DropdownMenuItem>
 
-          {item.sourcePath && (
-            <ToolbarIconButton
-              label={t("batch.library.item.showSource")}
-              onClick={() => void handleRevealSource()}
-            >
-              <FolderOpen className="size-4" />
-            </ToolbarIconButton>
-          )}
+              {item.sourcePath && (
+                <DropdownMenuItem onSelect={() => void handleRevealSource()}>
+                  <FolderOpen />
+                  <span>{t("batch.library.item.showSource")}</span>
+                </DropdownMenuItem>
+              )}
 
-          <ToolbarIconButton
-            label={t("batch.library.item.delete")}
-            destructive
-            onClick={onDelete}
-          >
-            <Trash2 className="size-4" />
-          </ToolbarIconButton>
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+                <Trash2 />
+                <span>{t("batch.library.item.delete")}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </div>
+      </header>
 
-      {/* Document body: matches AssistantMessage (.answer-card + .doc) centered at ~72ch */}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+      {/* Book-page centered document body (~72ch) */}
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto w-full max-w-[72ch]">
           {loading ? (
             <div className="answer-card space-y-3 py-6">
@@ -644,7 +673,10 @@ export function LibraryReaderPane({
               </div>
 
               {!allRendered && (
-                <div ref={sentinelRef} className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-border/80 pt-4">
+                <div
+                  ref={sentinelRef}
+                  className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-border/80 pt-4"
+                >
                   <Button
                     type="button"
                     variant="outline"

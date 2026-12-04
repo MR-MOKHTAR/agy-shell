@@ -1,6 +1,7 @@
 import {
   ArrowDownWideNarrow,
   AudioLines,
+  Check,
   ChevronDown,
   Download,
   Ellipsis,
@@ -12,6 +13,7 @@ import {
   Pin,
   PinOff,
   Search,
+  SlidersHorizontal,
   Star,
   Trash2,
   X,
@@ -43,11 +45,11 @@ export interface CollectionCardEntry {
   hasJob: boolean;
 }
 
-const FILTERS: { id: LibraryFilter; icon?: typeof Star }[] = [
-  { id: "all" },
-  { id: "transcribe" },
-  { id: "translate" },
-  { id: "chat" },
+const FILTERS: { id: LibraryFilter; icon: typeof LibraryBig }[] = [
+  { id: "all", icon: LibraryBig },
+  { id: "transcribe", icon: AudioLines },
+  { id: "translate", icon: Languages },
+  { id: "chat", icon: MessageSquare },
   { id: "favorites", icon: Star },
 ];
 
@@ -233,7 +235,7 @@ function CollectionCard({
       <div className="flex items-center justify-between gap-2 ps-9 text-[0.6875rem] text-muted-foreground tabular-nums">
         <span className="truncate">
           {t("batch.library.itemsCount", { n: formatCount(itemCount) })}
-          {" • "}
+          {" · "}
           {t("batch.library.wordsCount", { n: formatCount(totalWords) })}
         </span>
         <span className="shrink-0 opacity-80">{formatShortDate(collection.updatedAt, i18n.language)}</span>
@@ -280,11 +282,12 @@ export function CollectionsBrowserBody({
   listClassName,
 }: CollectionsListProps & { headerClassName?: string; listClassName?: string }) {
   const { t } = useTranslation();
+  const hasCustomFilter = filter !== "all" || sort !== "newest";
 
   return (
     <>
-      {/* Search + sort */}
-      <div className={cn("flex shrink-0 flex-col gap-2.5 border-b border-border/80 p-3", headerClassName)}>
+      {/* Single-row search + compact filter/sort dropdown */}
+      <div className={cn("flex shrink-0 flex-col gap-2 border-b border-border/80 p-3", headerClassName)}>
         <div className="flex items-center gap-1.5">
           <label className="flex h-8.5 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-background px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
             <Search className="size-3.5 shrink-0" />
@@ -313,50 +316,77 @@ export function CollectionsBrowserBody({
             )}
           </label>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                aria-label={t("batch.library.sort.ariaLabel")}
-                onClick={() => onSortChange(sort === "newest" ? "name" : "newest")}
-                className="size-8.5 shrink-0 rounded-xl bg-background text-muted-foreground hover:text-foreground"
-              >
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t("batch.library.filters.filterAria")}
+                    className={cn(
+                      "relative grid size-8.5 shrink-0 place-items-center rounded-xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      hasCustomFilter
+                        ? "bg-primary/14 text-primary hover:bg-primary/20"
+                        : "bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
+                    )}
+                  >
+                    <SlidersHorizontal className="size-3.5" />
+                    {hasCustomFilter && (
+                      <span className="absolute top-1.5 end-1.5 size-1.5 rounded-full bg-primary" aria-hidden />
+                    )}
+                  </button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{t("batch.library.filters.filterAria")}</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="start" className="w-48">
+              <div className="px-2 py-1 text-[0.6875rem] font-semibold text-muted-foreground">
+                {t("batch.library.filters.filterHeading")}
+              </div>
+              {FILTERS.map((f) => {
+                const FilterIcon = f.icon;
+                const active = filter === f.id;
+                return (
+                  <DropdownMenuItem key={f.id} onSelect={() => onFilterChange(f.id)}>
+                    <FilterIcon className={cn("size-3.5", f.id === "favorites" && active && "fill-current text-warning")} />
+                    <span className="flex-1 truncate">{t(`batch.library.filters.${f.id}`)}</span>
+                    {active && <Check className="ms-auto size-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                );
+              })}
+
+              <DropdownMenuSeparator />
+              <div className="px-2 py-1 text-[0.6875rem] font-semibold text-muted-foreground">
+                {t("batch.library.filters.sortHeading")}
+              </div>
+              <DropdownMenuItem onSelect={() => onSortChange("newest")}>
                 <ArrowDownWideNarrow className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {sort === "newest" ? t("batch.library.sort.newest") : t("batch.library.sort.name")}
-            </TooltipContent>
-          </Tooltip>
+                <span className="flex-1 truncate">{t("batch.library.sort.newest")}</span>
+                {sort === "newest" && <Check className="ms-auto size-3.5 text-primary" />}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onSortChange("name")}>
+                <ArrowDownWideNarrow className="size-3.5" />
+                <span className="flex-1 truncate">{t("batch.library.sort.name")}</span>
+                {sort === "name" && <Check className="ms-auto size-3.5 text-primary" />}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
-        {/* Filter chips */}
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label={t("batch.library.allCollections")}>
-          {FILTERS.map((f) => {
-            const active = filter === f.id;
-            const ChipIcon = f.icon;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onFilterChange(f.id)}
-                className={cn(
-                  "inline-flex h-6.5 items-center gap-1 rounded-full border px-2.5 text-[0.6875rem] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                  active
-                    ? "border-primary-solid bg-primary-solid text-primary-foreground shadow-xs"
-                    : "border-border/75 bg-background/85 text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {ChipIcon && <ChipIcon className={cn("size-3", active && "fill-current")} />}
-                <span>{t(`batch.library.filters.${f.id}`)}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Slim active filter indicator (only shown when non-default) */}
+        {filter !== "all" && (
+          <div className="flex items-center justify-between gap-1.5 rounded-lg bg-primary/8 px-2.5 py-1 text-[0.6875rem] text-primary">
+            <span className="truncate font-medium">{t(`batch.library.filters.${filter}`)}</span>
+            <button
+              type="button"
+              aria-label={t("batch.library.clearFilters")}
+              onClick={() => onFilterChange("all")}
+              className="rounded p-0.5 transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <X className="size-3" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Collection list */}
@@ -413,12 +443,10 @@ export function LibraryCollectionsPane({
 
 export function LibraryCollectionsSelector({
   activeCollection,
-  itemCount,
   onSelect,
   ...props
 }: CollectionsListProps & {
   activeCollection: LibraryCollection | null;
-  itemCount: number;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -438,23 +466,18 @@ export function LibraryCollectionsSelector({
         <button
           type="button"
           aria-label={t("batch.library.nav.switchCollectionAria")}
-          className="group flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-border/80 bg-background px-2.5 py-1.5 text-start transition-colors outline-none hover:border-primary/45 hover:bg-background focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="group inline-flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-border/80 bg-background px-2.5 py-1.5 text-start transition-colors outline-none hover:border-primary/45 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
             <Icon className="size-3.5" />
           </span>
-          <div className="min-w-0 flex-1">
-            <div
-              className="truncate text-xs font-bold text-foreground"
-              dir="auto"
-              title={activeCollection?.title ?? t("batch.library.allCollections")}
-            >
-              {activeCollection?.title ?? t("batch.library.allCollections")}
-            </div>
-            <div className="text-[0.6875rem] text-muted-foreground tabular-nums">
-              {t("batch.library.itemsCount", { n: formatCount(itemCount) })}
-            </div>
-          </div>
+          <span
+            className="min-w-0 truncate text-sm font-bold text-foreground"
+            dir="auto"
+            title={activeCollection?.title ?? t("batch.library.allCollections")}
+          >
+            {activeCollection?.title ?? t("batch.library.allCollections")}
+          </span>
           <ChevronDown
             className={cn(
               "size-4 shrink-0 text-muted-foreground transition-transform group-hover:text-foreground",

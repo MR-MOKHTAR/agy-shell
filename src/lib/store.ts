@@ -422,16 +422,16 @@ export const useApp = create<AppState>()(
           libraryItemId:
             itemId !== undefined
               ? itemId
-              : collectionId !== undefined && collectionId !== s.libraryCollectionId
+              : collectionId !== undefined
                 ? null
                 : s.libraryItemId,
         })),
 
       selectLibraryCollection: (collectionId) =>
-        set((s) => ({
+        set({
           libraryCollectionId: collectionId,
-          libraryItemId: collectionId === s.libraryCollectionId ? s.libraryItemId : null,
-        })),
+          libraryItemId: null,
+        }),
 
       selectLibraryItem: (itemId) => set({ libraryItemId: itemId }),
 

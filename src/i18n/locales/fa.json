@@ -1443,7 +1443,10 @@
         "transcribe": "رونویسی‌ها",
         "translate": "ترجمه‌ها",
         "chat": "از گفتگوها",
-        "favorites": "برگزیده‌ها"
+        "favorites": "برگزیده‌ها",
+        "filterAria": "فیلتر و مرتب‌سازی مجموعه‌ها",
+        "filterHeading": "فیلتر",
+        "sortHeading": "مرتب‌سازی"
       },
       "sort": {
         "ariaLabel": "مرتب‌سازی مجموعه‌ها",
@@ -1469,6 +1472,8 @@
       "noMatchesHint": "عبارت جستجو یا فیلتر انتخاب‌شده را تغییر دهید تا مجموعه‌های دیگر دیده شوند.",
       "clearFilters": "نمایش همه",
       "item": {
+        "save": "ذخیره",
+        "moreActions": "گزینه‌های بیشتر",
         "favoriteAdd": "افزودن به برگزیده‌ها",
         "favoriteRemove": "حذف از برگزیده‌ها",
         "rename": "تغییر نام",
@@ -1491,10 +1496,14 @@
       },
       "nav": {
         "backToCollections": "مجموعه‌ها",
+        "backToCollection": "بازگشت به {{title}}",
         "backToItems": "فهرست متن‌ها",
         "hideItems": "بستن فهرست متن‌ها",
         "showItems": "نمایش فهرست متن‌ها",
-        "switchCollectionAria": "تغییر مجموعه"
+        "switchCollectionAria": "تغییر مجموعه",
+        "prevItem": "متن قبلی",
+        "nextItem": "متن بعدی",
+        "itemPosition": "{{current}} از {{total}}"
       },
       "footer": {
         "summary": "{{items}} متن • {{words}} واژه • {{size}}",

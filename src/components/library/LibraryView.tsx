@@ -1,12 +1,9 @@
-import { join } from "@tauri-apps/api/path";
-import { openPath } from "@tauri-apps/plugin-opener";
-import { AudioLines, BookOpenText, FolderOpen, FolderSync, Languages, LibraryBig } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { AudioLines, FolderSync, Languages, LibraryBig } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { formatCount } from "@/components/batch/batch-format";
 import { ExportCollectionDialog } from "@/components/batch/ExportCollectionDialog";
 import {
   AlertDialog,
@@ -19,25 +16,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useElementWidth } from "@/hooks/useElementWidth";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { inTauri } from "@/lib/agy";
-import { appdataRoot, appdataSize } from "@/lib/batch-api";
 import { useLibrary } from "@/lib/library/store";
 import type { LibraryCollection, LibraryItem } from "@/lib/library/types";
-import { formatSize } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { LibraryCollectionsSelector } from "./LibraryCollectionsPane";
 import { LibraryItemsPane } from "./LibraryItemsPane";
 import { LibraryReaderPane } from "./LibraryReaderPane";
 import { useLibraryCollections } from "./useLibraryCollections";
 
-type NarrowPane = "items" | "reader";
-
 export function LibraryView() {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
-  const [containerRef, containerWidth] = useElementWidth(960);
   const narrowWindow = useMediaQuery("(max-width: 899px)");
 
   const sidebarOpen = useApp((s) => s.sidebarOpen);
@@ -72,41 +62,15 @@ export function LibraryView() {
   } = useLibraryCollections();
 
   // When the sidebar is docked & open, collections live exclusively in the sidebar.
-  // Show the compact collections selector popover only when the sidebar is collapsed (or overlay-hidden on narrow viewports).
+  // Show a compact collection selector in the Collection page header only when the sidebar is collapsed.
   const sidebarShowsCollections = sidebarOpen && !narrowWindow;
-  const isNarrow = containerWidth < 640;
 
-  const [narrowPane, setNarrowPane] = useState<NarrowPane>(libraryItemId ? "reader" : "items");
-  const [itemsCollapsed, setItemsCollapsed] = useState(false);
   const [text, setText] = useState("");
   const [loadingText, setLoadingText] = useState(false);
-  const [storageBytes, setStorageBytes] = useState<number | null>(null);
 
   const [exportCollectionId, setExportCollectionId] = useState<string | null>(null);
   const [deletingCollection, setDeletingCollection] = useState<LibraryCollection | null>(null);
   const [deletingItem, setDeletingItem] = useState<LibraryItem | null>(null);
-
-  // Switch to reader automatically on narrow layouts when an external target selects a specific item.
-  useEffect(() => {
-    if (libraryItemId && items.some((it) => it.id === libraryItemId)) {
-      setNarrowPane("reader");
-    }
-  }, [libraryItemId, items]);
-
-  // Measure library storage usage whenever counts change.
-  useEffect(() => {
-    let alive = true;
-    void appdataSize("library")
-      .then((size) => {
-        if (alive) setStorageBytes(size);
-      })
-      .catch(() => {
-        if (alive) setStorageBytes(0);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [collections.length, items.length]);
 
   const displayedItems = useMemo(() => {
     if (!activeCollection) return [];
@@ -125,10 +89,12 @@ export function LibraryView() {
     return list;
   }, [activeCollection, itemsByCollection, filter, query]);
 
-  const activeItem = useMemo(
-    () => displayedItems.find((it) => it.id === libraryItemId) ?? displayedItems[0] ?? null,
+  // Two-state library: only enter Reader when a specific item is opened.
+  const activeItemIndex = useMemo(
+    () => (libraryItemId ? displayedItems.findIndex((it) => it.id === libraryItemId) : -1),
     [displayedItems, libraryItemId],
   );
+  const activeItem = activeItemIndex >= 0 ? displayedItems[activeItemIndex] : null;
 
   // Load markdown content for the active item.
   useEffect(() => {
@@ -150,22 +116,6 @@ export function LibraryView() {
       alive = false;
     };
   }, [activeItem?.id, readItemText]);
-
-  const totalWords = useMemo(() => items.reduce((acc, it) => acc + it.words, 0), [items]);
-
-  const handleOpenLibraryFolder = async () => {
-    if (!inTauri) {
-      toast.info(t("batch.library.footer.openFolderDesktopOnly"));
-      return;
-    }
-    try {
-      const root = await appdataRoot();
-      const libDir = await join(root, "library");
-      await openPath(libDir);
-    } catch (err) {
-      toast.error(t("batch.library.footer.openFolderFailed"), { description: String(err) });
-    }
-  };
 
   const confirmDeleteCollection = async () => {
     if (!deletingCollection) return;
@@ -191,7 +141,7 @@ export function LibraryView() {
 
   if (collections.length === 0) {
     return (
-      <main ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, y: 10 }}
@@ -229,136 +179,107 @@ export function LibraryView() {
             </Button>
           </motion.div>
         </div>
-
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card/75 px-5 py-2 text-[0.6875rem] text-muted-foreground tabular-nums">
-          <span className="flex items-center gap-1.5">
-            <BookOpenText className="size-3.5 text-primary/75" />
-            {t("batch.library.footer.summary", {
-              items: formatCount(0),
-              words: formatCount(0),
-              size: formatSize(storageBytes ?? 0),
-            })}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="h-6.5 rounded-lg text-[0.6875rem] text-muted-foreground hover:text-foreground"
-            onClick={() => void handleOpenLibraryFolder()}
-          >
-            <FolderOpen className="size-3.5" />
-            {t("batch.library.footer.openFolder")}
-          </Button>
-        </footer>
       </main>
     );
   }
 
-  const showItemsPane = isNarrow ? narrowPane === "items" : !itemsCollapsed;
-  const showReaderPane = !isNarrow || narrowPane === "reader";
   const activeCollectionHasJob = !!activeCollection?.jobId && existingJobIds.has(activeCollection.jobId);
 
-  const itemsPaneWidth = containerWidth >= 820 ? "w-[280px] shrink-0" : "w-[252px] shrink-0";
-
   return (
-    <main ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Two-pane workspace: Items | Reader (collections live in Sidebar when open, or compact popover when collapsed) */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {showItemsPane && (
-          <LibraryItemsPane
-            collection={activeCollection}
-            items={displayedItems}
-            selectedItemId={activeItem?.id ?? null}
-            hasJob={activeCollectionHasJob}
-            collectionSelector={
-              !sidebarShowsCollections ? (
-                <LibraryCollectionsSelector
-                  entries={filteredEntries}
-                  selectedId={selectedId}
-                  query={query}
-                  filter={filter}
-                  sort={sort}
-                  onQueryChange={setQuery}
-                  onFilterChange={setFilter}
-                  onSortChange={setSort}
-                  onSelect={(id) => {
-                    selectLibraryCollection(id);
-                    setNarrowPane("items");
-                  }}
-                  onPinToggle={onPinToggle}
-                  onRename={onRename}
-                  onExport={(id) => setExportCollectionId(id)}
-                  onOpenJob={onOpenJob}
-                  onDelete={(col) => setDeletingCollection(col)}
-                  onClearFilters={clearFilters}
-                  activeCollection={activeCollection}
-                  itemCount={displayedItems.length}
-                />
-              ) : undefined
-            }
-            onSelectItem={(id) => {
-              selectLibraryItem(id);
-              setNarrowPane("reader");
-            }}
-            onToggleFavorite={(id) => {
-              const it = items.find((x) => x.id === id);
-              if (it) patchItem(id, { favorite: !it.favorite });
-            }}
-            onExportCollection={() => {
-              if (activeCollection) setExportCollectionId(activeCollection.id);
-            }}
-            onOpenJob={() => {
-              if (activeCollection?.jobId) onOpenJob(activeCollection.jobId);
-            }}
-            className={isNarrow ? "flex-1 border-e-0" : itemsPaneWidth}
-          />
+    <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <AnimatePresence mode="wait" initial={false}>
+        {activeItem ? (
+          <motion.div
+            key="reader"
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.14, ease: "easeOut" }}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <LibraryReaderPane
+              item={activeItem}
+              collectionTitle={activeCollection?.title}
+              itemIndex={activeItemIndex}
+              itemCount={displayedItems.length}
+              text={text}
+              loading={loadingText}
+              onBack={() => selectLibraryItem(null)}
+              onPrev={
+                activeItemIndex > 0
+                  ? () => selectLibraryItem(displayedItems[activeItemIndex - 1].id)
+                  : undefined
+              }
+              onNext={
+                activeItemIndex >= 0 && activeItemIndex < displayedItems.length - 1
+                  ? () => selectLibraryItem(displayedItems[activeItemIndex + 1].id)
+                  : undefined
+              }
+              onRename={(nextTitle) => patchItem(activeItem.id, { title: nextTitle })}
+              onToggleFavorite={() => patchItem(activeItem.id, { favorite: !activeItem.favorite })}
+              onDelete={() => setDeletingItem(activeItem)}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="collection"
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.14, ease: "easeOut" }}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <LibraryItemsPane
+              collection={activeCollection}
+              items={displayedItems}
+              hasJob={activeCollectionHasJob}
+              collectionSelector={
+                !sidebarShowsCollections ? (
+                  <LibraryCollectionsSelector
+                    entries={filteredEntries}
+                    selectedId={selectedId}
+                    query={query}
+                    filter={filter}
+                    sort={sort}
+                    onQueryChange={setQuery}
+                    onFilterChange={setFilter}
+                    onSortChange={setSort}
+                    onSelect={(id) => selectLibraryCollection(id)}
+                    onPinToggle={onPinToggle}
+                    onRename={onRename}
+                    onExport={(id) => setExportCollectionId(id)}
+                    onOpenJob={onOpenJob}
+                    onDelete={(col) => setDeletingCollection(col)}
+                    onClearFilters={clearFilters}
+                    activeCollection={activeCollection}
+                  />
+                ) : undefined
+              }
+              onSelectItem={(id) => selectLibraryItem(id)}
+              onToggleFavorite={(id) => {
+                const it = items.find((x) => x.id === id);
+                if (it) patchItem(id, { favorite: !it.favorite });
+              }}
+              onExportCollection={() => {
+                if (activeCollection) setExportCollectionId(activeCollection.id);
+              }}
+              onRenameCollection={(nextTitle) => {
+                if (activeCollection) onRename(activeCollection.id, nextTitle);
+              }}
+              onPinToggle={() => {
+                if (activeCollection) onPinToggle(activeCollection.id);
+              }}
+              onOpenJob={() => {
+                if (activeCollection?.jobId) onOpenJob(activeCollection.jobId);
+              }}
+              onDeleteCollection={() => {
+                if (activeCollection) setDeletingCollection(activeCollection);
+              }}
+              onClearFilters={clearFilters}
+            />
+          </motion.div>
         )}
-
-        {showReaderPane && (
-          <LibraryReaderPane
-            item={activeItem}
-            text={text}
-            loading={loadingText}
-            showBackButton={isNarrow}
-            onBack={() => setNarrowPane("items")}
-            showItemsToggle={!isNarrow}
-            itemsCollapsed={itemsCollapsed}
-            onToggleItemsPane={() => setItemsCollapsed((v) => !v)}
-            onRename={(nextTitle) => {
-              if (activeItem) patchItem(activeItem.id, { title: nextTitle });
-            }}
-            onToggleFavorite={() => {
-              if (activeItem) patchItem(activeItem.id, { favorite: !activeItem.favorite });
-            }}
-            onDelete={() => {
-              if (activeItem) setDeletingItem(activeItem);
-            }}
-            className="min-w-0 flex-1"
-          />
-        )}
-      </div>
-
-      {/* Footer status bar */}
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card/75 px-5 py-2 text-[0.6875rem] text-muted-foreground tabular-nums">
-        <span className="flex items-center gap-1.5">
-          <LibraryBig className="size-3.5 text-primary/80" />
-          {t("batch.library.footer.summary", {
-            items: formatCount(items.length),
-            words: formatCount(totalWords),
-            size: formatSize(storageBytes ?? 0),
-          })}
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="h-6.5 rounded-lg text-[0.6875rem] text-muted-foreground hover:text-foreground"
-          onClick={() => void handleOpenLibraryFolder()}
-        >
-          <FolderOpen className="size-3.5" />
-          {t("batch.library.footer.openFolder")}
-        </Button>
-      </footer>
+      </AnimatePresence>
 
       {/* Export collection dialog */}
       <ExportCollectionDialog

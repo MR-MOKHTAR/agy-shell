@@ -1519,7 +1519,10 @@
         "transcribe": "التفريغات",
         "translate": "الترجمات",
         "chat": "من المحادثات",
-        "favorites": "المفضلة"
+        "favorites": "المفضلة",
+        "filterAria": "تصفية وترتيب المجموعات",
+        "filterHeading": "تصفية",
+        "sortHeading": "الترتيب"
       },
       "sort": {
         "ariaLabel": "ترتيب المجموعات",
@@ -1545,6 +1548,8 @@
       "noMatchesHint": "جرّب تغيير عبارة البحث أو عامل التصفية لعرض مجموعات أخرى.",
       "clearFilters": "عرض الكل",
       "item": {
+        "save": "حفظ",
+        "moreActions": "المزيد من الخيارات",
         "favoriteAdd": "إضافة إلى المفضلة",
         "favoriteRemove": "إزالة من المفضلة",
         "rename": "إعادة تسمية",
@@ -1567,10 +1572,14 @@
       },
       "nav": {
         "backToCollections": "المجموعات",
+        "backToCollection": "العودة إلى {{title}}",
         "backToItems": "قائمة النصوص",
         "hideItems": "إخفاء قائمة النصوص",
         "showItems": "إظهار قائمة النصوص",
-        "switchCollectionAria": "تغيير المجموعة"
+        "switchCollectionAria": "تغيير المجموعة",
+        "prevItem": "النص السابق",
+        "nextItem": "النص التالي",
+        "itemPosition": "{{current}} من {{total}}"
       },
       "footer": {
         "summary": "{{items}} نص • {{words}} كلمة • {{size}}",

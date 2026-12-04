@@ -173,8 +173,7 @@ export function JobView() {
           ? "border-warning/40 bg-warning/12 text-warning"
           : "border-border bg-muted text-muted-foreground";
 
-  const isTightHeader = containerWidth < 960;
-  const useOverflowMenu = containerWidth < 900;
+  const isTightHeader = containerWidth < 720;
 
   const hasFailures = stats.files.error > 0 || stats.items.error > 0;
   const hasSaved = !!job.collectionId;
@@ -258,7 +257,7 @@ export function JobView() {
 
   return (
     <main ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Header: switches to two rows when space is tight, and folds secondary actions into overflow menu below 900px */}
+      {/* Header: primary controls visible (Pause/Resume, Stop, Retry failed), secondary actions tucked in «…» */}
       <header className="shrink-0 border-b border-border bg-card/80 px-5 py-3.5 sm:px-6">
         <div
           className={cn(
@@ -476,80 +475,43 @@ export function JobView() {
                 {t("batch.job.actions.retryFailed", { n: fa(Math.max(stats.files.error, stats.items.error)) })}
               </Button>
             )}
-            {hasSaved && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="rounded-xl"
-                onClick={() => openLibrary(job.collectionId)}
-              >
-                <LibraryBig className="size-3.5" />
-                {t("batch.job.actions.openLibrary")}
-              </Button>
-            )}
 
-            {useOverflowMenu ? (
-              <DropdownMenu>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label={t("batch.job.actions.moreActions")}
-                        className="size-8 rounded-xl text-muted-foreground hover:text-foreground"
-                      >
-                        <Ellipsis className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent>{t("batch.job.actions.moreActions")}</TooltipContent>
-                </Tooltip>
-                <DropdownMenuContent align="end" sideOffset={6} className="w-48">
-                  {hasSaved && (
-                    <>
-                      <DropdownMenuItem onSelect={() => setExportOpen(true)}>
-                        <Download />
-                        {t("batch.job.actions.exportAll")}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                    </>
-                  )}
-                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleteConfirmOpen(true)}>
-                    <Trash2 />
-                    {t("batch.job.actions.deleteJob")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <>
-                {hasSaved && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-xl"
-                    onClick={() => setExportOpen(true)}
-                  >
-                    <Download className="size-3.5" />
-                    {t("batch.job.actions.exportAll")}
-                  </Button>
-                )}
-                <Tooltip>
-                  <TooltipTrigger asChild>
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={t("batch.job.actions.deleteJob")}
-                      className="size-8 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      onClick={() => setDeleteConfirmOpen(true)}
+                      aria-label={t("batch.job.actions.moreActions")}
+                      className="size-8 rounded-xl text-muted-foreground hover:text-foreground"
                     >
-                      <Trash2 className="size-4" />
+                      <Ellipsis className="size-4" />
                     </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{t("batch.job.actions.deleteJob")}</TooltipContent>
-                </Tooltip>
-              </>
-            )}
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t("batch.job.actions.moreActions")}</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end" sideOffset={6} className="w-52">
+                {hasSaved && (
+                  <>
+                    <DropdownMenuItem onSelect={() => openLibrary(job.collectionId)}>
+                      <LibraryBig />
+                      {t("batch.job.actions.openLibrary")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setExportOpen(true)}>
+                      <Download />
+                      {t("batch.job.actions.exportAll")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem variant="destructive" onSelect={() => setDeleteConfirmOpen(true)}>
+                  <Trash2 />
+                  {t("batch.job.actions.deleteJob")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>

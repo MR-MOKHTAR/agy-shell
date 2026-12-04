@@ -1,4 +1,6 @@
-import { BookOpenText, HardDrive, Info, Loader2, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { join } from "@tauri-apps/api/path";
+import { openPath } from "@tauri-apps/plugin-opener";
+import { BookOpenText, FolderOpen, HardDrive, Info, Loader2, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -8,7 +10,8 @@ import { PageHeader, Row } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { appdataSize, clearPdfChunks } from "@/lib/batch-api";
+import { inTauri } from "@/lib/agy";
+import { appdataRoot, appdataSize, clearPdfChunks } from "@/lib/batch-api";
 import { planPdfRanges } from "@/lib/jobs/chunking";
 import { BATCH_DEFAULTS, BATCH_LIMITS, clampSetting } from "@/lib/jobs/limits";
 import { useLibrary } from "@/lib/library/store";
@@ -67,6 +70,20 @@ export function BatchTab() {
       batchSkipDone: BATCH_DEFAULTS.skipDone,
     });
     toast.success(t("settings.batch.resetToast"));
+  };
+
+  const handleOpenLibraryFolder = async () => {
+    if (!inTauri) {
+      toast.info(t("batch.library.footer.openFolderDesktopOnly"));
+      return;
+    }
+    try {
+      const root = await appdataRoot();
+      const libDir = await join(root, "library");
+      await openPath(libDir);
+    } catch (err) {
+      toast.error(t("batch.library.footer.openFolderFailed"), { description: String(err) });
+    }
   };
 
   const handleClearPdfChunks = async () => {
@@ -311,9 +328,21 @@ export function BatchTab() {
               words: formatCount(totalWords),
             })}
           >
-            <span className="rounded-full border border-border/75 bg-background px-2.5 py-1 text-xs font-semibold text-foreground tabular-nums">
-              {storageBytes === null ? "—" : formatSize(storageBytes)}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-border/75 bg-background px-2.5 py-1 text-xs font-semibold text-foreground tabular-nums">
+                {storageBytes === null ? "—" : formatSize(storageBytes)}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleOpenLibraryFolder()}
+                className="rounded-xl"
+              >
+                <FolderOpen className="size-3.5" data-icon="inline-start" />
+                {t("batch.library.footer.openFolder")}
+              </Button>
+            </div>
           </Row>
 
           <Row
