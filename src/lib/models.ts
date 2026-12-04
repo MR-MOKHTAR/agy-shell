@@ -484,3 +484,87 @@ export function defaultEffortVariantForTask(
 
   return fam.variants.find((v) => v.effortKey !== "low") ?? fam.variants[0];
 }
+
+/**
+ * Resolves a controlled `{ model, effort }` pair (empty `model` means smart auto for `taskId`,
+ * independent of global default settings).
+ */
+export function resolveControlledModel(
+  taskId: string | undefined,
+  value: { model?: string; effort?: string },
+  models: ModelInfo[],
+): ResolvedModel {
+  const families = groupModels(models);
+  const cleanModel = value.model?.trim() ?? "";
+  const cleanEffort = value.effort?.trim() ?? "";
+  if (cleanModel) {
+    return matchExplicit(cleanModel, cleanEffort, families, "task");
+  }
+  return resolveTaskModel(
+    taskId ? ({ id: taskId, model: "", effort: cleanEffort } as TaskPreset) : undefined,
+    { model: "", effort: "" },
+    models,
+  );
+}
+
+/**
+ * Resolves the effective CLI model & effort for a batch job:
+ * uses `override.model` / `override.effort` when explicitly set on the job,
+ * otherwise falls back to `resolveTaskModel(task, settings, models)`.
+ */
+export function resolveJobModel(
+  task: TaskPreset | undefined,
+  settings: Pick<Settings, "model" | "effort">,
+  models: ModelInfo[],
+  override?: { model?: string; effort?: string },
+): ResolvedModel {
+  const ovModel = override?.model?.trim() ?? "";
+  const ovEffort = override?.effort?.trim() ?? "";
+  if (ovModel) {
+    return matchExplicit(ovModel, ovEffort, groupModels(models), "task");
+  }
+  if (ovEffort) {
+    const base = resolveTaskModel(task, settings, models);
+    if (base.cliModel) {
+      return matchExplicit(
+        base.cliModel,
+        ovEffort,
+        groupModels(models),
+        base.source === "auto" ? "task" : base.source,
+      );
+    }
+    return {
+      ...base,
+      cliEffort: ovEffort,
+      displayEffort: effortLabelFa(ovEffort),
+      effortKey: normalizeEffort(ovEffort) ?? base.effortKey,
+    };
+  }
+  return resolveTaskModel(task, settings, models);
+}
+
+/**
+ * Returns the initial `{ model, effort }` value matching what the composer currently uses
+ * for `task` (`{ model: "", effort: "" }` when smart auto is active).
+ */
+export function initialModelValueForTask(
+  task: TaskPreset | undefined,
+  settings: Pick<Settings, "model" | "effort">,
+): { model: string; effort: string } {
+  const taskModel = task?.model?.trim() ?? "";
+  const taskEffort = task?.effort?.trim() ?? "";
+  if (taskModel) {
+    return { model: taskModel, effort: taskEffort };
+  }
+  const globalModel = settings.model.trim();
+  const globalEffort = settings.effort.trim();
+  if (globalModel) {
+    return { model: globalModel, effort: taskEffort || globalEffort };
+  }
+  return { model: "", effort: "" };
+}
+
+/** Formats a resolved model as a compact label (`Model Family · Effort`). */
+export function formatResolvedModelLabel(resolved: Pick<ResolvedModel, "displayFamily" | "displayEffort">): string {
+  return [resolved.displayFamily, resolved.displayEffort].filter(Boolean).join(" · ");
+}

@@ -3,13 +3,14 @@ import {
   AlertTriangle,
   ArrowUpCircle,
   CheckCircle2,
+  ChevronDown,
   Download,
   ExternalLink,
   RotateCw,
   X,
   XCircle,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { Markdown } from "@/components/markdown";
@@ -28,6 +29,14 @@ import { inTauri } from "@/lib/agy";
 import { fa, formatSize } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+
+function isLinuxPlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent ?? "";
+  const platform = navigator.platform ?? "";
+  if (/android/i.test(ua)) return false;
+  return /linux/i.test(platform) || /linux/i.test(ua);
+}
 
 function formatReleaseDate(raw: string | undefined, locale: string): string | null {
   if (!raw?.trim()) return null;
@@ -65,6 +74,12 @@ export function AppUpdateDialog() {
     () => formatReleaseDate(update?.date, i18n.language),
     [update?.date, i18n.language],
   );
+  const isLinux = useMemo(() => isLinuxPlatform(), []);
+  const [showErrorDetails, setShowErrorDetails] = useState(false);
+
+  useEffect(() => {
+    setShowErrorDetails(false);
+  }, [error, open]);
 
   if (!open || !update) return null;
 
@@ -203,13 +218,53 @@ export function AppUpdateDialog() {
 
         {/* Error banner */}
         {error && !installing && (
-          <div className="flex flex-col gap-2 rounded-xl border border-destructive/35 bg-destructive/10 px-3.5 py-2.5 text-xs leading-5 text-destructive">
-            <div className="flex items-start gap-2">
+          <div className="flex flex-col gap-2 rounded-xl border border-destructive/35 bg-destructive/10 px-3.5 py-3 text-xs leading-5">
+            <div className="flex items-start gap-2.5 text-destructive">
               <XCircle className="mt-0.5 size-4 shrink-0" />
-              <div className="min-w-0 flex-1 space-y-1">
+              <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="font-medium">{t("appUpdate.dialog.failed")}</div>
-                <div dir="auto" className="break-words text-[0.7rem] opacity-90">
-                  {error}
+                {isLinux && (
+                  <div className="space-y-1 text-[0.75rem] leading-5 text-foreground/85">
+                    <p>
+                      <Trans
+                        i18nKey="appUpdate.dialog.linuxPackageManagerHint"
+                        components={{
+                          code: (
+                            <code
+                              dir="ltr"
+                              className="rounded bg-foreground/8 px-1 py-0.5 font-mono text-[0.7rem]"
+                            />
+                          ),
+                          bdi: <bdi dir="ltr" />,
+                        }}
+                      />
+                    </p>
+                    <p>{t("appUpdate.dialog.linuxPasswordHint")}</p>
+                  </div>
+                )}
+                <div className="pt-0.5">
+                  <button
+                    type="button"
+                    aria-expanded={showErrorDetails}
+                    onClick={() => setShowErrorDetails((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-md text-[0.7rem] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <span>{t("appUpdate.dialog.details")}</span>
+                    <ChevronDown
+                      className={cn(
+                        "size-3.5 transition-transform duration-150",
+                        showErrorDetails && "rotate-180",
+                      )}
+                    />
+                  </button>
+                  {showErrorDetails && (
+                    <pre
+                      dir="ltr"
+                      className="mt-1.5 max-h-32 overflow-auto rounded-lg bg-foreground/6 px-2.5 py-2 text-start font-mono text-[0.68rem] leading-4.5 break-words whitespace-pre-wrap text-foreground/80"
+                    >
+                      {error}
+                    </pre>
+                  )}
                 </div>
               </div>
             </div>
@@ -227,14 +282,25 @@ export function AppUpdateDialog() {
                 {t("appUpdate.dialog.restartNow")}
               </Button>
             </>
+          ) : error && !installing ? (
+            <>
+              <Button type="button" variant="ghost" size="sm" onClick={skipCurrentVersion}>
+                {t("appUpdate.dialog.skipVersion")}
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={closeDialog}>
+                {t("appUpdate.later")}
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={openReleasesPage}>
+                <ExternalLink data-icon="inline-start" />
+                {t("appUpdate.dialog.downloadFromGithub")}
+              </Button>
+              <Button type="button" variant="default" size="sm" onClick={() => void installUpdate()}>
+                <RotateCw data-icon="inline-start" />
+                {t("appUpdate.dialog.tryAgain")}
+              </Button>
+            </>
           ) : (
             <>
-              {error && !installing && (
-                <Button type="button" variant="outline" size="sm" onClick={openReleasesPage}>
-                  <ExternalLink data-icon="inline-start" />
-                  {t("appUpdate.dialog.downloadFromGithub")}
-                </Button>
-              )}
               {!installing && (
                 <Button type="button" variant="ghost" size="sm" onClick={skipCurrentVersion}>
                   {t("appUpdate.dialog.skipVersion")}
@@ -255,7 +321,7 @@ export function AppUpdateDialog() {
                 ) : (
                   <Download data-icon="inline-start" />
                 )}
-                {error ? t("setup.actions.retry") : t("appUpdate.dialog.downloadAndInstall")}
+                {t("appUpdate.dialog.downloadAndInstall")}
               </Button>
             </>
           )}

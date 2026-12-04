@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import i18n from "@/i18n";
+import type { ScanResult } from "./batch-api";
 import type { FileAttachment } from "./io";
+import { BATCH_DEFAULTS, clampSetting } from "./jobs/limits";
+import { useJobs } from "./jobs/store";
+import type { JobKind, JobSource } from "./jobs/types";
 import {
   DEFAULT_PREAMBLE,
   DEFAULT_TASKS,
@@ -28,8 +32,16 @@ function coerceBackgroundId(id?: string): BackgroundId {
 }
 export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
-export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
+export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "batch" | "backup" | "advanced";
 export type ExportFormat = "docx" | "pdf" | "txt" | "md";
+export type MainView = "chat" | "batch-new" | "job" | "library";
+
+export interface BatchWizardPrefill {
+  kind: JobKind;
+  source: JobSource;
+  scan: ScanResult;
+  title?: string;
+}
 
 export interface ChatGroup {
   id: string;
@@ -61,6 +73,12 @@ export interface Settings {
   trayHintShown: boolean;
   appUpdateAutoCheck: boolean;
   appUpdateSkippedVersion: string;
+  batchConcurrency: number;
+  batchDelaySec: number;
+  batchJitter: boolean;
+  batchRetries: number;
+  translateChunkWords: number;
+  batchSkipDone: boolean;
   groups: ChatGroup[];
 }
 
@@ -88,6 +106,12 @@ export const DEFAULT_SETTINGS: Settings = {
   trayHintShown: false,
   appUpdateAutoCheck: true,
   appUpdateSkippedVersion: "",
+  batchConcurrency: BATCH_DEFAULTS.concurrency,
+  batchDelaySec: BATCH_DEFAULTS.delaySec,
+  batchJitter: BATCH_DEFAULTS.jitter,
+  batchRetries: BATCH_DEFAULTS.retries,
+  translateChunkWords: BATCH_DEFAULTS.chunkWords,
+  batchSkipDone: BATCH_DEFAULTS.skipDone,
   groups: [],
 };
 
@@ -197,6 +221,13 @@ interface AppState {
   dragging: boolean;
   running: RunningInfo | null;
 
+  mainView: MainView;
+  batchWizardKind: JobKind | null;
+  batchWizardPrefill: BatchWizardPrefill | null;
+  libraryCollectionId: string | null;
+  libraryItemId: string | null;
+  pendingBatchDoc: FileAttachment | null;
+
   set: (patch: Partial<AppState>) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   resetSettings: () => void;
@@ -217,6 +248,13 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
+  openBatchWizard: (kind?: JobKind, prefill?: BatchWizardPrefill) => void;
+  clearBatchWizardPrefill: () => void;
+  openJob: (jobId: string) => void;
+  openLibrary: (collectionId?: string, itemId?: string) => void;
+  selectLibraryCollection: (collectionId: string | null) => void;
+  selectLibraryItem: (itemId: string | null) => void;
+  setPendingBatchDoc: (doc: FileAttachment | null) => void;
 
   newChat: () => void;
   selectSession: (id: string) => void;
@@ -259,8 +297,31 @@ export const useApp = create<AppState>()(
       dragging: false,
       running: null,
 
+      mainView: "chat",
+      batchWizardKind: null,
+      batchWizardPrefill: null,
+      libraryCollectionId: null,
+      libraryItemId: null,
+      pendingBatchDoc: null,
+
       set: (patch) => set(patch),
-      updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      updateSettings: (patch) =>
+        set((s) => {
+          const next: Settings = { ...s.settings, ...patch };
+          if (patch.batchConcurrency !== undefined) {
+            next.batchConcurrency = clampSetting("concurrency", patch.batchConcurrency);
+          }
+          if (patch.batchDelaySec !== undefined) {
+            next.batchDelaySec = clampSetting("delaySec", patch.batchDelaySec);
+          }
+          if (patch.batchRetries !== undefined) {
+            next.batchRetries = clampSetting("retries", patch.batchRetries);
+          }
+          if (patch.translateChunkWords !== undefined) {
+            next.translateChunkWords = clampSetting("chunkWords", patch.translateChunkWords);
+          }
+          return { settings: next };
+        }),
       resetSettings: () =>
         set((s) => ({
           settings: {
@@ -325,10 +386,11 @@ export const useApp = create<AppState>()(
       setText: (text) => set({ text }),
       setFile: (file) => set({ file }),
       setLanguage: (taskId, lang) => set((s) => ({ languages: { ...s.languages, [taskId]: lang } })),
-      clearInput: () => set({ text: "", file: null }),
+      clearInput: () => set({ text: "", file: null, pendingBatchDoc: null }),
       sendToComposer: (text, taskId) => {
         set((s) => ({
           text,
+          mainView: "chat",
           ...(taskId && s.tasks.some((t) => t.id === taskId) ? { taskId } : {}),
         }));
         focusInput();
@@ -339,8 +401,44 @@ export const useApp = create<AppState>()(
       openSettings: (tab = "model", taskId = null) =>
         set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
 
+      openBatchWizard: (kind, prefill) =>
+        set({
+          mainView: "batch-new",
+          batchWizardKind: prefill?.kind ?? kind ?? null,
+          batchWizardPrefill: prefill ?? null,
+        }),
+
+      clearBatchWizardPrefill: () => set({ batchWizardPrefill: null }),
+
+      openJob: (jobId) => {
+        useJobs.getState().setActiveJob(jobId);
+        set({ mainView: "job" });
+      },
+
+      openLibrary: (collectionId, itemId) =>
+        set((s) => ({
+          mainView: "library",
+          libraryCollectionId: collectionId !== undefined ? collectionId : s.libraryCollectionId,
+          libraryItemId:
+            itemId !== undefined
+              ? itemId
+              : collectionId !== undefined
+                ? null
+                : s.libraryItemId,
+        })),
+
+      selectLibraryCollection: (collectionId) =>
+        set({
+          libraryCollectionId: collectionId,
+          libraryItemId: null,
+        }),
+
+      selectLibraryItem: (itemId) => set({ libraryItemId: itemId }),
+
+      setPendingBatchDoc: (doc) => set({ pendingBatchDoc: doc }),
+
       newChat: () => {
-        set({ activeSessionId: null });
+        set({ activeSessionId: null, mainView: "chat" });
         focusInput();
       },
 
@@ -351,6 +449,7 @@ export const useApp = create<AppState>()(
           const taskExists = s.tasks.some((t) => t.id === sess.taskId);
           return {
             activeSessionId: id,
+            mainView: "chat",
             taskId: taskExists ? sess.taskId : s.taskId,
           };
         }),
@@ -464,7 +563,7 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "agyshell-v2",
-      version: 6,
+      version: 7,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return persisted as AppState;
         let next: Partial<AppState> = { ...(persisted as Partial<AppState>) };
@@ -481,6 +580,22 @@ export const useApp = create<AppState>()(
               settings: {
                 ...rest,
                 background: coerced,
+              },
+            };
+          }
+          if (version < 7 && next.settings) {
+            const s = next.settings as Partial<Settings>;
+            next = {
+              ...next,
+              settings: {
+                ...DEFAULT_SETTINGS,
+                ...next.settings,
+                batchConcurrency: clampSetting("concurrency", s.batchConcurrency ?? BATCH_DEFAULTS.concurrency),
+                batchDelaySec: clampSetting("delaySec", s.batchDelaySec ?? BATCH_DEFAULTS.delaySec),
+                batchJitter: typeof s.batchJitter === "boolean" ? s.batchJitter : BATCH_DEFAULTS.jitter,
+                batchRetries: clampSetting("retries", s.batchRetries ?? BATCH_DEFAULTS.retries),
+                translateChunkWords: clampSetting("chunkWords", s.translateChunkWords ?? BATCH_DEFAULTS.chunkWords),
+                batchSkipDone: typeof s.batchSkipDone === "boolean" ? s.batchSkipDone : BATCH_DEFAULTS.skipDone,
               },
             };
           }
@@ -529,6 +644,19 @@ export const useApp = create<AppState>()(
             ...(p.settings ?? {}),
             ...(isLegacyPreamble(storedPreamble) ? { preamble: DEFAULT_PREAMBLE } : {}),
             background: coerceBackgroundId(p.settings?.background),
+            batchConcurrency: clampSetting(
+              "concurrency",
+              p.settings?.batchConcurrency ?? BATCH_DEFAULTS.concurrency,
+            ),
+            batchDelaySec: clampSetting("delaySec", p.settings?.batchDelaySec ?? BATCH_DEFAULTS.delaySec),
+            batchJitter: typeof p.settings?.batchJitter === "boolean" ? p.settings.batchJitter : BATCH_DEFAULTS.jitter,
+            batchRetries: clampSetting("retries", p.settings?.batchRetries ?? BATCH_DEFAULTS.retries),
+            translateChunkWords: clampSetting(
+              "chunkWords",
+              p.settings?.translateChunkWords ?? BATCH_DEFAULTS.chunkWords,
+            ),
+            batchSkipDone:
+              typeof p.settings?.batchSkipDone === "boolean" ? p.settings.batchSkipDone : BATCH_DEFAULTS.skipDone,
           },
           tasks: mergedTasks,
           taskId: p.taskId && mergedTasks.some((t) => t.id === p.taskId) ? p.taskId : current.taskId,

@@ -90,6 +90,12 @@ export async function detectAgy(bin: string): Promise<AgyInfo> {
 
 let cachedModels: ModelInfo[] = [];
 
+/** Returns the most recently loaded list of `agy` models. */
+export function getCachedModels(): ModelInfo[] {
+  if (cachedModels.length > 0) return cachedModels;
+  return useAgyStatus.getState().models;
+}
+
 export async function listModels(bin: string): Promise<ModelInfo[]> {
   if (!inTauri) {
     cachedModels = [
