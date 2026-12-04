@@ -1,8 +1,10 @@
 mod agy;
+mod batch;
 mod export;
 mod install;
 mod pty;
 mod skills;
+mod storage;
 mod tray;
 
 use tauri::Manager;
@@ -44,6 +46,12 @@ pub fn run() {
             agy::read_text_file,
             agy::write_text_file,
             agy::file_info,
+            batch::scan_folder,
+            batch::inspect_files,
+            batch::pdf_info,
+            batch::pdf_split,
+            batch::read_document_text,
+            batch::clear_pdf_chunks,
             export::export_docx,
             export::export_text,
             export::temp_export_path,
@@ -58,6 +66,12 @@ pub fn run() {
             pty::pty_kill,
             pty::probe_account_tui,
             skills::ensure_skills,
+            storage::appdata_root,
+            storage::appdata_write,
+            storage::appdata_read,
+            storage::appdata_remove,
+            storage::appdata_list,
+            storage::appdata_size,
             tray::set_tray_labels,
             tray::set_close_to_tray,
             tray::quit_app,

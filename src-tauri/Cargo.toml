@@ -32,6 +32,8 @@ tar = { version = "0.4", default-features = false }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-single-instance = "2"
+lofty = "0.25.5"
+lopdf = { version = "0.48.0", default-features = false }
 
 [profile.release]
 codegen-units = 1
