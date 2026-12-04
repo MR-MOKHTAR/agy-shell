@@ -119,7 +119,7 @@ export function BatchTab() {
           </div>
         </div>
 
-        <div className="divide-y divide-border/45 border-t border-border/45">
+        <div className="divide-y divide-border/70 border-t border-border/70">
           {/* Concurrency 1–3 */}
           <Row
             label={t("batch.wizard.settings.concurrencyLabel")}
@@ -159,7 +159,7 @@ export function BatchTab() {
               <Label htmlFor="settings-batch-delay" className="text-sm">
                 {t("batch.wizard.settings.delayLabel")}
               </Label>
-              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
+              <span className="rounded-full border border-border/75 bg-background px-2.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
                 {t("batch.wizard.settings.delayValue", { n: fa(delaySec) })}
               </span>
             </div>
@@ -242,12 +242,12 @@ export function BatchTab() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 border-t border-border/45 pt-3.5">
+        <div className="flex flex-col gap-2.5 border-t border-border/70 pt-3.5">
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="settings-batch-chunk-words" className="text-sm">
               {t("batch.wizard.settings.chunkWordsLabel")}
             </Label>
-            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
+            <span className="rounded-full border border-border/75 bg-background px-2.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
               {t("batch.wizard.settings.chunkWordsValue", { n: formatCount(chunkWords) })}
             </span>
           </div>
@@ -270,7 +270,7 @@ export function BatchTab() {
           <p className="text-xs font-medium text-foreground/85 tabular-nums">
             {t("settings.batch.documents.bookPartsHint", { parts: formatCount(bookParts) })}
           </p>
-          <div className="mt-1 flex items-start gap-2 rounded-xl border border-border/60 bg-background/60 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+          <div className="mt-1 flex items-start gap-2 rounded-xl border border-border/85 bg-background px-3 py-2.5 text-xs leading-5 text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
             <span>{t("settings.batch.documents.pdfDirectNote")}</span>
           </div>
@@ -280,7 +280,7 @@ export function BatchTab() {
       {/* Library card */}
       <div className="settings-card px-4 pt-3.5 pb-1">
         <div className="flex items-start gap-2.5 pb-3">
-          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-muted text-primary">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
             <HardDrive className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
@@ -291,7 +291,7 @@ export function BatchTab() {
           </div>
         </div>
 
-        <div className="divide-y divide-border/45 border-t border-border/45">
+        <div className="divide-y divide-border/70 border-t border-border/70">
           <Row
             label={t("settings.batch.library.skipDoneLabel")}
             htmlFor="settings-batch-skip-done"
@@ -311,7 +311,7 @@ export function BatchTab() {
               words: formatCount(totalWords),
             })}
           >
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground tabular-nums">
+            <span className="rounded-full border border-border/75 bg-background px-2.5 py-1 text-xs font-semibold text-foreground tabular-nums">
               {storageBytes === null ? "—" : formatSize(storageBytes)}
             </span>
           </Row>

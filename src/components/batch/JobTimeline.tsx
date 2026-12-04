@@ -44,7 +44,7 @@ function FileStatusIcon({ status }: { status: JobFile["status"] }) {
     case "canceled":
       return <Slash className="size-4 shrink-0 text-muted-foreground/70" />;
     default:
-      return <Circle className="size-3.5 shrink-0 text-muted-foreground/45" />;
+      return <Circle className="size-3.5 shrink-0 text-muted-foreground/60" />;
   }
 }
 
@@ -74,14 +74,14 @@ function ChunkPills({ file, items }: { file: JobFile; items: JobItem[] }) {
                     : it.status === "error"
                       ? "bg-destructive"
                       : it.status === "skipped"
-                        ? "bg-muted-foreground/30"
-                        : "bg-muted-foreground/20",
+                        ? "bg-muted-foreground/45"
+                        : "bg-border",
               )}
             />
           ))}
         </span>
       ) : (
-        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden>
+        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-border/85" aria-hidden>
           <span
             className="block h-full rounded-full bg-primary transition-[width] duration-300"
             style={{ width: `${Math.min(100, Math.round((done / total) * 100))}%` }}
@@ -194,13 +194,13 @@ export function JobTimeline({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-      <div className="flex items-center justify-between border-b border-border/70 px-5 py-3.5">
+      <div className="flex items-center justify-between border-b border-border/80 px-5 py-3.5">
         <h3 className="text-sm font-bold text-foreground">
           {t("batch.job.timeline.heading", { n: formatCount(job.files.length) })}
         </h3>
       </div>
 
-      <div className="divide-y divide-border/60">
+      <div className="divide-y divide-border/75">
         {groups.map((group) => {
           const key = group.relDir || "__root";
           const isCollapsed = !!collapsedDirs[key];
@@ -220,7 +220,7 @@ export function JobTimeline({
                 <button
                   type="button"
                   onClick={() => setCollapsedDirs((c) => ({ ...c, [key]: !c[key] }))}
-                  className="flex w-full items-center gap-2 bg-muted/35 px-5 py-2 text-start text-xs font-semibold text-muted-foreground transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                  className="flex w-full items-center gap-2 bg-muted/65 px-5 py-2 text-start text-xs font-semibold text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
                 >
                   <ChevronDown className={cn("size-3.5 transition-transform", isCollapsed && "-rotate-90")} />
                   <Folder className="size-3.5 text-primary/80" />
@@ -238,7 +238,7 @@ export function JobTimeline({
               )}
 
               {!isCollapsed && (
-                <div className="divide-y divide-border/45">
+                <div className="divide-y divide-border/65">
                   {shown.map(({ file, globalIndex }) => {
                     const fItems = itemsByFile.get(file.id) ?? [];
                     const isRunning = file.status === "running" || file.status === "preparing";
@@ -264,10 +264,10 @@ export function JobTimeline({
                         className={cn(
                           "group/row flex flex-col gap-1.5 px-5 py-3 transition-colors",
                           isRunning
-                            ? "bg-primary/6"
+                            ? "bg-primary/8"
                             : file.status === "skipped" || file.status === "canceled"
                               ? "opacity-60"
-                              : "hover:bg-muted/35",
+                              : "hover:bg-muted/50",
                         )}
                       >
                         <div className="flex items-center gap-3">

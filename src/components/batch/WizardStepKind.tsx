@@ -84,7 +84,7 @@ export function WizardStepKind({
               </div>
 
               <div className="mt-auto pt-2">
-                <span className="inline-flex rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[0.6875rem] font-medium text-muted-foreground">
+                <span className="inline-flex rounded-full border border-border bg-background px-2.5 py-1 text-[0.6875rem] font-medium text-muted-foreground">
                   {card.formats}
                 </span>
               </div>

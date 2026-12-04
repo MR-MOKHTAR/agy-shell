@@ -178,8 +178,8 @@ export function WizardStepSettings({
                       className={cn(
                         "flex flex-col items-start gap-1 rounded-xl border p-3 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                         active
-                          ? "border-primary bg-primary/8"
-                          : "border-border bg-background/70 hover:border-primary/40",
+                          ? "border-primary bg-primary/10"
+                          : "border-border bg-background hover:border-primary/45",
                       )}
                     >
                       <div className="flex w-full items-center justify-between">
@@ -197,7 +197,7 @@ export function WizardStepSettings({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-background/70 px-3.5 py-3">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border/85 bg-background px-3.5 py-3">
               <div className="min-w-0 flex-1">
                 <Label htmlFor="batch-autocorrect" className="text-xs font-semibold text-foreground">
                   {t("batch.wizard.settings.autoCorrectLabel")}
@@ -256,7 +256,7 @@ export function WizardStepSettings({
           </div>
         </div>
 
-        <div className="divide-y divide-border/50 border-t border-border/50">
+        <div className="divide-y divide-border/70 border-t border-border/70">
           {/* Concurrency 1/2/3 */}
           <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
             <div className="min-w-0 flex-1">
@@ -301,7 +301,7 @@ export function WizardStepSettings({
               <Label htmlFor="batch-delay-slider" className="text-xs font-semibold text-foreground">
                 {t("batch.wizard.settings.delayLabel")}
               </Label>
-              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
+              <span className="rounded-full border border-border/70 bg-background px-2.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
                 {t("batch.wizard.settings.delayValue", { n: fa(value.delaySec) })}
               </span>
             </div>
@@ -374,7 +374,7 @@ export function WizardStepSettings({
                 <Label htmlFor="batch-chunk-slider" className="text-xs font-semibold text-foreground">
                   {t("batch.wizard.settings.chunkWordsLabel")}
                 </Label>
-                <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
+                <span className="rounded-full border border-border/70 bg-background px-2.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
                   {t("batch.wizard.settings.chunkWordsValue", { n: formatCount(value.chunkWords) })}
                 </span>
               </div>
@@ -397,7 +397,7 @@ export function WizardStepSettings({
       </div>
 
       {/* Summary bar + big Start button */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/25 bg-primary/6 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/35 bg-primary/8 px-5 py-4">
         <div className="text-xs font-semibold text-foreground tabular-nums">
           {t("batch.wizard.settings.summaryLine", {
             files: formatCount(selectedFiles.length),

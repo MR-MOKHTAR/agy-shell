@@ -24,7 +24,7 @@ export function JobActivityLog({ entries }: { entries: JobLogEntry[] }) {
         <span>{t("batch.job.log.heading", { n: fa(entries.length) })}</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="max-h-72 overflow-y-auto border-t border-border/60 px-5 py-3">
+        <div className="max-h-72 overflow-y-auto border-t border-border/80 px-5 py-3">
           {entries.length === 0 ? (
             <p className="py-2 text-xs text-muted-foreground">{t("batch.job.log.empty")}</p>
           ) : (

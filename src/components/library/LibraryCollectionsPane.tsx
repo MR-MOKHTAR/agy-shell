@@ -1,10 +1,12 @@
 import {
   ArrowDownWideNarrow,
   AudioLines,
+  ChevronDown,
   Download,
   Ellipsis,
   FolderSync,
   Languages,
+  LibraryBig,
   MessageSquare,
   Pencil,
   Pin,
@@ -26,6 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { LibraryCollection } from "@/lib/library/types";
 import { cn } from "@/lib/utils";
@@ -129,15 +132,17 @@ function CollectionCard({
       className={cn(
         "group/col relative flex cursor-pointer flex-col gap-1.5 rounded-xl border px-3 py-2.5 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
         selected
-          ? "border-primary/35 bg-primary/8 text-foreground shadow-xs"
-          : "border-transparent bg-transparent text-foreground/85 hover:border-border/60 hover:bg-foreground/[0.04]",
+          ? "border-primary/40 bg-primary/10 text-foreground shadow-xs"
+          : "border-transparent bg-transparent text-foreground/85 hover:border-border/80 hover:bg-foreground/[0.04]",
       )}
     >
       <div className="flex items-center gap-2">
         <span
           className={cn(
             "grid size-7 shrink-0 place-items-center rounded-lg",
-            selected ? "bg-primary-solid text-primary-foreground" : "bg-muted text-primary",
+            selected
+              ? "bg-primary-solid text-primary-foreground"
+              : "border border-border/70 bg-background text-primary",
           )}
         >
           <Icon className="size-3.5" />
@@ -237,24 +242,7 @@ function CollectionCard({
   );
 }
 
-export function LibraryCollectionsPane({
-  entries,
-  selectedId,
-  query,
-  filter,
-  sort,
-  onQueryChange,
-  onFilterChange,
-  onSortChange,
-  onSelect,
-  onPinToggle,
-  onRename,
-  onExport,
-  onOpenJob,
-  onDelete,
-  onClearFilters,
-  className,
-}: {
+export interface CollectionsListProps {
   entries: CollectionCardEntry[];
   selectedId: string | null;
   query: string;
@@ -270,19 +258,32 @@ export function LibraryCollectionsPane({
   onOpenJob: (jobId: string) => void;
   onDelete: (collection: LibraryCollection) => void;
   onClearFilters: () => void;
-  className?: string;
-}) {
+}
+
+function CollectionsBrowserBody({
+  entries,
+  selectedId,
+  query,
+  filter,
+  sort,
+  onQueryChange,
+  onFilterChange,
+  onSortChange,
+  onSelect,
+  onPinToggle,
+  onRename,
+  onExport,
+  onOpenJob,
+  onDelete,
+  onClearFilters,
+  listClassName,
+}: CollectionsListProps & { listClassName?: string }) {
   const { t } = useTranslation();
 
   return (
-    <aside
-      className={cn(
-        "flex min-h-0 flex-col border-e border-border/65 bg-card/35",
-        className,
-      )}
-    >
+    <>
       {/* Search + sort */}
-      <div className="flex shrink-0 flex-col gap-2.5 border-b border-border/60 p-3">
+      <div className="flex shrink-0 flex-col gap-2.5 border-b border-border/80 p-3">
         <div className="flex items-center gap-1.5">
           <label className="flex h-8.5 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-background px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
             <Search className="size-3.5 shrink-0" />
@@ -343,10 +344,10 @@ export function LibraryCollectionsPane({
                 aria-selected={active}
                 onClick={() => onFilterChange(f.id)}
                 className={cn(
-                  "inline-flex h-6.5 items-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "inline-flex h-6.5 items-center gap-1 rounded-full border px-2.5 text-[0.6875rem] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                   active
-                    ? "bg-primary-solid text-primary-foreground shadow-xs"
-                    : "bg-muted/75 text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "border-primary-solid bg-primary-solid text-primary-foreground shadow-xs"
+                    : "border-border/75 bg-background/85 text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground",
                 )}
               >
                 {ChipIcon && <ChipIcon className={cn("size-3", active && "fill-current")} />}
@@ -358,9 +359,9 @@ export function LibraryCollectionsPane({
       </div>
 
       {/* Collection list */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div className={cn("min-h-0 flex-1 overflow-y-auto p-2", listClassName)}>
         {entries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
+          <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
             <p className="text-xs font-semibold text-foreground">{t("batch.library.noMatchesTitle")}</p>
             <p className="mt-1 text-[0.6875rem] leading-5 text-muted-foreground">
               {t("batch.library.noMatchesHint")}
@@ -389,6 +390,89 @@ export function LibraryCollectionsPane({
           </div>
         )}
       </div>
+    </>
+  );
+}
+
+export function LibraryCollectionsPane({
+  className,
+  ...props
+}: CollectionsListProps & { className?: string }) {
+  return (
+    <aside
+      className={cn(
+        "flex min-h-0 flex-col border-e border-border bg-card/75",
+        className,
+      )}
+    >
+      <CollectionsBrowserBody {...props} />
     </aside>
+  );
+}
+
+export function LibraryCollectionsSelector({
+  activeCollection,
+  itemCount,
+  onSelect,
+  ...props
+}: CollectionsListProps & {
+  activeCollection: LibraryCollection | null;
+  itemCount: number;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+
+  const Icon =
+    activeCollection?.kind === "transcribe"
+      ? AudioLines
+      : activeCollection?.kind === "translate"
+        ? Languages
+        : activeCollection?.kind === "chat"
+          ? MessageSquare
+          : LibraryBig;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("batch.library.nav.switchCollectionAria")}
+          className="group flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-border/80 bg-background px-2.5 py-1.5 text-start transition-colors outline-none hover:border-primary/45 hover:bg-background focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+            <Icon className="size-3.5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div
+              className="truncate text-xs font-bold text-foreground"
+              dir="auto"
+              title={activeCollection?.title ?? t("batch.library.allCollections")}
+            >
+              {activeCollection?.title ?? t("batch.library.allCollections")}
+            </div>
+            <div className="text-[0.6875rem] text-muted-foreground tabular-nums">
+              {t("batch.library.itemsCount", { n: formatCount(itemCount) })}
+            </div>
+          </div>
+          <ChevronDown
+            className={cn(
+              "size-4 shrink-0 text-muted-foreground transition-transform group-hover:text-foreground",
+              open && "rotate-180",
+            )}
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={6} className="w-80 overflow-hidden p-0">
+        <div className="flex max-h-[min(28rem,70vh)] flex-col">
+          <CollectionsBrowserBody
+            {...props}
+            onSelect={(id) => {
+              onSelect(id);
+              setOpen(false);
+            }}
+          />
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

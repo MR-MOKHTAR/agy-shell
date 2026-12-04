@@ -1292,7 +1292,8 @@
         "retryFailed": "Retry failed ({{n}})",
         "openLibrary": "Open in library",
         "exportAll": "Export all…",
-        "deleteJob": "Delete job"
+        "deleteJob": "Delete job",
+        "moreActions": "More actions"
       },
       "stopDialog": {
         "title": "Stop this job?",
@@ -1441,7 +1442,10 @@
       },
       "nav": {
         "backToCollections": "Collections",
-        "backToItems": "Items"
+        "backToItems": "Items",
+        "hideItems": "Hide items list",
+        "showItems": "Show items list",
+        "switchCollectionAria": "Switch collection"
       },
       "footer": {
         "summary": "{{items}} items • {{words}} words • {{size}}",

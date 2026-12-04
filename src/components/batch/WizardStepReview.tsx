@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ScannedFile, ScanResult } from "@/lib/batch-api";
 import { estimateFileChunks, estimateJobRequests } from "@/lib/jobs/planner";
 import type { JobKind } from "@/lib/jobs/types";
@@ -45,13 +46,15 @@ interface StatTileProps {
 
 function StatTile({ icon: Icon, label, value, sub }: StatTileProps) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-3.5 shadow-xs">
-      <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-muted-foreground">
-        <Icon className="size-3.5 text-primary/80" />
-        <span className="truncate">{label}</span>
+    <div className="flex min-w-0 flex-col gap-1 rounded-2xl border border-border bg-card p-3.5 shadow-xs">
+      <div className="flex items-center gap-1.5 text-[0.6875rem] leading-4 font-medium text-muted-foreground">
+        <Icon className="size-3.5 shrink-0 text-primary/80" />
+        <span className="min-w-0 break-words">{label}</span>
       </div>
-      <div className="text-base font-bold text-foreground tabular-nums">{value}</div>
-      {sub && <div className="truncate text-[0.6875rem] text-muted-foreground">{sub}</div>}
+      <div className="text-[0.9375rem] leading-snug font-bold text-foreground tabular-nums break-words">
+        {value}
+      </div>
+      {sub && <div className="text-[0.6875rem] leading-4.5 text-muted-foreground">{sub}</div>}
     </div>
   );
 }
@@ -162,7 +165,7 @@ export function WizardStepReview({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="@container mx-auto flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-foreground">{t("batch.wizard.review.heading")}</h2>
@@ -180,8 +183,8 @@ export function WizardStepReview({
         </div>
       )}
 
-      {/* Animated Stat Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      {/* Animated Stat Cards: container-responsive so numbers never truncate when sidebar is open */}
+      <div className="grid grid-cols-2 gap-3 @[560px]:grid-cols-3 @[940px]:grid-cols-5">
         <StatTile
           icon={isAudio ? FileAudio2 : FileText}
           label={t("batch.wizard.review.stats.files")}
@@ -267,17 +270,17 @@ export function WizardStepReview({
         </div>
 
         {folderGroups.length > 1 && (
-          <Collapsible open={foldersOpen} onOpenChange={setFoldersOpen} className="border-t border-border/60 pt-2.5">
+          <Collapsible open={foldersOpen} onOpenChange={setFoldersOpen} className="border-t border-border/80 pt-2.5">
             <CollapsibleTrigger className="flex items-center gap-1.5 rounded-lg text-xs font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
               <ChevronDown className={cn("size-3.5 transition-transform", foldersOpen && "rotate-180")} />
               <Folder className="size-3.5 text-primary/80" />
               <span>{t("batch.wizard.review.foldersHeading", { n: fa(folderGroups.length) })}</span>
             </CollapsibleTrigger>
-            <CollapsibleContent className="mt-2.5 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+            <CollapsibleContent className="mt-2.5 grid gap-1.5 @[520px]:grid-cols-2 @[820px]:grid-cols-3">
               {folderGroups.map((g) => (
                 <div
                   key={g.relDir || "__root"}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-background/70 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-background px-3 py-2 text-xs"
                 >
                   <span className="min-w-0 truncate font-medium text-foreground" title={g.relDir || t("batch.units.rootFolder")}>
                     {g.relDir ? (
@@ -303,8 +306,8 @@ export function WizardStepReview({
 
       {/* File list with checkboxes */}
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
-          <div className="text-xs font-bold text-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-4 py-3">
+          <div className="text-xs font-bold text-foreground tabular-nums">
             {t("batch.wizard.review.filesHeading")} ({formatCount(selectedFiles.length)} / {formatCount(scan.files.length)})
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -322,20 +325,27 @@ export function WizardStepReview({
           </div>
         </div>
 
-        <div className="max-h-96 overflow-y-auto">
-          <table className="w-full border-collapse text-xs">
-            <thead className="sticky top-0 z-10 border-b border-border/70 bg-muted/80 backdrop-blur-xs">
+        <div className="max-h-96 overflow-auto">
+          <table className="w-full table-fixed border-collapse text-xs">
+            <thead className="sticky top-0 z-10 border-b border-border bg-muted">
               <tr className="text-start text-[0.6875rem] font-semibold text-muted-foreground">
                 <th className="w-10 px-3 py-2 text-center" aria-label={t("batch.wizard.review.selectAll")} />
                 <th className="px-2 py-2 text-start">{t("batch.wizard.review.cols.name")}</th>
-                <th className="hidden px-2 py-2 text-start sm:table-cell">{t("batch.wizard.review.cols.folder")}</th>
-                <th className="px-2 py-2 text-start">
+                <th className="hidden w-28 px-2 py-2 text-start @[620px]:table-cell @[840px]:w-40">
+                  {t("batch.wizard.review.cols.folder")}
+                </th>
+                <th
+                  className={cn(
+                    "px-2 py-2 text-start",
+                    isAudio ? "w-20" : "w-36 @[840px]:w-44",
+                  )}
+                >
                   {isAudio ? t("batch.wizard.review.cols.metaAudio") : t("batch.wizard.review.cols.metaDoc")}
                 </th>
-                <th className="px-3 py-2 text-end">{t("batch.wizard.review.cols.size")}</th>
+                <th className="w-24 px-3 py-2 text-end">{t("batch.wizard.review.cols.size")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/50">
+            <tbody className="divide-y divide-border/70">
               {visibleFiles.map((file) => {
                 const checked = selectedPaths.has(file.path);
                 const isDup = duplicatePaths.has(file.path);
@@ -346,11 +356,11 @@ export function WizardStepReview({
                     key={file.path}
                     onClick={() => onTogglePath(file.path)}
                     className={cn(
-                      "cursor-pointer transition-colors hover:bg-muted/45",
+                      "cursor-pointer transition-colors hover:bg-muted/55",
                       !checked && "opacity-60",
                     )}
                   >
-                    <td className="px-3 py-2.5 text-center">
+                    <td className="px-3 py-2.5 text-center align-top">
                       <button
                         type="button"
                         role="checkbox"
@@ -360,7 +370,7 @@ export function WizardStepReview({
                           onTogglePath(file.path);
                         }}
                         className={cn(
-                          "inline-grid size-4.5 place-items-center rounded-md border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                          "mt-0.5 inline-grid size-4.5 place-items-center rounded-md border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                           checked
                             ? "border-primary-solid bg-primary-solid text-primary-foreground"
                             : "border-input bg-background",
@@ -369,45 +379,71 @@ export function WizardStepReview({
                         {checked && <Check className="size-3" strokeWidth={2.7} />}
                       </button>
                     </td>
-                    <td className="max-w-xs px-2 py-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="max-w-full truncate font-medium text-foreground" title={file.name}>
-                          <bdi dir={isLatinName(file.name) ? "ltr" : "auto"}>{file.name}</bdi>
-                        </span>
-                        {isDup && (
-                          <Badge variant="secondary" className="h-4.5 rounded-full px-2 text-[0.625rem]">
-                            {t("batch.wizard.review.alreadyDoneBadge")}
-                          </Badge>
-                        )}
-                        {isScannedPdf && (
-                          <Badge
-                            variant="outline"
-                            className="h-4.5 gap-1 rounded-full border-primary/35 bg-primary/6 px-2 text-[0.625rem] text-primary"
-                          >
-                            <ScanSearch className="size-2.5" />
-                            {t("batch.wizard.review.scannedPdfBadge")}
-                          </Badge>
+                    <td className="px-2 py-2.5 align-top">
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="block w-full truncate font-medium text-foreground">
+                              <bdi dir={isLatinName(file.name) ? "ltr" : "auto"}>{file.name}</bdi>
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" align="start" className="max-w-md break-all" dir="auto">
+                            {file.name}
+                          </TooltipContent>
+                        </Tooltip>
+                        {(isDup || isScannedPdf) && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {isDup && (
+                              <Badge variant="secondary" className="h-4.5 rounded-full border border-border/60 px-2 text-[0.625rem]">
+                                {t("batch.wizard.review.alreadyDoneBadge")}
+                              </Badge>
+                            )}
+                            {isScannedPdf && (
+                              <Badge
+                                variant="outline"
+                                className="h-4.5 gap-1 rounded-full border-primary/40 bg-primary/8 px-2 text-[0.625rem] text-primary"
+                              >
+                                <ScanSearch className="size-2.5 shrink-0" />
+                                <span>{t("batch.wizard.review.scannedPdfBadge")}</span>
+                              </Badge>
+                            )}
+                          </div>
                         )}
                       </div>
                     </td>
-                    <td
-                      className="hidden max-w-40 truncate px-2 py-2.5 text-muted-foreground sm:table-cell"
-                      title={file.relDir || t("batch.units.rootFolder")}
-                    >
+                    <td className="hidden px-2 py-2.5 align-top text-muted-foreground @[620px]:table-cell">
                       {file.relDir ? (
-                        <bdi dir={isLatinName(file.relDir) ? "ltr" : "auto"}>{file.relDir}</bdi>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="block w-full truncate">
+                              <bdi dir={isLatinName(file.relDir) ? "ltr" : "auto"}>{file.relDir}</bdi>
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-sm break-all" dir="auto">
+                            {file.relDir}
+                          </TooltipContent>
+                        </Tooltip>
                       ) : (
-                        <span className="opacity-60">{t("batch.units.rootFolder")}</span>
+                        <span className="block truncate opacity-65">{t("batch.units.rootFolder")}</span>
                       )}
                     </td>
-                    <td className="px-2 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
-                      {isAudio
-                        ? file.durationSecs != null
-                          ? formatDurationClock(file.durationSecs)
-                          : "—"
-                        : renderDocMeta(file)}
+                    <td
+                      className={cn(
+                        "px-2 py-2.5 align-top text-muted-foreground tabular-nums",
+                        isAudio ? "whitespace-nowrap" : "leading-5",
+                      )}
+                    >
+                      {isAudio ? (
+                        file.durationSecs != null ? (
+                          <bdi dir="ltr">{formatDurationClock(file.durationSecs)}</bdi>
+                        ) : (
+                          "—"
+                        )
+                      ) : (
+                        renderDocMeta(file)
+                      )}
                     </td>
-                    <td className="px-3 py-2.5 text-end whitespace-nowrap text-muted-foreground tabular-nums">
+                    <td className="px-3 py-2.5 text-end align-top whitespace-nowrap text-muted-foreground tabular-nums">
                       {formatSize(file.size)}
                     </td>
                   </tr>
@@ -418,7 +454,7 @@ export function WizardStepReview({
         </div>
 
         {remainingFiles > 0 && (
-          <div className="border-t border-border/60 p-2.5 text-center">
+          <div className="border-t border-border/80 p-2.5 text-center">
             <Button
               variant="ghost"
               size="sm"
@@ -439,14 +475,14 @@ export function WizardStepReview({
         <Collapsible
           open={skippedOpen}
           onOpenChange={setSkippedOpen}
-          className="rounded-2xl border border-border/70 bg-card/60 px-4 py-3"
+          className="rounded-2xl border border-border bg-card px-4 py-3 shadow-xs"
         >
           <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-lg text-start text-xs font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
             <ChevronDown className={cn("size-3.5 transition-transform", skippedOpen && "rotate-180")} />
             <Info className="size-3.5 text-warning" />
             <span>{t("batch.wizard.review.skippedHeading", { n: fa(scan.skipped.length) })}</span>
           </CollapsibleTrigger>
-          <CollapsibleContent className="mt-2.5 space-y-1.5 border-t border-border/50 pt-2.5">
+          <CollapsibleContent className="mt-2.5 space-y-1.5 border-t border-border/75 pt-2.5">
             {scan.skipped.slice(0, 100).map((sk) => (
               <div key={sk.path} className="flex items-center justify-between gap-3 text-xs">
                 <span className="min-w-0 truncate text-foreground/80" title={sk.name}>

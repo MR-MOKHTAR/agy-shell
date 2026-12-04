@@ -48,7 +48,7 @@ export function WizardStepSource({
         </p>
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border-2 border-dashed border-border bg-card/80 p-8 text-center shadow-xs transition-colors hover:border-primary/45">
+      <div className="relative overflow-hidden rounded-2xl border-2 border-dashed border-input bg-card p-8 text-center shadow-xs transition-colors hover:border-primary/50">
         {scanning ? (
           <div className="flex flex-col items-center justify-center gap-4 py-8">
             <motion.div
@@ -62,7 +62,7 @@ export function WizardStepSource({
               <p className="text-sm font-semibold text-foreground">{t("batch.wizard.source.scanning")}</p>
               <p className="text-xs text-muted-foreground">{t("batch.wizard.source.scanningHint")}</p>
             </div>
-            <div className="progress-indeterminate mt-1 h-1.5 w-48 rounded-full bg-muted" />
+            <div className="progress-indeterminate mt-1 h-1.5 w-48 rounded-full bg-border/80" />
           </div>
         ) : (
           <div className="flex flex-col items-center gap-5 py-3">
@@ -103,7 +103,7 @@ export function WizardStepSource({
               </Button>
             </div>
 
-            <div className="mt-1 flex w-full max-w-md items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/70 px-4 py-3 text-start">
+            <div className="mt-1 flex w-full max-w-md items-center justify-between gap-3 rounded-xl border border-border/85 bg-background px-4 py-3 text-start">
               <div className="min-w-0 flex-1">
                 <Label htmlFor="batch-recursive-switch" className="text-xs font-semibold text-foreground">
                   {t("batch.wizard.source.includeSubfolders")}

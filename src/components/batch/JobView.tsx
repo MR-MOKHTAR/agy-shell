@@ -1,6 +1,7 @@
 import {
   AudioLines,
   Download,
+  Ellipsis,
   FolderSync,
   Languages,
   LibraryBig,
@@ -26,6 +27,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useElementWidth } from "@/hooks/useElementWidth";
 import { cancelJob, pauseJob, resumeJob, retryFailed, retryFile } from "@/lib/jobs/runner";
 import { jobStats, useJobs } from "@/lib/jobs/store";
 import { defaultJobRuntime } from "@/lib/jobs/types";
@@ -41,6 +51,7 @@ import { JobTimeline } from "./JobTimeline";
 
 export function JobView() {
   const { t } = useTranslation();
+  const [containerRef, containerWidth] = useElementWidth(960);
   const jobs = useJobs((s) => s.jobs);
   const activeJobId = useJobs((s) => s.activeJobId);
   const runtimeMap = useJobs((s) => s.runtime);
@@ -106,7 +117,7 @@ export function JobView() {
 
   if (!job || !stats) {
     return (
-      <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
+      <main ref={containerRef} className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
         <div className="flex max-w-md flex-col items-center text-center">
           <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
             <FolderSync className="size-7" />
@@ -132,12 +143,15 @@ export function JobView() {
 
   const statusPillClass =
     statusKey === "done"
-      ? "border-success/30 bg-success/12 text-success"
+      ? "border-success/35 bg-success/12 text-success"
       : statusKey === "running"
-        ? "border-primary/35 bg-primary/12 text-primary"
+        ? "border-primary/40 bg-primary/12 text-primary"
         : statusKey === "resting" || statusKey === "paused" || statusKey === "waiting-quota"
-          ? "border-warning/35 bg-warning/12 text-warning"
+          ? "border-warning/40 bg-warning/12 text-warning"
           : "border-border bg-muted text-muted-foreground";
+
+  const isTightHeader = containerWidth < 960;
+  const useOverflowMenu = containerWidth < 900;
 
   const hasFailures = stats.files.error > 0 || stats.items.error > 0;
   const hasSaved = !!job.collectionId;
@@ -172,65 +186,84 @@ export function JobView() {
   };
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Header */}
-      <header className="shrink-0 border-b border-border/70 bg-card/45 px-6 py-4">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
+    <main ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {/* Header: switches to two rows when space is tight, and folds secondary actions into overflow menu below 900px */}
+      <header className="shrink-0 border-b border-border bg-card/80 px-5 py-3.5 sm:px-6">
+        <div
+          className={cn(
+            "mx-auto flex w-full max-w-5xl",
+            isTightHeader ? "flex-col gap-2.5" : "items-center justify-between gap-3",
+          )}
+        >
+          {/* Row 1 (or start side when wide): icon + title + status */}
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
-              <KindIcon className="size-5" />
+            <span className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
+              <KindIcon className="size-4.5" />
             </span>
 
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {editingTitle ? (
-                  <input
-                    ref={titleInputRef}
-                    value={titleDraft}
-                    dir="auto"
-                    aria-label={t("batch.job.editTitleAria")}
-                    onChange={(e) => setTitleDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        commitTitle(true);
-                      } else if (e.key === "Escape") {
-                        e.preventDefault();
-                        commitTitle(false);
-                      }
-                    }}
-                    onBlur={() => commitTitle(true)}
-                    className="h-8 min-w-44 rounded-lg border border-primary/50 bg-background px-2.5 text-sm font-bold text-foreground outline-none ring-2 ring-primary/20"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTitleDraft(job.title);
-                      setEditingTitle(true);
-                    }}
-                    aria-label={t("batch.job.editTitleAria")}
-                    className="group inline-flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-0.5 text-start outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50"
-                  >
-                    <h1 className="truncate text-base font-bold text-foreground" dir="auto" title={job.title}>
-                      {job.title}
-                    </h1>
-                    <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                  </button>
-                )}
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              {editingTitle ? (
+                <input
+                  ref={titleInputRef}
+                  value={titleDraft}
+                  dir="auto"
+                  aria-label={t("batch.job.editTitleAria")}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      commitTitle(true);
+                    } else if (e.key === "Escape") {
+                      e.preventDefault();
+                      commitTitle(false);
+                    }
+                  }}
+                  onBlur={() => commitTitle(true)}
+                  className="h-8 min-w-0 flex-1 max-w-md rounded-lg border border-primary/50 bg-background px-2.5 text-sm font-bold text-foreground outline-none ring-2 ring-primary/20"
+                />
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTitleDraft(job.title);
+                        setEditingTitle(true);
+                      }}
+                      aria-label={t("batch.job.editTitleAria")}
+                      className="group inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-1 py-0.5 text-start outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      <h1 className="min-w-0 truncate text-base font-bold text-foreground" dir="auto">
+                        {job.title}
+                      </h1>
+                      <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" align="start" className="max-w-md break-words" dir="auto">
+                    {job.title}
+                  </TooltipContent>
+                </Tooltip>
+              )}
 
-                <Badge variant="outline" className={cn("h-6 gap-1.5 rounded-full px-2.5 text-xs", statusPillClass)}>
-                  {statusKey === "running" && (
-                    <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden />
-                  )}
-                  {t(`batch.job.status.${statusKey}`)}
-                </Badge>
-              </div>
+              <Badge
+                variant="outline"
+                className={cn("h-6 shrink-0 gap-1.5 rounded-full px-2.5 text-xs", statusPillClass)}
+              >
+                {statusKey === "running" && (
+                  <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden />
+                )}
+                {t(`batch.job.status.${statusKey}`)}
+              </Badge>
             </div>
           </div>
 
-          {/* Actions toolbar */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Row 2 (when tight) or end side (when wide): actions toolbar */}
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-1.5",
+              isTightHeader ? "w-full justify-end" : "shrink-0",
+            )}
+          >
             {canPause && (
               <Button variant="outline" size="sm" className="rounded-xl" onClick={() => pauseJob(job.id)}>
                 <Pause className="size-3.5" />
@@ -266,36 +299,79 @@ export function JobView() {
               </Button>
             )}
             {hasSaved && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={() => openLibrary(job.collectionId)}
+              >
+                <LibraryBig className="size-3.5" />
+                {t("batch.job.actions.openLibrary")}
+              </Button>
+            )}
+
+            {useOverflowMenu ? (
+              <DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label={t("batch.job.actions.moreActions")}
+                        className="size-8 rounded-xl text-muted-foreground hover:text-foreground"
+                      >
+                        <Ellipsis className="size-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("batch.job.actions.moreActions")}</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="end" sideOffset={6} className="w-48">
+                  {hasSaved && (
+                    <>
+                      <DropdownMenuItem onSelect={() => setExportOpen(true)}>
+                        <Download />
+                        {t("batch.job.actions.exportAll")}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleteConfirmOpen(true)}>
+                    <Trash2 />
+                    {t("batch.job.actions.deleteJob")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
               <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-xl"
-                  onClick={() => openLibrary(job.collectionId)}
-                >
-                  <LibraryBig className="size-3.5" />
-                  {t("batch.job.actions.openLibrary")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-xl"
-                  onClick={() => setExportOpen(true)}
-                >
-                  <Download className="size-3.5" />
-                  {t("batch.job.actions.exportAll")}
-                </Button>
+                {hasSaved && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl"
+                    onClick={() => setExportOpen(true)}
+                  >
+                    <Download className="size-3.5" />
+                    {t("batch.job.actions.exportAll")}
+                  </Button>
+                )}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("batch.job.actions.deleteJob")}
+                      className="size-8 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => setDeleteConfirmOpen(true)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("batch.job.actions.deleteJob")}</TooltipContent>
+                </Tooltip>
               </>
             )}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("batch.job.actions.deleteJob")}
-              className="size-8 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              onClick={() => setDeleteConfirmOpen(true)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
           </div>
         </div>
       </header>

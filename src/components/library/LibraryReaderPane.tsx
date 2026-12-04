@@ -12,6 +12,10 @@ import {
   FileType2,
   FolderOpen,
   MessageSquarePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Pencil,
   Star,
   Trash2,
@@ -152,6 +156,9 @@ export function LibraryReaderPane({
   loading,
   showBackButton,
   onBack,
+  showItemsToggle,
+  itemsCollapsed,
+  onToggleItemsPane,
   onRename,
   onToggleFavorite,
   onDelete,
@@ -162,6 +169,9 @@ export function LibraryReaderPane({
   loading: boolean;
   showBackButton?: boolean;
   onBack?: () => void;
+  showItemsToggle?: boolean;
+  itemsCollapsed?: boolean;
+  onToggleItemsPane?: () => void;
   onRename: (nextTitle: string) => void;
   onToggleFavorite: () => void;
   onDelete: () => void;
@@ -170,6 +180,12 @@ export function LibraryReaderPane({
   const { t, i18n } = useTranslation();
   const isRtl = isRtlLang(i18n.language);
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+  const CollapseItemsIcon = isRtl ? PanelRightClose : PanelLeftClose;
+  const ExpandItemsIcon = isRtl ? PanelRightOpen : PanelLeftOpen;
+  const ItemsToggleIcon = itemsCollapsed ? ExpandItemsIcon : CollapseItemsIcon;
+  const itemsToggleLabel = itemsCollapsed
+    ? t("batch.library.nav.showItems")
+    : t("batch.library.nav.hideItems");
 
   const lastExportFormat = useApp((s) => s.settings.lastExportFormat);
   const sendToComposer = useApp((s) => s.sendToComposer);
@@ -225,8 +241,29 @@ export function LibraryReaderPane({
 
   if (!item) {
     return (
-      <section className={cn("flex min-h-0 flex-1 items-center justify-center p-6 text-sm text-muted-foreground", className)}>
-        {t("batch.library.selectItemHint")}
+      <section className={cn("relative flex min-h-0 flex-1 flex-col overflow-hidden", className)}>
+        {showItemsToggle && onToggleItemsPane && itemsCollapsed && (
+          <div className="flex shrink-0 items-center border-b border-border bg-card/85 px-4 py-2.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={itemsToggleLabel}
+                  onClick={onToggleItemsPane}
+                  className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+                >
+                  <ItemsToggleIcon className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{itemsToggleLabel}</TooltipContent>
+            </Tooltip>
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+          {t("batch.library.selectItemHint")}
+        </div>
       </section>
     );
   }
@@ -323,20 +360,45 @@ export function LibraryReaderPane({
 
   return (
     <section className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", className)}>
-      {/* Sticky toolbar */}
-      <div className="sticky top-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-border/65 bg-card/55 px-5 py-3 backdrop-blur-xs">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+      {/* Sticky two-row header: Row 1 = nav + full-width title & meta, Row 2 = wrapping end-aligned toolbar */}
+      <div className="sticky top-0 z-10 flex shrink-0 flex-col gap-2 border-b border-border bg-card/90 px-4 py-3 backdrop-blur-xs sm:px-5">
+        {/* Row 1: navigation button + full-width title + meta line */}
+        <div className="flex w-full min-w-0 items-start gap-2">
           {showBackButton && onBack && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("batch.library.nav.backToItems")}
-              onClick={onBack}
-              className="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
-            >
-              <BackIcon className="size-4" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("batch.library.nav.backToItems")}
+                  onClick={onBack}
+                  className="mt-0.5 size-7.5 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+                >
+                  <BackIcon className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("batch.library.nav.backToItems")}</TooltipContent>
+            </Tooltip>
+          )}
+
+          {!showBackButton && showItemsToggle && onToggleItemsPane && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={itemsToggleLabel}
+                  aria-pressed={!!itemsCollapsed}
+                  onClick={onToggleItemsPane}
+                  className="mt-0.5 size-7.5 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+                >
+                  <ItemsToggleIcon className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{itemsToggleLabel}</TooltipContent>
+            </Tooltip>
           )}
 
           <div className="min-w-0 flex-1">
@@ -360,39 +422,54 @@ export function LibraryReaderPane({
                 className="h-8 w-full max-w-md rounded-lg border border-primary/50 bg-background px-2.5 text-sm font-bold text-foreground outline-none ring-2 ring-primary/20"
               />
             ) : (
-              <h2
-                className="truncate text-sm font-bold text-foreground"
-                title={item.title}
-              >
-                <bdi dir={isLatinName(item.title) ? "ltr" : "auto"}>{item.title}</bdi>
-              </h2>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <h2 className="w-full truncate text-sm leading-6 font-bold text-foreground">
+                    <bdi dir={isLatinName(item.title) ? "ltr" : "auto"}>{item.title}</bdi>
+                  </h2>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" align="start" className="max-w-md break-words" dir="auto">
+                  {item.title}
+                </TooltipContent>
+              </Tooltip>
             )}
 
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-muted-foreground tabular-nums">
-              <span>{t("batch.library.wordsCount", { n: formatCount(item.words) })}</span>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-muted-foreground tabular-nums">
+              <span className="whitespace-nowrap">
+                {t("batch.library.wordsCount", { n: formatCount(item.words) })}
+              </span>
               {item.durationSecs != null && item.durationSecs > 0 && (
-                <span>• {formatDurationClock(item.durationSecs)}</span>
+                <span className="whitespace-nowrap">
+                  • <bdi dir="ltr">{formatDurationClock(item.durationSecs)}</bdi>
+                </span>
               )}
               {item.pages != null && item.pages > 0 && (
-                <span>• {t("batch.units.page", { n: formatCount(item.pages) })}</span>
+                <span className="whitespace-nowrap">
+                  • {t("batch.units.page", { n: formatCount(item.pages) })}
+                </span>
               )}
               {langLabel && (
-                <Badge variant="secondary" className="h-4 rounded-full px-1.5 text-[0.625rem]">
+                <Badge variant="secondary" className="h-4.5 rounded-full border border-border/60 px-1.5 text-[0.625rem]">
                   <span dir="auto">{langLabel}</span>
                 </Badge>
               )}
               {item.model && (
-                <bdi dir="ltr" className="truncate opacity-85">
-                  • {item.model}
-                </bdi>
+                <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap opacity-85">
+                  <span aria-hidden>•</span>
+                  <bdi dir="ltr" className="truncate">
+                    {item.model}
+                  </bdi>
+                </span>
               )}
-              <span className="opacity-75">• {formatShortDate(item.updatedAt, i18n.language)}</span>
+              <span className="whitespace-nowrap opacity-80">
+                • {formatShortDate(item.updatedAt, i18n.language)}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex shrink-0 flex-wrap items-center gap-1">
+        {/* Row 2: end-aligned actions toolbar */}
+        <div className="flex w-full flex-wrap items-center justify-end gap-1.5">
           <ToolbarIconButton
             label={copied ? t("batch.library.copiedText") : t("batch.library.copyText")}
             disabled={loading || !text.trim()}
@@ -402,7 +479,7 @@ export function LibraryReaderPane({
           </ToolbarIconButton>
 
           {/* Split save/export button matching AssistantMessage */}
-          <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-border/70 bg-background/60 transition-colors hover:border-border">
+          <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-border bg-background transition-colors hover:border-primary/45">
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -417,7 +494,7 @@ export function LibraryReaderPane({
               </TooltipTrigger>
               <TooltipContent>{saveMainLabel}</TooltipContent>
             </Tooltip>
-            <span className="h-4 w-px bg-border/70" aria-hidden />
+            <span className="h-4 w-px bg-border" aria-hidden />
             <DropdownMenu>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -464,22 +541,22 @@ export function LibraryReaderPane({
           </div>
 
           {/* Continue in chat split button */}
-          <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-border/70 bg-background/60 transition-colors hover:border-primary/40">
+          <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-border bg-background transition-colors hover:border-primary/45">
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   type="button"
                   disabled={loading || !text.trim()}
                   onClick={() => handleContinueInChat(primaryChatOption.taskId)}
-                  className="inline-flex h-full items-center gap-1.5 ps-2.5 pe-2 text-xs font-medium text-foreground/85 transition-colors outline-none hover:bg-primary/10 hover:text-primary focus-visible:bg-primary/10 focus-visible:text-primary disabled:pointer-events-none disabled:opacity-45"
+                  className="inline-flex h-full items-center gap-1.5 ps-2.5 pe-2 text-xs font-medium text-foreground/90 transition-colors outline-none hover:bg-primary/10 hover:text-primary focus-visible:bg-primary/10 focus-visible:text-primary disabled:pointer-events-none disabled:opacity-45"
                 >
-                  <MessageSquarePlus className="size-3.5 text-primary" />
-                  <span className="hidden md:inline">{t("batch.library.item.continueInChat")}</span>
+                  <MessageSquarePlus className="size-3.5 shrink-0 text-primary" />
+                  <span className="whitespace-nowrap">{t("batch.library.item.continueInChat")}</span>
                 </button>
               </TooltipTrigger>
               <TooltipContent>{primaryChatOption.label}</TooltipContent>
             </Tooltip>
-            <span className="h-4 w-px bg-border/70" aria-hidden />
+            <span className="h-4 w-px bg-border" aria-hidden />
             <DropdownMenu>
               <DropdownMenuTrigger asChild disabled={loading || !text.trim()}>
                 <button
@@ -538,9 +615,9 @@ export function LibraryReaderPane({
         </div>
       </div>
 
-      {/* Document body */}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
-        <div className="mx-auto max-w-3xl">
+      {/* Document body: matches AssistantMessage (.answer-card + .doc) centered at ~72ch */}
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+        <div className="mx-auto w-full max-w-[72ch]">
           {loading ? (
             <div className="answer-card space-y-3 py-6">
               <div className="h-4 w-2/5 animate-pulse rounded bg-muted" />
@@ -567,7 +644,7 @@ export function LibraryReaderPane({
               </div>
 
               {!allRendered && (
-                <div ref={sentinelRef} className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-border/60 pt-4">
+                <div ref={sentinelRef} className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-border/80 pt-4">
                   <Button
                     type="button"
                     variant="outline"

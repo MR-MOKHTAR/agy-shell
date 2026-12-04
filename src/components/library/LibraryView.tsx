@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useElementWidth } from "@/hooks/useElementWidth";
 import { inTauri } from "@/lib/agy";
 import { appdataRoot, appdataSize } from "@/lib/batch-api";
 import { useJobs } from "@/lib/jobs/store";
@@ -29,6 +29,7 @@ import { formatSize } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import {
   LibraryCollectionsPane,
+  LibraryCollectionsSelector,
   type CollectionCardEntry,
   type LibraryFilter,
   type LibrarySort,
@@ -37,6 +38,7 @@ import { LibraryItemsPane } from "./LibraryItemsPane";
 import { LibraryReaderPane } from "./LibraryReaderPane";
 
 type NarrowPane = "collections" | "items" | "reader";
+type LayoutMode = "wide" | "medium" | "narrow";
 
 function orderedItemsForCollection(collection: LibraryCollection, allItems: LibraryItem[]): LibraryItem[] {
   const byId = new Map<string, LibraryItem>();
@@ -61,8 +63,10 @@ function orderedItemsForCollection(collection: LibraryCollection, allItems: Libr
 export function LibraryView() {
   const { t, i18n } = useTranslation();
   const reducedMotion = useReducedMotion();
-  const isWide = useMediaQuery("(min-width: 1120px)");
-  const isMedium = useMediaQuery("(min-width: 780px)");
+  const [containerRef, containerWidth] = useElementWidth(960);
+
+  const layoutMode: LayoutMode =
+    containerWidth >= 1100 ? "wide" : containerWidth >= 760 ? "medium" : "narrow";
 
   const collections = useLibrary((s) => s.collections);
   const items = useLibrary((s) => s.items);
@@ -86,6 +90,7 @@ export function LibraryView() {
   );
   const [selectedItemId, setSelectedItemId] = useState<string | null>(libraryItemId ?? null);
   const [narrowPane, setNarrowPane] = useState<NarrowPane>(libraryItemId ? "reader" : "collections");
+  const [itemsCollapsed, setItemsCollapsed] = useState(false);
   const [text, setText] = useState("");
   const [loadingText, setLoadingText] = useState(false);
   const [storageBytes, setStorageBytes] = useState<number | null>(null);
@@ -269,7 +274,7 @@ export function LibraryView() {
 
   if (collections.length === 0) {
     return (
-      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <main ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, y: 10 }}
@@ -280,19 +285,19 @@ export function LibraryView() {
             {/* Friendly icon illustration */}
             <div className="relative mb-5 flex items-center justify-center">
               <span
-                className="grid size-11 -translate-x-5 rotate-[-10deg] place-items-center rounded-2xl border border-border/70 bg-card text-primary/75 shadow-xs"
+                className="grid size-11 -translate-x-5 rotate-[-10deg] place-items-center rounded-2xl border border-border bg-card text-primary/80 shadow-xs"
                 aria-hidden
               >
                 <AudioLines className="size-5" />
               </span>
               <span
-                className="relative z-10 grid size-16 place-items-center rounded-2xl border border-primary/25 bg-primary/12 text-primary shadow-sm"
+                className="relative z-10 grid size-16 place-items-center rounded-2xl border border-primary/35 bg-primary/12 text-primary shadow-sm"
                 aria-hidden
               >
                 <LibraryBig className="size-8" />
               </span>
               <span
-                className="grid size-11 translate-x-5 rotate-[10deg] place-items-center rounded-2xl border border-border/70 bg-card text-success/80 shadow-xs"
+                className="grid size-11 translate-x-5 rotate-[10deg] place-items-center rounded-2xl border border-border bg-card text-success/85 shadow-xs"
                 aria-hidden
               >
                 <Languages className="size-5" />
@@ -308,7 +313,7 @@ export function LibraryView() {
           </motion.div>
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-card/40 px-5 py-2 text-[0.6875rem] text-muted-foreground tabular-nums">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card/75 px-5 py-2 text-[0.6875rem] text-muted-foreground tabular-nums">
           <span className="flex items-center gap-1.5">
             <BookOpenText className="size-3.5 text-primary/75" />
             {t("batch.library.footer.summary", {
@@ -332,48 +337,57 @@ export function LibraryView() {
     );
   }
 
-  // Responsive pane visibility:
-  // - Wide (>= 1120px): all 3 panes side by side
-  // - Medium (780–1119px): Collections+Items, or Items+Reader
-  // - Narrow (< 780px): 1 pane at a time
-  const showCollectionsPane = isWide || (isMedium ? narrowPane === "collections" : narrowPane === "collections");
-  const showItemsPane = isWide || (isMedium ? true : narrowPane === "items");
-  const showReaderPane = isWide || (isMedium ? narrowPane !== "collections" : narrowPane === "reader");
+  // Container-width responsive pane visibility (measured via ResizeObserver):
+  // - Wide (>= 1100px): Collections (240px) | Items (280px, collapsible) | Reader (flex, min 460px)
+  // - Medium (760–1099px): Items (280px, collapsible) with compact Collections popover | Reader (flex)
+  // - Narrow (< 760px): 1 pane at a time with back buttons (collections -> items -> reader)
+  const isWide = layoutMode === "wide";
+  const isMedium = layoutMode === "medium";
+  const isNarrow = layoutMode === "narrow";
+
+  const showCollectionsPane = isWide || (isNarrow && narrowPane === "collections");
+  const showItemsPane = isNarrow ? narrowPane === "items" : !itemsCollapsed;
+  const showReaderPane = !isNarrow || narrowPane === "reader";
 
   const activeCollectionHasJob = !!activeCollection?.jobId && existingJobIds.has(activeCollection.jobId);
 
+  const collectionsSharedProps = {
+    entries: filteredEntries,
+    selectedId: activeCollection?.id ?? null,
+    query,
+    filter,
+    sort,
+    onQueryChange: setQuery,
+    onFilterChange: setFilter,
+    onSortChange: setSort,
+    onSelect: (id: string) => {
+      setSelectedCollectionId(id);
+      setSelectedItemId(null);
+      setNarrowPane("items");
+      if (isWide && itemsCollapsed) setItemsCollapsed(false);
+    },
+    onPinToggle: (id: string) => {
+      const col = collections.find((c) => c.id === id);
+      if (col) patchCollection(id, { pinned: !col.pinned });
+    },
+    onRename: (id: string, title: string) => patchCollection(id, { title }),
+    onExport: (id: string) => setExportCollectionId(id),
+    onOpenJob: (jobId: string) => openJob(jobId),
+    onDelete: (col: LibraryCollection) => setDeletingCollection(col),
+    onClearFilters: () => {
+      setQuery("");
+      setFilter("all");
+    },
+  };
+
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Three-pane workspace */}
+    <main ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {/* Multi-pane workspace */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {showCollectionsPane && (
           <LibraryCollectionsPane
-            entries={filteredEntries}
-            selectedId={activeCollection?.id ?? null}
-            query={query}
-            filter={filter}
-            sort={sort}
-            onQueryChange={setQuery}
-            onFilterChange={setFilter}
-            onSortChange={setSort}
-            onSelect={(id) => {
-              setSelectedCollectionId(id);
-              setSelectedItemId(null);
-              if (!isWide) setNarrowPane("items");
-            }}
-            onPinToggle={(id) => {
-              const col = collections.find((c) => c.id === id);
-              if (col) patchCollection(id, { pinned: !col.pinned });
-            }}
-            onRename={(id, title) => patchCollection(id, { title })}
-            onExport={(id) => setExportCollectionId(id)}
-            onOpenJob={(jobId) => openJob(jobId)}
-            onDelete={(col) => setDeletingCollection(col)}
-            onClearFilters={() => {
-              setQuery("");
-              setFilter("all");
-            }}
-            className={isWide ? "w-68 shrink-0" : isMedium ? "w-68 shrink-0" : "flex-1"}
+            {...collectionsSharedProps}
+            className={isWide ? "w-[240px] shrink-0" : "flex-1 border-e-0"}
           />
         )}
 
@@ -383,11 +397,20 @@ export function LibraryView() {
             items={displayedItems}
             selectedItemId={activeItem?.id ?? null}
             hasJob={activeCollectionHasJob}
-            showBackButton={!isWide && (!isMedium || narrowPane !== "collections")}
+            showBackButton={isNarrow}
             onBack={() => setNarrowPane("collections")}
+            collectionSelector={
+              isMedium ? (
+                <LibraryCollectionsSelector
+                  {...collectionsSharedProps}
+                  activeCollection={activeCollection}
+                  itemCount={displayedItems.length}
+                />
+              ) : undefined
+            }
             onSelectItem={(id) => {
               setSelectedItemId(id);
-              if (!isWide) setNarrowPane("reader");
+              setNarrowPane("reader");
             }}
             onToggleFavorite={(id) => {
               const it = items.find((x) => x.id === id);
@@ -399,7 +422,7 @@ export function LibraryView() {
             onOpenJob={() => {
               if (activeCollection?.jobId) openJob(activeCollection.jobId);
             }}
-            className={isWide ? "w-72 shrink-0" : isMedium ? (narrowPane === "collections" ? "flex-1" : "w-68 shrink-0") : "flex-1"}
+            className={isNarrow ? "flex-1 border-e-0" : "w-[280px] shrink-0"}
           />
         )}
 
@@ -408,8 +431,11 @@ export function LibraryView() {
             item={activeItem}
             text={text}
             loading={loadingText}
-            showBackButton={!isMedium}
+            showBackButton={isNarrow}
             onBack={() => setNarrowPane("items")}
+            showItemsToggle={!isNarrow}
+            itemsCollapsed={itemsCollapsed}
+            onToggleItemsPane={() => setItemsCollapsed((v) => !v)}
             onRename={(nextTitle) => {
               if (activeItem) patchItem(activeItem.id, { title: nextTitle });
             }}
@@ -419,12 +445,13 @@ export function LibraryView() {
             onDelete={() => {
               if (activeItem) setDeletingItem(activeItem);
             }}
+            className={isWide && !itemsCollapsed ? "min-w-[460px] flex-1" : "min-w-0 flex-1"}
           />
         )}
       </div>
 
       {/* Footer status bar */}
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-card/45 px-5 py-2 text-[0.6875rem] text-muted-foreground tabular-nums">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card/75 px-5 py-2 text-[0.6875rem] text-muted-foreground tabular-nums">
         <span className="flex items-center gap-1.5">
           <LibraryBig className="size-3.5 text-primary/80" />
           {t("batch.library.footer.summary", {

@@ -59,12 +59,12 @@ function StepChecklist({ steps, now }: { steps: ItemStep[]; now: number }) {
             className={cn(
               "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-xs transition-colors",
               step.state === "active"
-                ? "border-primary/40 bg-primary/8 text-foreground"
+                ? "border-primary/45 bg-primary/10 text-foreground"
                 : step.state === "done"
-                  ? "border-success/25 bg-success/6 text-foreground/90"
+                  ? "border-success/35 bg-success/8 text-foreground/95"
                   : step.state === "error"
-                    ? "border-destructive/35 bg-destructive/8 text-destructive"
-                    : "border-border/60 bg-background/50 text-muted-foreground",
+                    ? "border-destructive/40 bg-destructive/10 text-destructive"
+                    : "border-border/80 bg-background text-muted-foreground",
             )}
           >
             <span className="grid size-5 shrink-0 place-items-center">
@@ -81,7 +81,7 @@ function StepChecklist({ steps, now }: { steps: ItemStep[]; now: number }) {
                   <X className="size-3" />
                 </span>
               )}
-              {step.state === "pending" && <span className="size-2 rounded-full bg-muted-foreground/35" />}
+              {step.state === "pending" && <span className="size-2 rounded-full bg-muted-foreground/50" />}
             </span>
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">{t(`jobs.steps.${step.key}`)}</div>
@@ -120,7 +120,7 @@ function RestingPhaseView({ until, chores, totalDelaySec }: { until: number; cho
       <div className="flex items-center gap-4">
         <div className="relative grid size-[58px] shrink-0 place-items-center">
           <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
-            <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={4.5} className="stroke-muted" />
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={4.5} className="stroke-border" />
             <motion.circle
               cx={size / 2}
               cy={size / 2}
@@ -152,10 +152,10 @@ function RestingPhaseView({ until, chores, totalDelaySec }: { until: number; cho
             className={cn(
               "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-xs transition-colors",
               chore.state === "done"
-                ? "border-success/25 bg-success/6 text-foreground/90"
+                ? "border-success/35 bg-success/8 text-foreground/95"
                 : chore.state === "active"
-                  ? "border-primary/35 bg-primary/8 text-foreground"
-                  : "border-border/60 bg-background/50 text-muted-foreground",
+                  ? "border-primary/45 bg-primary/10 text-foreground"
+                  : "border-border/80 bg-background text-muted-foreground",
             )}
           >
             <span className="grid size-4 shrink-0 place-items-center">
@@ -163,7 +163,7 @@ function RestingPhaseView({ until, chores, totalDelaySec }: { until: number; cho
               {chore.state === "active" && (
                 <span className="size-3 animate-spin rounded-full border-2 border-primary/25 border-t-primary" />
               )}
-              {chore.state === "pending" && <span className="size-1.5 rounded-full bg-muted-foreground/35" />}
+              {chore.state === "pending" && <span className="size-1.5 rounded-full bg-muted-foreground/50" />}
             </span>
             <span className="truncate font-medium">{t(`jobs.chores.${chore.key}`)}</span>
           </li>
@@ -346,7 +346,7 @@ export function JobPhaseCard({
               <StepChecklist steps={primaryItem.steps} now={now} />
 
               {previewLines.length > 0 && (
-                <div className="relative overflow-hidden rounded-xl border border-border/70 bg-background/75 p-3.5">
+                <div className="relative overflow-hidden rounded-xl border border-border bg-background p-3.5">
                   <div className="mb-1.5 text-[0.6875rem] font-semibold text-muted-foreground">
                     {t("batch.job.phase.livePreviewLabel")}
                   </div>

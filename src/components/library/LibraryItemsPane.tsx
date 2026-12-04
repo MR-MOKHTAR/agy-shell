@@ -32,6 +32,7 @@ export function LibraryItemsPane({
   hasJob,
   showBackButton,
   onBack,
+  collectionSelector,
   onSelectItem,
   onToggleFavorite,
   onExportCollection,
@@ -44,6 +45,7 @@ export function LibraryItemsPane({
   hasJob: boolean;
   showBackButton?: boolean;
   onBack?: () => void;
+  collectionSelector?: React.ReactNode;
   onSelectItem: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   onExportCollection: () => void;
@@ -71,11 +73,11 @@ export function LibraryItemsPane({
 
   const showGroupHeaders = groups.length > 1 || (groups.length === 1 && groups[0].relDir.length > 0);
 
-  if (!collection) {
+  if (!collection && !collectionSelector) {
     return (
       <section
         className={cn(
-          "flex min-h-0 flex-col items-center justify-center border-e border-border/65 bg-card/20 p-6 text-center text-xs text-muted-foreground",
+          "flex min-h-0 flex-col items-center justify-center border-e border-border bg-card/50 p-6 text-center text-xs text-muted-foreground",
           className,
         )}
       >
@@ -87,79 +89,89 @@ export function LibraryItemsPane({
   return (
     <section
       className={cn(
-        "flex min-h-0 flex-col border-e border-border/65 bg-card/20",
+        "flex min-h-0 flex-col border-e border-border bg-card/50",
         className,
       )}
     >
-      {/* Collection header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          {showBackButton && onBack && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("batch.library.nav.backToCollections")}
-              onClick={onBack}
-              className="size-7 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
-            >
-              <BackIcon className="size-4" />
-            </Button>
-          )}
-          <div className="min-w-0 flex-1">
-            <h2
-              className="truncate text-xs font-bold text-foreground"
-              dir="auto"
-              title={collection.title}
-            >
-              {collection.title}
-            </h2>
-            <p className="text-[0.6875rem] text-muted-foreground tabular-nums">
-              {t("batch.library.itemsCount", { n: formatCount(items.length) })}
-            </p>
+      {/* Collection header (or compact collection selector popover in medium 2-pane mode) */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/80 px-3 py-2.5">
+        {collectionSelector ? (
+          collectionSelector
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            {showBackButton && onBack && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("batch.library.nav.backToCollections")}
+                onClick={onBack}
+                className="size-7 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <BackIcon className="size-4" />
+              </Button>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2
+                className="truncate text-xs font-bold text-foreground"
+                dir="auto"
+                title={collection?.title}
+              >
+                {collection?.title}
+              </h2>
+              <p className="text-[0.6875rem] text-muted-foreground tabular-nums">
+                {t("batch.library.itemsCount", { n: formatCount(items.length) })}
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="flex shrink-0 items-center gap-1">
-          {hasJob && (
+        {collection && (
+          <div className="flex shrink-0 items-center gap-1">
+            {hasJob && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("batch.library.collection.openJob")}
+                    onClick={onOpenJob}
+                    className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                  >
+                    <FolderSync className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("batch.library.collection.openJob")}</TooltipContent>
+              </Tooltip>
+            )}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={t("batch.library.collection.openJob")}
-                  onClick={onOpenJob}
+                  disabled={items.length === 0}
+                  aria-label={t("batch.library.collection.exportAll")}
+                  onClick={onExportCollection}
                   className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
                 >
-                  <FolderSync className="size-3.5" />
+                  <Download className="size-3.5" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>{t("batch.library.collection.openJob")}</TooltipContent>
+              <TooltipContent>{t("batch.library.collection.exportAll")}</TooltipContent>
             </Tooltip>
-          )}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={items.length === 0}
-                aria-label={t("batch.library.collection.exportAll")}
-                onClick={onExportCollection}
-                className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
-              >
-                <Download className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t("batch.library.collection.exportAll")}</TooltipContent>
-          </Tooltip>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Grouped items list */}
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {items.length === 0 ? (
+        {!collection ? (
+          <div className="flex h-full items-center justify-center p-6 text-center text-xs text-muted-foreground">
+            {t("batch.library.noMatchesTitle")}
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex h-full items-center justify-center p-6 text-center text-xs text-muted-foreground">
             {t("batch.library.collection.emptyCollection")}
           </div>
@@ -218,8 +230,8 @@ export function LibraryItemsPane({
                           className={cn(
                             "group/item flex cursor-pointer items-start gap-2 rounded-xl border px-2.5 py-2 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                             active
-                              ? "border-primary/35 bg-primary/10 text-foreground"
-                              : "border-transparent text-foreground/85 hover:border-border/60 hover:bg-foreground/[0.04]",
+                              ? "border-primary/40 bg-primary/10 text-foreground shadow-2xs"
+                              : "border-transparent text-foreground/85 hover:border-border/80 hover:bg-foreground/[0.04]",
                           )}
                         >
                           <div className="min-w-0 flex-1">

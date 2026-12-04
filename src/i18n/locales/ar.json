@@ -1364,7 +1364,8 @@
         "retryFailed": "إعادة الفاشلة ({{n}})",
         "openLibrary": "فتح في المكتبة",
         "exportAll": "تصدير الكل…",
-        "deleteJob": "حذف المهمة"
+        "deleteJob": "حذف المهمة",
+        "moreActions": "المزيد من الخيارات"
       },
       "stopDialog": {
         "title": "إيقاف هذه المهمة نهائيًا؟",
@@ -1513,7 +1514,10 @@
       },
       "nav": {
         "backToCollections": "المجموعات",
-        "backToItems": "قائمة النصوص"
+        "backToItems": "قائمة النصوص",
+        "hideItems": "إخفاء قائمة النصوص",
+        "showItems": "إظهار قائمة النصوص",
+        "switchCollectionAria": "تغيير المجموعة"
       },
       "footer": {
         "summary": "{{items}} نص • {{words}} كلمة • {{size}}",

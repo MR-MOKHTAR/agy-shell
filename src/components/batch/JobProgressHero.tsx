@@ -10,11 +10,12 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Job, JobStats } from "@/lib/jobs/types";
 import { fa } from "@/lib/rtl";
 import { cn } from "@/lib/utils";
 import { AnimatedNumber } from "./AnimatedNumber";
-import { formatCount, formatElapsedMs } from "./batch-format";
+import { formatCount, formatElapsedCompactMs, formatElapsedMs } from "./batch-format";
 
 const RING_SIZE = 132;
 const RING_STROKE = 9;
@@ -25,16 +26,24 @@ function HeroStatTile({
   icon: Icon,
   label,
   value,
+  tooltip,
   tone,
 }: {
   icon: typeof CheckCircle2;
   label: string;
   value: React.ReactNode;
+  tooltip?: string;
   tone?: "default" | "success" | "warning" | "destructive";
 }) {
+  const valueNode = (
+    <div className="line-clamp-2 text-sm leading-snug font-bold text-foreground tabular-nums break-words">
+      {value}
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-border/70 bg-background/70 px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
+    <div className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-border/85 bg-background px-3 py-2.5">
+      <div className="flex items-center gap-1.5 text-[0.6875rem] leading-4 text-muted-foreground">
         <Icon
           className={cn(
             "size-3.5 shrink-0",
@@ -47,9 +56,18 @@ function HeroStatTile({
                   : "text-primary/80",
           )}
         />
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 break-words">{label}</span>
       </div>
-      <div className="truncate text-sm font-bold text-foreground tabular-nums">{value}</div>
+      {tooltip ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="inline-flex max-w-full cursor-default">{valueNode}</div>
+          </TooltipTrigger>
+          <TooltipContent>{tooltip}</TooltipContent>
+        </Tooltip>
+      ) : (
+        valueNode
+      )}
     </div>
   );
 }
@@ -77,16 +95,28 @@ export function JobProgressHero({
       ? "stroke-warning"
       : "stroke-primary";
 
-  const etaDisplay =
-    job.status === "done" || job.status === "canceled"
-      ? "—"
-      : stats.etaMs === null
-        ? t("batch.job.stats.etaCalculating")
-        : formatElapsedMs(stats.etaMs);
+  const hasElapsed = stats.elapsedMs > 0;
+  const elapsedDisplay = hasElapsed ? (
+    <bdi dir="ltr">{formatElapsedCompactMs(stats.elapsedMs)}</bdi>
+  ) : (
+    "—"
+  );
+  const elapsedTooltip = hasElapsed ? formatElapsedMs(stats.elapsedMs) : undefined;
+
+  const isTerminal = job.status === "done" || job.status === "canceled";
+  const hasEta = !isTerminal && stats.etaMs !== null;
+  const etaDisplay = isTerminal ? (
+    "—"
+  ) : stats.etaMs === null ? (
+    t("batch.job.stats.etaCalculating")
+  ) : (
+    <bdi dir="ltr">{formatElapsedCompactMs(stats.etaMs)}</bdi>
+  );
+  const etaTooltip = hasEta && stats.etaMs !== null ? formatElapsedMs(stats.etaMs) : undefined;
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-      <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+    <section className="@container rounded-2xl border border-border bg-card p-5 shadow-xs">
+      <div className="flex flex-col items-center gap-5 @[540px]:flex-row @[540px]:items-center">
         {/* Animated circular progress ring */}
         <div className="relative grid size-[132px] shrink-0 place-items-center">
           <svg
@@ -102,7 +132,7 @@ export function JobProgressHero({
               r={RING_RADIUS}
               fill="none"
               strokeWidth={RING_STROKE}
-              className="stroke-muted"
+              className="stroke-border"
             />
             <motion.circle
               cx={RING_SIZE / 2}
@@ -128,8 +158,8 @@ export function JobProgressHero({
           </div>
         </div>
 
-        {/* Stat tiles grid */}
-        <div className="grid w-full flex-1 grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4">
+        {/* Stat tiles grid: 3 columns wide, 2 columns narrower */}
+        <div className="grid w-full min-w-0 flex-1 grid-cols-2 gap-2.5 @[640px]:grid-cols-3">
           <HeroStatTile
             icon={CheckCircle2}
             tone="success"
@@ -158,12 +188,14 @@ export function JobProgressHero({
           <HeroStatTile
             icon={Timer}
             label={t("batch.job.stats.elapsed")}
-            value={stats.elapsedMs > 0 ? formatElapsedMs(stats.elapsedMs) : "—"}
+            value={elapsedDisplay}
+            tooltip={elapsedTooltip}
           />
           <HeroStatTile
             icon={Clock}
             label={t("batch.job.stats.eta")}
             value={etaDisplay}
+            tooltip={etaTooltip}
           />
           <HeroStatTile
             icon={FileText}

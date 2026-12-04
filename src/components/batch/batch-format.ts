@@ -60,6 +60,12 @@ export function formatElapsedMs(ms: number): string {
   return formatDurationLong(Math.max(0, ms) / 1000);
 }
 
+/** Format milliseconds as a compact clock string (`m:ss` or `h:mm:ss`) for narrow stat tiles. */
+export function formatElapsedCompactMs(ms: number): string {
+  const secs = ms > 0 ? Math.max(1, Math.round(ms / 1000)) : 0;
+  return formatDurationClock(secs);
+}
+
 /** Format a rough estimate duration (rounded to nearest minute when >= 2m). */
 function formatRoughDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

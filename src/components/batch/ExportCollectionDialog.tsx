@@ -90,14 +90,16 @@ export function ExportCollectionDialog({
                 className={cn(
                   "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                   active
-                    ? "border-primary bg-primary/8 text-foreground"
-                    : "border-border bg-card text-foreground/85 hover:bg-muted/60",
+                    ? "border-primary bg-primary/10 text-foreground"
+                    : "border-border bg-card text-foreground/85 hover:bg-muted/70",
                 )}
               >
                 <span
                   className={cn(
                     "grid size-8 shrink-0 place-items-center rounded-lg",
-                    active ? "bg-primary-solid text-primary-foreground" : "bg-muted text-muted-foreground",
+                    active
+                      ? "bg-primary-solid text-primary-foreground"
+                      : "border border-border/75 bg-background text-muted-foreground",
                   )}
                 >
                   <Icon className="size-4" />

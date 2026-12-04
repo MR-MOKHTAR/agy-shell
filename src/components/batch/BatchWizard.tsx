@@ -313,7 +313,7 @@ export function BatchWizard() {
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Top header + animated 4-step indicator */}
-      <header className="shrink-0 border-b border-border/70 bg-card/45 px-6 py-4">
+      <header className="shrink-0 border-b border-border bg-card/80 px-6 py-4">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -356,7 +356,7 @@ export function BatchWizard() {
                       <motion.span
                         layoutId="wizard-active-step"
                         transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-xl border border-primary/30 bg-primary/10"
+                        className="absolute inset-0 rounded-xl border border-primary/40 bg-primary/12"
                         aria-hidden
                       />
                     )}
@@ -364,10 +364,10 @@ export function BatchWizard() {
                       className={cn(
                         "relative z-10 grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums transition-colors",
                         isDone
-                          ? "bg-success text-white"
+                          ? "bg-success/18 text-success ring-1 ring-success/40"
                           : isCurrent
                             ? "bg-primary-solid text-primary-foreground"
-                            : "bg-muted text-muted-foreground",
+                            : "border border-border/80 bg-muted text-muted-foreground",
                       )}
                     >
                       {isDone ? <Check className="size-3.5" strokeWidth={2.6} /> : fa(item.id)}
@@ -451,7 +451,7 @@ export function BatchWizard() {
       </div>
 
       {/* Sticky footer navigation (steps 1–4) */}
-      <footer className="shrink-0 border-t border-border/70 bg-card/65 px-6 py-3 backdrop-blur-xs">
+      <footer className="shrink-0 border-t border-border bg-card/85 px-6 py-3 backdrop-blur-xs">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
           <div>
             {step > 1 && (
