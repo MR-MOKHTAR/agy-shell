@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
 import { AgyUpdateConfirmDialog } from "@/components/AgyUpdateConfirmDialog";
@@ -19,9 +20,11 @@ import { useAppUpdate, useAppUpdateScheduler } from "@/hooks/use-app-update";
 import i18n from "@/i18n";
 import { useUiLanguage } from "@/i18n/useUiLanguage";
 import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
+import { inspectFiles, scanFolder, type ScannedFile, type ScanResult } from "@/lib/batch-api";
 import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporting";
 import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
 import { useJobs } from "@/lib/jobs/store";
+import type { JobKind } from "@/lib/jobs/types";
 import { useLibrary } from "@/lib/library/store";
 import { focusInput, useApp } from "@/lib/store";
 import { useApplyTheme } from "@/lib/theme";
@@ -48,10 +51,52 @@ const JobView = lazy(() =>
 );
 
 const LibraryView = lazy(() =>
-  import("@/components/batch/LibraryView").then((m) => ({ default: m.LibraryView })),
+  import("@/components/library/LibraryView").then((m) => ({ default: m.LibraryView })),
 );
 
 const AGY_UPDATE_POLL_MS = 6 * 60 * 60 * 1000;
+
+function buildScanResultFromFiles(files: ScannedFile[], root = ""): ScanResult {
+  return {
+    root,
+    files,
+    skipped: [],
+    totalSize: files.reduce((acc, f) => acc + f.size, 0),
+    totalDurationSecs: files.reduce((acc, f) => acc + (f.durationSecs ?? 0), 0),
+    totalPages: files.reduce((acc, f) => acc + (f.pages ?? 0), 0),
+    totalWords: files.reduce((acc, f) => acc + (f.words ?? 0), 0),
+    truncated: false,
+  };
+}
+
+async function isDirectoryPath(path: string): Promise<boolean> {
+  try {
+    const info = await invoke<{ isFile?: boolean }>("file_info", { path });
+    return info.isFile === false;
+  } catch {
+    return false;
+  }
+}
+
+async function scanDroppedFolder(
+  dir: string,
+  preferredTaskId: string,
+): Promise<{ kind: JobKind; scan: ScanResult } | null> {
+  const [audioRes, docRes] = await Promise.all([
+    scanFolder(dir, "audio", true).catch(() => null),
+    scanFolder(dir, "documents", true).catch(() => null),
+  ]);
+  const audioCount = audioRes?.files.length ?? 0;
+  const docCount = docRes?.files.length ?? 0;
+  if (audioCount === 0 && docCount === 0) return null;
+  if (audioCount > 0 && docCount === 0 && audioRes) return { kind: "transcribe", scan: audioRes };
+  if (docCount > 0 && audioCount === 0 && docRes) return { kind: "translate", scan: docRes };
+  if (preferredTaskId === "transcribe" && audioRes) return { kind: "transcribe", scan: audioRes };
+  if (preferredTaskId === "translate" && docRes) return { kind: "translate", scan: docRes };
+  return audioCount >= docCount && audioRes
+    ? { kind: "transcribe", scan: audioRes }
+    : { kind: "translate", scan: docRes! };
+}
 
 function useBoot() {
   useTray();
@@ -113,11 +158,76 @@ function useBoot() {
           useApp.setState({ dragging: false });
         } else if (p.type === "drop") {
           useApp.setState({ dragging: false });
-          const path = p.paths[0];
-          if (!path) return;
+          const paths = p.paths.filter(Boolean);
+          if (paths.length === 0) return;
           const st = useApp.getState();
+
+          // Multiple dropped paths -> open batch wizard at step 3 with files pre-scanned.
+          if (paths.length > 1) {
+            try {
+              const inspected = await inspectFiles(paths);
+              const audioFiles = inspected.filter((f) => f.kind === "audio");
+              const docFiles = inspected.filter((f) => f.kind !== "audio");
+              if (audioFiles.length === 0 && docFiles.length === 0) {
+                if (await isDirectoryPath(paths[0])) {
+                  const res = await scanDroppedFolder(paths[0], st.taskId);
+                  if (res) {
+                    st.openBatchWizard(res.kind, {
+                      kind: res.kind,
+                      source: { root: paths[0], recursive: true },
+                      scan: res.scan,
+                    });
+                    return;
+                  }
+                }
+                toast.error(i18n.t("batch.wizard.source.emptyError"));
+                return;
+              }
+              const pickAudio =
+                audioFiles.length > 0 &&
+                (docFiles.length === 0 ||
+                  (st.taskId === "transcribe"
+                    ? true
+                    : st.taskId === "translate"
+                      ? false
+                      : audioFiles.length >= docFiles.length));
+              const kind: JobKind = pickAudio ? "transcribe" : "translate";
+              const chosen = pickAudio ? audioFiles : docFiles;
+              st.openBatchWizard(kind, {
+                kind,
+                source: { paths: chosen.map((f) => f.path) },
+                scan: buildScanResultFromFiles(chosen),
+              });
+            } catch (err) {
+              toast.error(i18n.t("batch.wizard.source.scanError"), { description: String(err) });
+            }
+            return;
+          }
+
+          const path = paths[0];
+          // Single dropped folder -> scan and open batch wizard at step 3.
+          if (await isDirectoryPath(path)) {
+            try {
+              const res = await scanDroppedFolder(path, st.taskId);
+              if (!res) {
+                toast.error(i18n.t("batch.wizard.source.emptyError"));
+                return;
+              }
+              st.openBatchWizard(res.kind, {
+                kind: res.kind,
+                source: { root: path, recursive: true },
+                scan: res.scan,
+              });
+            } catch (err) {
+              toast.error(i18n.t("batch.wizard.source.scanError"), { description: String(err) });
+            }
+            return;
+          }
+
+          // Single file drop: preserve existing single-file behavior (+ .pdf/.docx suggestion when translating).
           const active = st.tasks.find((t) => t.id === st.taskId);
-          if (AUDIO_EXTENSIONS.includes(extOf(path))) {
+          const ext = extOf(path);
+          if (AUDIO_EXTENSIONS.includes(ext)) {
             const target = active?.input === "audio" ? active : st.tasks.find((t) => t.input === "audio");
             if (!target) {
               toast.error(i18n.t("common.toasts.noAudioTask"));
@@ -125,14 +235,19 @@ function useBoot() {
             }
             const att = await getFileAttachment(path);
             st.selectTask(target.id);
-            st.set({ file: att });
+            st.set({ file: att, pendingBatchDoc: null });
+            toast.success(i18n.t("common.toasts.fileSelected", { name: att.name }));
+          } else if (st.taskId === "translate" && (ext === "pdf" || ext === "docx")) {
+            const att = await getFileAttachment(path);
+            st.setPendingBatchDoc(att);
+            if (st.mainView !== "chat") st.set({ mainView: "chat" });
             toast.success(i18n.t("common.toasts.fileSelected", { name: att.name }));
           } else {
             try {
               const text = await readTextFile(path);
               const target = active?.input === "text" ? active : st.tasks.find((t) => t.input === "text");
               if (target) st.selectTask(target.id);
-              st.set({ text });
+              st.set({ text, pendingBatchDoc: null });
               toast.success(i18n.t("common.toasts.fileLoaded", { name: nameOf(path) }));
               focusInput();
             } catch (err) {

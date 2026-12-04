@@ -38,6 +38,7 @@ export interface LibraryItem {
   updatedAt: number;
   favorite?: boolean;
   tags?: string[];
+  sourceMessageId?: string;
 }
 
 export interface LibraryIndex {

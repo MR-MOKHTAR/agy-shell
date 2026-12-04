@@ -268,7 +268,7 @@ export function WizardStepReview({
 
         {folderGroups.length > 1 && (
           <Collapsible open={foldersOpen} onOpenChange={setFoldersOpen} className="border-t border-border/60 pt-2.5">
-            <CollapsibleTrigger className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground">
+            <CollapsibleTrigger className="flex items-center gap-1.5 rounded-lg text-xs font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
               <ChevronDown className={cn("size-3.5 transition-transform", foldersOpen && "rotate-180")} />
               <Folder className="size-3.5 text-primary/80" />
               <span>{t("batch.wizard.review.foldersHeading", { n: fa(folderGroups.length) })}</span>
@@ -279,7 +279,7 @@ export function WizardStepReview({
                   key={g.relDir || "__root"}
                   className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-background/70 px-3 py-2 text-xs"
                 >
-                  <span className="min-w-0 truncate font-medium text-foreground">
+                  <span className="min-w-0 truncate font-medium text-foreground" title={g.relDir || t("batch.units.rootFolder")}>
                     {g.relDir ? (
                       <bdi dir={isLatinName(g.relDir) ? "ltr" : "auto"}>{g.relDir}</bdi>
                     ) : (
@@ -371,7 +371,7 @@ export function WizardStepReview({
                     </td>
                     <td className="max-w-xs px-2 py-2.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate font-medium text-foreground">
+                        <span className="max-w-full truncate font-medium text-foreground" title={file.name}>
                           <bdi dir={isLatinName(file.name) ? "ltr" : "auto"}>{file.name}</bdi>
                         </span>
                         {isDup && (
@@ -390,7 +390,10 @@ export function WizardStepReview({
                         )}
                       </div>
                     </td>
-                    <td className="hidden max-w-40 truncate px-2 py-2.5 text-muted-foreground sm:table-cell">
+                    <td
+                      className="hidden max-w-40 truncate px-2 py-2.5 text-muted-foreground sm:table-cell"
+                      title={file.relDir || t("batch.units.rootFolder")}
+                    >
                       {file.relDir ? (
                         <bdi dir={isLatinName(file.relDir) ? "ltr" : "auto"}>{file.relDir}</bdi>
                       ) : (
@@ -438,7 +441,7 @@ export function WizardStepReview({
           onOpenChange={setSkippedOpen}
           className="rounded-2xl border border-border/70 bg-card/60 px-4 py-3"
         >
-          <CollapsibleTrigger className="flex w-full items-center gap-2 text-start text-xs font-semibold text-muted-foreground outline-none hover:text-foreground">
+          <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-lg text-start text-xs font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
             <ChevronDown className={cn("size-3.5 transition-transform", skippedOpen && "rotate-180")} />
             <Info className="size-3.5 text-warning" />
             <span>{t("batch.wizard.review.skippedHeading", { n: fa(scan.skipped.length) })}</span>
@@ -446,7 +449,7 @@ export function WizardStepReview({
           <CollapsibleContent className="mt-2.5 space-y-1.5 border-t border-border/50 pt-2.5">
             {scan.skipped.slice(0, 100).map((sk) => (
               <div key={sk.path} className="flex items-center justify-between gap-3 text-xs">
-                <span className="min-w-0 truncate text-foreground/80">
+                <span className="min-w-0 truncate text-foreground/80" title={sk.name}>
                   <bdi dir={isLatinName(sk.name) ? "ltr" : "auto"}>{sk.name}</bdi>
                 </span>
                 <span className="shrink-0 text-[0.6875rem] text-muted-foreground">

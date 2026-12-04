@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Play } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { isRtlLang } from "@/i18n";
 import { inspectFiles, scanFolder, type ScannedFile, type ScanResult } from "@/lib/batch-api";
 import { nameOf, pickBatchFiles, pickDirectory } from "@/lib/io";
+import { BATCH_DEFAULTS, clampSetting } from "@/lib/jobs/limits";
+import { estimateJobRequests } from "@/lib/jobs/planner";
 import { startJob } from "@/lib/jobs/runner";
 import { useJobs } from "@/lib/jobs/store";
 import type { JobKind, JobSource } from "@/lib/jobs/types";
@@ -15,7 +17,7 @@ import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { LANGUAGES } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
-import { formatShortDate } from "./batch-format";
+import { estimateBatchDurationRange, formatCount, formatShortDate, formatTimeRange } from "./batch-format";
 import { WizardStepKind } from "./WizardStepKind";
 import { WizardStepReview } from "./WizardStepReview";
 import { WizardStepSettings, type WizardSettingsState } from "./WizardStepSettings";
@@ -44,6 +46,8 @@ export function BatchWizard() {
   const reducedMotion = useReducedMotion();
 
   const initialKind = useApp((s) => s.batchWizardKind);
+  const prefill = useApp((s) => s.batchWizardPrefill);
+  const clearBatchWizardPrefill = useApp((s) => s.clearBatchWizardPrefill);
   const settings = useApp((s) => s.settings);
   const tasks = useApp((s) => s.tasks);
   const languages = useApp((s) => s.languages);
@@ -73,11 +77,11 @@ export function BatchWizard() {
     autoCorrect: Boolean(transcribeTask?.autoCorrect ?? false),
     language: defaultLanguage,
     note: "",
-    concurrency: settings.batchConcurrency,
-    delaySec: settings.batchDelaySec,
-    jitter: settings.batchJitter,
-    retries: settings.batchRetries,
-    chunkWords: settings.translateChunkWords,
+    concurrency: clampSetting("concurrency", settings.batchConcurrency),
+    delaySec: clampSetting("delaySec", settings.batchDelaySec),
+    jitter: typeof settings.batchJitter === "boolean" ? settings.batchJitter : BATCH_DEFAULTS.jitter,
+    retries: clampSetting("retries", settings.batchRetries),
+    chunkWords: clampSetting("chunkWords", settings.translateChunkWords),
   }));
 
   // Compute duplicate paths against the in-app library for the current kind & target language.
@@ -99,7 +103,7 @@ export function BatchWizard() {
   }, [scan, kind, wizardSettings.language, libraryItems, findDuplicate]);
 
   const applyScanResult = useCallback(
-    (result: ScanResult, nextSource: JobSource, targetKind: JobKind) => {
+    (result: ScanResult, nextSource: JobSource, targetKind: JobKind, customTitle?: string) => {
       if (result.files.length === 0) {
         setScanError(t("batch.wizard.source.emptyError"));
         return;
@@ -123,24 +127,36 @@ export function BatchWizard() {
           });
         if (!isDup) nextSelected.add(f.path);
       }
+      // If every file in a single-file/manual prefill was already done, still check all so user can review cleanly.
+      if (nextSelected.size === 0 && result.files.length === 1) {
+        nextSelected.add(result.files[0].path);
+      }
       setSelectedPaths(nextSelected);
 
       setWizardSettings((prev) => ({
         ...prev,
-        title: buildDefaultWizardTitle(targetKind, nextSource, result.files, i18n.language),
+        title: customTitle?.trim() || buildDefaultWizardTitle(targetKind, nextSource, result.files, i18n.language),
       }));
       setStep(3);
     },
     [settings.batchSkipDone, wizardSettings.language, i18n.language, t],
   );
 
+  // Consume pre-scanned wizard payloads (from drag & drop or composer long-text suggestion).
+  useEffect(() => {
+    if (!prefill) return;
+    setKind(prefill.kind);
+    applyScanResult(prefill.scan, prefill.source, prefill.kind, prefill.title);
+    clearBatchWizardPrefill();
+  }, [prefill, applyScanResult, clearBatchWizardPrefill]);
+
   // Re-sync default selection if initialKind changes externally while on step 1
   useEffect(() => {
-    if (initialKind && !kind) {
+    if (initialKind && !kind && !prefill) {
       setKind(initialKind);
       setStep(2);
     }
-  }, [initialKind, kind]);
+  }, [initialKind, kind, prefill]);
 
   const handleSelectKind = (picked: JobKind) => {
     if (kind !== picked) {
@@ -262,6 +278,34 @@ export function BatchWizard() {
     (step === 1 && !!kind) ||
     (step === 2 && !!scan && scan.files.length > 0 && !scanning) ||
     (step === 3 && selectedFiles.length > 0);
+
+  const step4Summary = useMemo(() => {
+    if (step !== 4 || !kind || selectedFiles.length === 0) return "";
+    const requests = estimateJobRequests(selectedFiles, kind, {
+      chunkWords: wizardSettings.chunkWords,
+      autoCorrect: wizardSettings.autoCorrect,
+    });
+    const [minSecs, maxSecs] = estimateBatchDurationRange(selectedFiles, kind, {
+      concurrency: wizardSettings.concurrency,
+      delaySec: wizardSettings.delaySec,
+      chunkWords: wizardSettings.chunkWords,
+      autoCorrect: wizardSettings.autoCorrect,
+    });
+    return t("batch.wizard.settings.summaryLine", {
+      files: formatCount(selectedFiles.length),
+      requests: formatCount(requests),
+      estimate: formatTimeRange(minSecs, maxSecs),
+    });
+  }, [
+    step,
+    kind,
+    selectedFiles,
+    wizardSettings.chunkWords,
+    wizardSettings.autoCorrect,
+    wizardSettings.concurrency,
+    wizardSettings.delaySec,
+    t,
+  ]);
 
   const PrevIcon = isRtl ? ArrowRight : ArrowLeft;
   const NextIcon = isRtl ? ArrowLeft : ArrowRight;
@@ -406,8 +450,8 @@ export function BatchWizard() {
         </AnimatePresence>
       </div>
 
-      {/* Footer navigation (steps 1–3) */}
-      <footer className="shrink-0 border-t border-border/70 bg-card/45 px-6 py-3">
+      {/* Sticky footer navigation (steps 1–4) */}
+      <footer className="shrink-0 border-t border-border/70 bg-card/65 px-6 py-3 backdrop-blur-xs">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
           <div>
             {step > 1 && (
@@ -422,8 +466,13 @@ export function BatchWizard() {
               </Button>
             )}
           </div>
-          <div>
-            {step < 4 && (
+          <div className="flex items-center gap-3">
+            {step === 4 && step4Summary && (
+              <span className="hidden text-xs font-medium text-muted-foreground tabular-nums sm:inline">
+                {step4Summary}
+              </span>
+            )}
+            {step < 4 ? (
               <Button
                 size="sm"
                 disabled={!canGoNext}
@@ -432,6 +481,16 @@ export function BatchWizard() {
               >
                 {t("batch.wizard.next")}
                 <NextIcon className="size-3.5" />
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                disabled={starting || selectedFiles.length === 0}
+                onClick={handleStart}
+                className="h-9 min-w-32 rounded-xl px-5 font-bold shadow-xs"
+              >
+                <Play className="size-3.5 fill-current" />
+                {starting ? t("batch.wizard.starting") : t("batch.wizard.start")}
               </Button>
             )}
           </div>

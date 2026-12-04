@@ -57,17 +57,25 @@ export async function getFileAttachment(path: string): Promise<FileAttachment> {
   }
 }
 
-export async function pickTextFile(): Promise<{ path: string; text: string } | null> {
+export async function pickTextFile(
+  allowDocuments = false,
+): Promise<{ path: string; text?: string; attachment?: FileAttachment } | null> {
   if (!inTauri) return null;
+  const exts = allowDocuments ? DOCUMENT_EXTENSIONS : TEXT_EXTENSIONS;
+  const filterName = allowDocuments ? i18n.t("io.filters.documents") : i18n.t("io.filters.text");
   const path = await open({
     multiple: false,
     directory: false,
     filters: [
-      { name: i18n.t("io.filters.text"), extensions: TEXT_EXTENSIONS },
+      { name: filterName, extensions: exts },
       { name: i18n.t("io.filters.allFiles"), extensions: ["*"] },
     ],
   });
   if (!path || Array.isArray(path)) return null;
+  const ext = extOf(path);
+  if (ext === "pdf" || ext === "docx") {
+    return { path, attachment: await getFileAttachment(path) };
+  }
   return { path, text: await readTextFile(path) };
 }
 

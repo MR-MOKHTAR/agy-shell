@@ -196,6 +196,14 @@
       "dropAudio": "Drop audio file here",
       "dropText": "Drop text file here",
       "dropTextHint": "File text will be loaded into the composer ({{extensions}})"
+    },
+    "longTextSuggestion": {
+      "message": "This text is long — translate it accurately part by part with Batch translation?",
+      "docMessage": "This file ({{name}}) can be translated accurately part by part with Batch translation.",
+      "action": "Batch translate",
+      "dismiss": "Dismiss suggestion",
+      "preparing": "Preparing…",
+      "prepareFailed": "Could not prepare the file for batch translation."
     }
   },
   "chat": {
@@ -239,6 +247,11 @@
       "stoppedDefault": "Response stopped.",
       "resend": "Resend",
       "saveToFile": "Save to file",
+      "saveToLibrary": "Save to library",
+      "inLibrary": "In library",
+      "savedToLibrary": "Saved to library.",
+      "saveToLibraryFailed": "Could not save to library.",
+      "openInLibrary": "Open",
       "normalView": "Normal view",
       "compareOriginal": "Compare with original",
       "closeCliDetails": "Hide CLI details",
@@ -490,7 +503,39 @@
     "close": "Close",
     "navAria": "Settings sections",
     "tabs": {
-      "model": {
+      "batch": {
+      "title": "Batch processing",
+      "hint": "Default settings for batch transcription, long-document translation, and library storage.",
+      "resetDefaults": "Reset to defaults",
+      "resetToast": "Batch settings restored to defaults.",
+      "pace": {
+        "title": "Pace & safety",
+        "description": "Sending requests steadily with short rests between them protects your account and helps avoid rate limits."
+      },
+      "documents": {
+        "title": "Long documents",
+        "hint": "Control how long texts, Word files, and PDF books are split for translation.",
+        "bookPartsHint": "A 500-page book (~150,000 words) will become about {{parts}} parts.",
+        "pdfDirectNote": "PDFs (including scanned books) are read directly page by page by the model — no fragile text extraction needed."
+      },
+      "library": {
+        "title": "Library & storage",
+        "hint": "Manage duplicate skipping and local storage.",
+        "skipDoneLabel": "Skip files that are already done",
+        "skipDoneHint": "In new batch jobs, files already saved in your library for the same task are unchecked automatically.",
+        "storageLabel": "Library storage used",
+        "storageHint": "{{items}} saved items ({{words}} words)",
+        "clearPdfLabel": "Temporary PDF parts",
+        "clearPdfHint": "Split PDF parts are cached for fast resume; you can safely clear them after your jobs finish.",
+        "clearPdfButton": "Clear temporary parts",
+        "clearingPdf": "Clearing…",
+        "clearedPdfWithSize": "Cleared temporary PDF parts ({{size}} freed).",
+        "clearedPdfSuccess": "Temporary PDF parts cleared.",
+        "clearedPdfEmpty": "No temporary PDF parts to clear.",
+        "clearedPdfFailed": "Could not clear temporary PDF parts."
+      }
+    },
+    "model": {
         "label": "Model & responses",
         "hint": "Choose the default AI model and thinking effort"
       },
@@ -506,6 +551,10 @@
         "label": "Tasks",
         "hint": "Edit prompts and create custom tasks"
       },
+      "batch": {
+        "label": "Batch",
+        "hint": "Pace & safety, long documents, and library storage"
+      },
       "backup": {
         "label": "Backup",
         "hint": "Export, import, and reset settings"
@@ -513,6 +562,38 @@
       "advanced": {
         "label": "Advanced",
         "hint": "Execution options, global preamble, and CLI flags"
+      }
+    },
+    "batch": {
+      "title": "Batch processing",
+      "hint": "Default settings for batch transcription, long-document translation, and library storage.",
+      "resetDefaults": "Reset to defaults",
+      "resetToast": "Batch settings restored to defaults.",
+      "pace": {
+        "title": "Pace & safety",
+        "description": "Sending requests steadily with short rests between them protects your account and helps avoid rate limits."
+      },
+      "documents": {
+        "title": "Long documents",
+        "hint": "Control how long texts, Word files, and PDF books are split for translation.",
+        "bookPartsHint": "A 500-page book (~150,000 words) will become about {{parts}} parts.",
+        "pdfDirectNote": "PDFs (including scanned books) are read directly page by page by the model — no fragile text extraction needed."
+      },
+      "library": {
+        "title": "Library & storage",
+        "hint": "Manage duplicate skipping and local storage.",
+        "skipDoneLabel": "Skip files that are already done",
+        "skipDoneHint": "In new batch jobs, files already saved in your library for the same task are unchecked automatically.",
+        "storageLabel": "Library storage used",
+        "storageHint": "{{items}} saved items ({{words}} words)",
+        "clearPdfLabel": "Temporary PDF parts",
+        "clearPdfHint": "Split PDF parts are cached for fast resume; you can safely clear them after your jobs finish.",
+        "clearPdfButton": "Clear temporary parts",
+        "clearingPdf": "Clearing…",
+        "clearedPdfWithSize": "Cleared temporary PDF parts ({{size}} freed).",
+        "clearedPdfSuccess": "Temporary PDF parts cleared.",
+        "clearedPdfEmpty": "No temporary PDF parts to clear.",
+        "clearedPdfFailed": "Could not clear temporary PDF parts."
       }
     },
     "model": {
@@ -1292,19 +1373,82 @@
     },
     "library": {
       "title": "Library",
-      "subtitle": "All your transcribed and translated outputs are organized here.",
+      "subtitle": "All your transcripts, translations, and saved chat answers are organized here.",
       "collectionsCount": "{{n}} collections",
       "itemsCount": "{{n}} items",
       "wordsCount": "{{n}} words",
       "emptyTitle": "Your library is empty",
-      "emptyHint": "Run your first batch job and every output will appear here automatically.",
+      "emptyHint": "Run your first batch job or save answers from chat and everything will stay organized here, ready to read or export.",
       "newBatch": "Start batch job",
       "allCollections": "Collections",
       "selectItemHint": "Select an item to read its text.",
       "loadingText": "Loading text…",
       "exportCollection": "Export collection…",
       "copyText": "Copy text",
-      "copiedText": "Copied"
+      "copiedText": "Copied",
+      "searchPlaceholder": "Search collections, titles, or file names…",
+      "clearSearch": "Clear search",
+      "filters": {
+        "all": "All",
+        "transcribe": "Transcripts",
+        "translate": "Translations",
+        "chat": "From chats",
+        "favorites": "Favorites"
+      },
+      "sort": {
+        "ariaLabel": "Sort collections",
+        "newest": "Newest",
+        "name": "Name"
+      },
+      "collection": {
+        "optionsAria": "Collection options",
+        "pin": "Pin",
+        "unpin": "Unpin",
+        "rename": "Rename",
+        "renameAria": "New collection name",
+        "exportAll": "Export all…",
+        "openJob": "Open related job",
+        "delete": "Delete collection",
+        "deleteTitle": "Delete \"{{title}}\"?",
+        "deleteDesc": "All items in this collection will be removed from the library only. Your original files on disk remain completely untouched.",
+        "deleteConfirm": "Remove from library",
+        "deletedToast": "Collection removed from library.",
+        "emptyCollection": "This collection has no items yet."
+      },
+      "noMatchesTitle": "No matching items",
+      "noMatchesHint": "Try changing your search query or active filter to see other collections.",
+      "clearFilters": "Show all",
+      "item": {
+        "favoriteAdd": "Add to favorites",
+        "favoriteRemove": "Remove from favorites",
+        "rename": "Rename",
+        "renameAria": "New item title",
+        "delete": "Delete item",
+        "deleteTitle": "Delete \"{{title}}\" from library?",
+        "deleteDesc": "This item will be removed from the library only. Your original file on disk will remain untouched.",
+        "deleteConfirm": "Remove from library",
+        "deletedToast": "Item removed from library.",
+        "continueInChat": "Continue in chat",
+        "continueTranslate": "Translate in new chat",
+        "continueCorrect": "Bookish correction in new chat",
+        "continueSummarize": "Summarize in new chat",
+        "continueFree": "Free chat in new chat",
+        "showSource": "Show source file",
+        "showSourceDesktopOnly": "Showing source files is only available in the desktop app.",
+        "showSourceFailed": "Could not reveal the source file.",
+        "loadMoreSections": "Show more sections ({{shown}} of {{total}})",
+        "showAllSections": "Show all"
+      },
+      "nav": {
+        "backToCollections": "Collections",
+        "backToItems": "Items"
+      },
+      "footer": {
+        "summary": "{{items}} items • {{words}} words • {{size}}",
+        "openFolder": "Open library folder",
+        "openFolderDesktopOnly": "Opening the library folder is only available in the desktop app.",
+        "openFolderFailed": "Could not open the library folder."
+      }
     }
   }
 }

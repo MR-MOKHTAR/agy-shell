@@ -1,10 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import i18n from "@/i18n";
+import type { ScanResult } from "./batch-api";
 import type { FileAttachment } from "./io";
 import { BATCH_DEFAULTS, clampSetting } from "./jobs/limits";
 import { useJobs } from "./jobs/store";
-import type { JobKind } from "./jobs/types";
+import type { JobKind, JobSource } from "./jobs/types";
 import {
   DEFAULT_PREAMBLE,
   DEFAULT_TASKS,
@@ -31,9 +32,16 @@ function coerceBackgroundId(id?: string): BackgroundId {
 }
 export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
-export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
+export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "batch" | "backup" | "advanced";
 export type ExportFormat = "docx" | "pdf" | "txt" | "md";
 export type MainView = "chat" | "batch-new" | "job" | "library";
+
+export interface BatchWizardPrefill {
+  kind: JobKind;
+  source: JobSource;
+  scan: ScanResult;
+  title?: string;
+}
 
 export interface ChatGroup {
   id: string;
@@ -215,7 +223,10 @@ interface AppState {
 
   mainView: MainView;
   batchWizardKind: JobKind | null;
+  batchWizardPrefill: BatchWizardPrefill | null;
   libraryCollectionId: string | null;
+  libraryItemId: string | null;
+  pendingBatchDoc: FileAttachment | null;
 
   set: (patch: Partial<AppState>) => void;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -237,9 +248,11 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
-  openBatchWizard: (kind?: JobKind) => void;
+  openBatchWizard: (kind?: JobKind, prefill?: BatchWizardPrefill) => void;
+  clearBatchWizardPrefill: () => void;
   openJob: (jobId: string) => void;
-  openLibrary: (collectionId?: string) => void;
+  openLibrary: (collectionId?: string, itemId?: string) => void;
+  setPendingBatchDoc: (doc: FileAttachment | null) => void;
 
   newChat: () => void;
   selectSession: (id: string) => void;
@@ -284,7 +297,10 @@ export const useApp = create<AppState>()(
 
       mainView: "chat",
       batchWizardKind: null,
+      batchWizardPrefill: null,
       libraryCollectionId: null,
+      libraryItemId: null,
+      pendingBatchDoc: null,
 
       set: (patch) => set(patch),
       updateSettings: (patch) =>
@@ -368,7 +384,7 @@ export const useApp = create<AppState>()(
       setText: (text) => set({ text }),
       setFile: (file) => set({ file }),
       setLanguage: (taskId, lang) => set((s) => ({ languages: { ...s.languages, [taskId]: lang } })),
-      clearInput: () => set({ text: "", file: null }),
+      clearInput: () => set({ text: "", file: null, pendingBatchDoc: null }),
       sendToComposer: (text, taskId) => {
         set((s) => ({
           text,
@@ -383,22 +399,28 @@ export const useApp = create<AppState>()(
       openSettings: (tab = "model", taskId = null) =>
         set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
 
-      openBatchWizard: (kind) =>
+      openBatchWizard: (kind, prefill) =>
         set({
           mainView: "batch-new",
-          batchWizardKind: kind ?? null,
+          batchWizardKind: prefill?.kind ?? kind ?? null,
+          batchWizardPrefill: prefill ?? null,
         }),
+
+      clearBatchWizardPrefill: () => set({ batchWizardPrefill: null }),
 
       openJob: (jobId) => {
         useJobs.getState().setActiveJob(jobId);
         set({ mainView: "job" });
       },
 
-      openLibrary: (collectionId) =>
+      openLibrary: (collectionId, itemId) =>
         set({
           mainView: "library",
           libraryCollectionId: collectionId ?? null,
+          libraryItemId: itemId ?? null,
         }),
+
+      setPendingBatchDoc: (doc) => set({ pendingBatchDoc: doc }),
 
       newChat: () => {
         set({ activeSessionId: null, mainView: "chat" });
@@ -612,11 +634,14 @@ export const useApp = create<AppState>()(
               p.settings?.batchConcurrency ?? BATCH_DEFAULTS.concurrency,
             ),
             batchDelaySec: clampSetting("delaySec", p.settings?.batchDelaySec ?? BATCH_DEFAULTS.delaySec),
+            batchJitter: typeof p.settings?.batchJitter === "boolean" ? p.settings.batchJitter : BATCH_DEFAULTS.jitter,
             batchRetries: clampSetting("retries", p.settings?.batchRetries ?? BATCH_DEFAULTS.retries),
             translateChunkWords: clampSetting(
               "chunkWords",
               p.settings?.translateChunkWords ?? BATCH_DEFAULTS.chunkWords,
             ),
+            batchSkipDone:
+              typeof p.settings?.batchSkipDone === "boolean" ? p.settings.batchSkipDone : BATCH_DEFAULTS.skipDone,
           },
           tasks: mergedTasks,
           taskId: p.taskId && mergedTasks.some((t) => t.id === p.taskId) ? p.taskId : current.taskId,

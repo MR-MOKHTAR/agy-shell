@@ -18,7 +18,7 @@ export function JobActivityLog({ entries }: { entries: JobLogEntry[] }) {
       onOpenChange={setOpen}
       className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
     >
-      <CollapsibleTrigger className="flex w-full items-center gap-2 px-5 py-3.5 text-start text-xs font-bold text-muted-foreground transition-colors outline-none hover:bg-muted/35 hover:text-foreground">
+      <CollapsibleTrigger className="flex w-full items-center gap-2 px-5 py-3.5 text-start text-xs font-bold text-muted-foreground transition-colors outline-none hover:bg-muted/35 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset">
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
         <ScrollText className="size-3.5 text-primary/80" />
         <span>{t("batch.job.log.heading", { n: fa(entries.length) })}</span>

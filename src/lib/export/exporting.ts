@@ -8,8 +8,9 @@ import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { toast } from "sonner";
 
 import i18n from "@/i18n";
-import { type Block, readDocument, toPrintHtml, toText } from "@/lib/export/docmodel";
+import { type Block, type Para, type Run, readDocument, toPrintHtml, toText } from "@/lib/export/docmodel";
 import { nameOf } from "@/lib/io";
+import { markdownToBlocks } from "@/lib/library/export";
 import { isRtl } from "@/lib/rtl";
 import { type ChatMessage, type ExportFormat, useApp } from "@/lib/store";
 import { taskTitleForMessage } from "@/lib/tasks";
@@ -54,6 +55,8 @@ function buildBlocks(el: HTMLElement | null | undefined, fallbackText: string): 
   }
   const clean = fallbackText.trim();
   if (!clean) return [];
+  const parsed = markdownToBlocks(clean);
+  if (parsed.length > 0) return parsed;
   return clean.split(/\n{2,}/).map((para) => ({
     kind: "p",
     runs: [{ text: para }],
@@ -65,10 +68,68 @@ function escHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function resolveAnswerHtml(el: HTMLElement | null | undefined, fallbackText: string): string {
+function runsToSimpleHtml(runs: Run[]): string {
+  return runs
+    .map((r) => {
+      let h = escHtml(r.text).replace(/\n/g, "<br>");
+      if (r.code) h = `<code>${h}</code>`;
+      if (r.b) h = `<strong>${h}</strong>`;
+      if (r.i) h = `<em>${h}</em>`;
+      if (r.s) h = `<del>${h}</del>`;
+      if (r.href) h = `<a href="${escHtml(r.href)}">${h}</a>`;
+      return h;
+    })
+    .join("");
+}
+
+function paraToSimpleHtml(p: Para): string {
+  const dir = p.rtl ? "rtl" : "ltr";
+  const inner = runsToSimpleHtml(p.runs);
+  if (p.heading) {
+    const tag = `h${Math.min(Math.max(p.heading, 1), 6)}`;
+    return `<${tag} dir="${dir}">${inner}</${tag}>`;
+  }
+  if (p.quote) {
+    return `<blockquote dir="${dir}"><p dir="${dir}">${inner}</p></blockquote>`;
+  }
+  if (p.marker) {
+    return `<p dir="${dir}">${escHtml(p.marker)} ${inner}</p>`;
+  }
+  return `<p dir="${dir}">${inner}</p>`;
+}
+
+function blocksToPrintContentHtml(blocks: Block[]): string {
+  return blocks
+    .map((b) => {
+      if (b.kind === "hr") return "<hr>";
+      if (b.kind === "pre") return `<pre dir="ltr"><code>${escHtml(b.text)}</code></pre>`;
+      if (b.kind === "p") return paraToSimpleHtml(b);
+      const rows = b.rows
+        .map(
+          (row, ri) =>
+            "<tr>" +
+            row
+              .map((cell) => {
+                const tag = b.header && ri === 0 ? "th" : "td";
+                const body = cell.map((p) => paraToSimpleHtml(p)).join("");
+                return `<${tag}>${body}</${tag}>`;
+              })
+              .join("") +
+            "</tr>",
+        )
+        .join("");
+      return `<table dir="${b.rtl ? "rtl" : "ltr"}">${rows}</table>`;
+    })
+    .join("\n");
+}
+
+function resolveAnswerHtml(el: HTMLElement | null | undefined, fallbackText: string, blocks?: Block[]): string {
   if (el && el.innerHTML.trim()) return el.innerHTML;
+  if (blocks && blocks.length > 0) return blocksToPrintContentHtml(blocks);
   const clean = fallbackText.trim();
   if (!clean) return "";
+  const parsed = markdownToBlocks(clean);
+  if (parsed.length > 0) return blocksToPrintContentHtml(parsed);
   return clean
     .split(/\n{2,}/)
     .map((p) => `<p dir="auto">${escHtml(p).replace(/\n/g, "<br>")}</p>`)
@@ -332,12 +393,17 @@ function exportFilterName(format: ExportFormat): string {
   }
 }
 
+export interface SaveDocumentTarget {
+  title: string;
+  text: string;
+  el?: HTMLElement | null;
+}
+
 /** Build a temporary Word (.docx) file and open it directly in Word / the default .docx app. */
-export async function openAnswerInWord(target: { msg: ChatMessage; el?: HTMLElement | null }): Promise<boolean> {
+export async function openDocumentInWord(target: SaveDocumentTarget): Promise<boolean> {
   const state = useApp.getState();
-  const el = target.el ?? findAnswerDocElement(target.msg.id);
-  const blocks = buildBlocks(el, target.msg.text);
-  const rawMarkdown = target.msg.text.trim();
+  const blocks = buildBlocks(target.el, target.text);
+  const rawMarkdown = target.text.trim();
   if (!rawMarkdown && blocks.length === 0) {
     toast.error(i18n.t("export.toasts.noResult"));
     return false;
@@ -348,9 +414,7 @@ export async function openAnswerInWord(target: { msg: ChatMessage; el?: HTMLElem
     return false;
   }
 
-  const title =
-    taskTitleForMessage(target.msg.taskId, target.msg.taskTitle, state.tasks) ||
-    i18n.t("chat.assistant.resultTitle");
+  const title = target.title.trim() || i18n.t("chat.assistant.resultTitle");
   const fileName = `${sanitizeFileName(title)} ${formatTimestamp()}.docx`;
 
   const toastId = toast.loading(i18n.t("export.toasts.openingInWord"));
@@ -371,7 +435,7 @@ export async function openAnswerInWord(target: { msg: ChatMessage; el?: HTMLElem
       action: {
         label: i18n.t("export.actions.savePermanently"),
         onClick: () => {
-          void saveAnswer("docx", target);
+          void saveDocument("docx", target);
         },
       },
     });
@@ -385,15 +449,24 @@ export async function openAnswerInWord(target: { msg: ChatMessage; el?: HTMLElem
   }
 }
 
-/** Export a finished assistant answer as Word (.docx), PDF (.pdf), plain text (.txt), or Markdown (.md). */
-export async function saveAnswer(
-  format: ExportFormat,
-  target: { msg: ChatMessage; el?: HTMLElement | null },
-): Promise<boolean> {
+/** Build a temporary Word (.docx) file for a chat answer and open it in Word. */
+export async function openAnswerInWord(target: { msg: ChatMessage; el?: HTMLElement | null }): Promise<boolean> {
   const state = useApp.getState();
-  const el = target.el ?? findAnswerDocElement(target.msg.id);
-  const blocks = buildBlocks(el, target.msg.text);
-  const rawMarkdown = target.msg.text.trim();
+  const title =
+    taskTitleForMessage(target.msg.taskId, target.msg.taskTitle, state.tasks) ||
+    i18n.t("chat.assistant.resultTitle");
+  return openDocumentInWord({
+    title,
+    text: target.msg.text,
+    el: target.el ?? findAnswerDocElement(target.msg.id),
+  });
+}
+
+/** Export a rendered document or Markdown text as Word (.docx), PDF (.pdf), plain text (.txt), or Markdown (.md). */
+export async function saveDocument(format: ExportFormat, target: SaveDocumentTarget): Promise<boolean> {
+  const state = useApp.getState();
+  const blocks = buildBlocks(target.el, target.text);
+  const rawMarkdown = target.text.trim();
   if (!rawMarkdown && blocks.length === 0) {
     toast.error(i18n.t("export.toasts.noResult"));
     return false;
@@ -401,13 +474,11 @@ export async function saveAnswer(
 
   state.updateSettings({ lastExportFormat: format });
 
-  const title =
-    taskTitleForMessage(target.msg.taskId, target.msg.taskTitle, state.tasks) ||
-    i18n.t("chat.assistant.resultTitle");
+  const title = target.title.trim() || i18n.t("chat.assistant.resultTitle");
   const fileName = `${sanitizeFileName(title)} ${formatTimestamp()}.${format}`;
 
   if (format === "pdf") {
-    const contentHtml = resolveAnswerHtml(el, rawMarkdown);
+    const contentHtml = resolveAnswerHtml(target.el, rawMarkdown, blocks);
     const plain = toText(blocks) || rawMarkdown;
     const rtl = isRtl(plain);
     const dateLabel = formatPrintDate();
@@ -555,6 +626,22 @@ export async function saveAnswer(
     });
     return false;
   }
+}
+
+/** Export a finished assistant answer as Word (.docx), PDF (.pdf), plain text (.txt), or Markdown (.md). */
+export async function saveAnswer(
+  format: ExportFormat,
+  target: { msg: ChatMessage; el?: HTMLElement | null },
+): Promise<boolean> {
+  const state = useApp.getState();
+  const title =
+    taskTitleForMessage(target.msg.taskId, target.msg.taskTitle, state.tasks) ||
+    i18n.t("chat.assistant.resultTitle");
+  return saveDocument(format, {
+    title,
+    text: target.msg.text,
+    el: target.el ?? findAnswerDocElement(target.msg.id),
+  });
 }
 
 /** Save the newest finished answer in the active chat using the last chosen format. */

@@ -258,14 +258,20 @@ export async function pdfSplit(path: string, ranges: [number, number][]): Promis
 
 export async function readDocumentText(path: string): Promise<string> {
   if (!inTauri) {
+    if (path.startsWith("/mock-appdata/")) {
+      const rel = path.slice("/mock-appdata/".length);
+      const saved = localStorage.getItem(APPDATA_PREFIX + rel);
+      if (saved !== null) return saved;
+    }
     return generateMockDocumentText(path);
   }
   return invoke<string>("read_document_text", { path });
 }
 
-export async function clearPdfChunks(): Promise<void> {
-  if (!inTauri) return;
-  return invoke<void>("clear_pdf_chunks");
+export async function clearPdfChunks(): Promise<number | null> {
+  if (!inTauri) return 0;
+  const freed = await invoke<number | null | undefined>("clear_pdf_chunks");
+  return typeof freed === "number" ? freed : null;
 }
 
 // ---------------------------------------------------------------------------

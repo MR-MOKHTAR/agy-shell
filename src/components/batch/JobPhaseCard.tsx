@@ -317,7 +317,7 @@ export function JobPhaseCard({
                     <Sparkles className="size-4" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="truncate text-sm font-bold text-foreground">
+                    <h3 className="truncate text-sm font-bold text-foreground" title={primaryFile.name}>
                       <Trans
                         i18nKey="batch.job.phase.workingTitle"
                         values={{ name: primaryFile.name }}

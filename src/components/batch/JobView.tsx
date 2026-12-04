@@ -69,6 +69,7 @@ export function JobView() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleCanceledRef = useRef(false);
 
   // Tick every second while the job is actively running to update elapsed time smoothly.
   const isRunning = job?.status === "running";
@@ -81,6 +82,7 @@ export function JobView() {
 
   useEffect(() => {
     if (editingTitle) {
+      titleCanceledRef.current = false;
       requestAnimationFrame(() => titleInputRef.current?.select());
     }
   }, [editingTitle]);
@@ -144,8 +146,14 @@ export function JobView() {
   const canStop = job.status === "running" || job.status === "paused";
 
   const commitTitle = (save: boolean) => {
+    if (!save) {
+      titleCanceledRef.current = true;
+      setEditingTitle(false);
+      return;
+    }
+    if (titleCanceledRef.current) return;
     const clean = titleDraft.trim();
-    if (save && clean && clean !== job.title) {
+    if (clean && clean !== job.title) {
       patchJob(job.id, () => ({ title: clean }));
     }
     setEditingTitle(false);
@@ -183,8 +191,13 @@ export function JobView() {
                     aria-label={t("batch.job.editTitleAria")}
                     onChange={(e) => setTitleDraft(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") commitTitle(true);
-                      if (e.key === "Escape") commitTitle(false);
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitTitle(true);
+                      } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        commitTitle(false);
+                      }
                     }}
                     onBlur={() => commitTitle(true)}
                     className="h-8 min-w-44 rounded-lg border border-primary/50 bg-background px-2.5 text-sm font-bold text-foreground outline-none ring-2 ring-primary/20"
@@ -199,7 +212,7 @@ export function JobView() {
                     aria-label={t("batch.job.editTitleAria")}
                     className="group inline-flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-0.5 text-start outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
-                    <h1 className="truncate text-base font-bold text-foreground" dir="auto">
+                    <h1 className="truncate text-base font-bold text-foreground" dir="auto" title={job.title}>
                       {job.title}
                     </h1>
                     <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />

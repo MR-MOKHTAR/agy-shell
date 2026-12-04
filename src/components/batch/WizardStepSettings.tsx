@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { ScannedFile } from "@/lib/batch-api";
-import { BATCH_LIMITS } from "@/lib/jobs/limits";
+import { BATCH_LIMITS, clampSetting } from "@/lib/jobs/limits";
 import { estimateJobRequests } from "@/lib/jobs/planner";
 import type { JobKind } from "@/lib/jobs/types";
 import { fa } from "@/lib/rtl";
@@ -280,7 +280,7 @@ export function WizardStepSettings({
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => onChange({ concurrency: n })}
+                    onClick={() => onChange({ concurrency: clampSetting("concurrency", n) })}
                     className={cn(
                       "min-w-9 rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                       active
@@ -312,7 +312,7 @@ export function WizardStepSettings({
               max={BATCH_LIMITS.delaySec[1]}
               step={1}
               value={value.delaySec}
-              onChange={(e) => onChange({ delaySec: Number(e.target.value) })}
+              onChange={(e) => onChange({ delaySec: clampSetting("delaySec", Number(e.target.value)) })}
               className="h-2 w-full cursor-pointer accent-primary"
             />
             <div className="flex justify-between text-[0.625rem] text-muted-foreground tabular-nums">
@@ -350,7 +350,7 @@ export function WizardStepSettings({
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => onChange({ retries: n })}
+                    onClick={() => onChange({ retries: clampSetting("retries", n) })}
                     className={cn(
                       "rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                       active
@@ -385,7 +385,7 @@ export function WizardStepSettings({
                 max={BATCH_LIMITS.chunkWords[1]}
                 step={500}
                 value={value.chunkWords}
-                onChange={(e) => onChange({ chunkWords: Number(e.target.value) })}
+                onChange={(e) => onChange({ chunkWords: clampSetting("chunkWords", Number(e.target.value)) })}
                 className="h-2 w-full cursor-pointer accent-primary"
               />
               <p className="text-[0.6875rem] leading-5 text-muted-foreground">

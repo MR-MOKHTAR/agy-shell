@@ -220,11 +220,11 @@ export function JobTimeline({
                 <button
                   type="button"
                   onClick={() => setCollapsedDirs((c) => ({ ...c, [key]: !c[key] }))}
-                  className="flex w-full items-center gap-2 bg-muted/35 px-5 py-2 text-start text-xs font-semibold text-muted-foreground transition-colors outline-none hover:bg-muted/60 hover:text-foreground"
+                  className="flex w-full items-center gap-2 bg-muted/35 px-5 py-2 text-start text-xs font-semibold text-muted-foreground transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
                 >
                   <ChevronDown className={cn("size-3.5 transition-transform", isCollapsed && "-rotate-90")} />
                   <Folder className="size-3.5 text-primary/80" />
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="min-w-0 flex-1 truncate" title={group.relDir || t("batch.units.rootFolder")}>
                     {group.relDir ? (
                       <bdi dir={isLatinName(group.relDir) ? "ltr" : "auto"}>{group.relDir}</bdi>
                     ) : (
@@ -275,7 +275,10 @@ export function JobTimeline({
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className={cn("truncate text-xs font-semibold", isRunning && "text-primary")}>
+                              <span
+                                className={cn("max-w-full truncate text-xs font-semibold", isRunning && "text-primary")}
+                                title={file.name}
+                              >
                                 <bdi dir={isLatinName(file.name) ? "ltr" : "auto"}>{file.name}</bdi>
                               </span>
                               <ChunkPills file={file} items={fItems} />
