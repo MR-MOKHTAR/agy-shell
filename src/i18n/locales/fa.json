@@ -994,5 +994,63 @@
       "restartNow": "راه‌اندازی مجدد اکنون",
       "downloadFromGithub": "دانلود از GitHub"
     }
+  },
+  "jobs": {
+    "defaultTitle": {
+      "transcribeFolder": "رونویسی پوشهٔ {{name}}",
+      "translateFolder": "ترجمهٔ پوشهٔ {{name}}",
+      "transcribeFile": "رونویسی {{name}}",
+      "translateFile": "ترجمهٔ {{name}}",
+      "transcribeGeneric": "رونویسی دسته‌ای ({{count}} فایل)",
+      "translateGeneric": "ترجمهٔ دسته‌ای ({{count}} فایل)"
+    },
+    "chores": {
+      "save": "ذخیرهٔ خروجی‌ها در کتابخانه",
+      "stats": "به‌روزرسانی آمار پیشرفت",
+      "persist": "ثبت وضعیت کار",
+      "prepare-next": "آماده‌سازی بخش بعدی",
+      "order": "مرتب‌سازی صف فایل‌ها"
+    },
+    "steps": {
+      "prepare": "آماده‌سازی",
+      "send": "ارسال به agy",
+      "think": "پردازش",
+      "write": "دریافت متن",
+      "save": "ذخیره"
+    },
+    "log": {
+      "created": "کار دسته‌ای با {{count}} فایل ساخته شد.",
+      "started": "اجرای کار آغاز شد.",
+      "queued": "در صف اجرا قرار گرفت؛ پس از پایان کار فعلی آغاز می‌شود.",
+      "paused": "کار متوقف (مکث) شد.",
+      "canceled": "کار لغو شد.",
+      "interrupted": "برنامه هنگام اجرا بسته شده بود؛ کار در حالت مکث بازیابی شد.",
+      "finished": "کار با موفقیت به پایان رسید.",
+      "retryingFailed": "تلاش دوباره برای موارد ناموفق آغاز شد.",
+      "skippedDuplicate": "فایل «{{name}}» قبلاً در کتابخانه وجود دارد؛ رد شد.",
+      "skippedEmpty": "فایل «{{name}}» خالی است؛ رد شد.",
+      "skippedUser": "فایل «{{name}}» توسط کاربر رد شد.",
+      "plannedChunks": "فایل «{{name}}» به {{count}} بخش تقسیم شد.",
+      "planError": "آماده‌سازی «{{name}}» ناموفق بود: {{error}}",
+      "pdfEncrypted": "فایل PDF «{{name}}» رمزگذاری شده و قابل خواندن نیست.",
+      "fileDone": "فایل «{{name}}» تکمیل و در کتابخانه ذخیره شد ({{words}} واژه).",
+      "itemRetry": "خطای موقت در «{{name}}»؛ تلاش دوباره {{attempt}} از {{max}} تا {{seconds}} ثانیه دیگر…",
+      "itemError": "پردازش «{{name}}» با خطا متوقف شد: {{error}}",
+      "librarySaveError": "ذخیرهٔ «{{name}}» در کتابخانه ناموفق بود: {{error}}",
+      "quotaPaused": "سهمیه به پایان رسید؛ کار موقتاً متوقف شد.",
+      "quotaPausedUntil": "سهمیه به پایان رسید؛ کار حدود {{minutes}} دقیقه دیگر به‌طور خودکار ادامه می‌یابد.",
+      "quotaAutoResume": "سهمیه تازه‌سازی شد؛ ادامهٔ خودکار کار…"
+    },
+    "errors": {
+      "pdfEncrypted": "این فایل PDF رمزگذاری شده است و نمی‌توان آن را پردازش کرد.",
+      "pdfSplitFailed": "تقسیم فایل PDF به بخش‌های کوچکتر ناموفق بود.",
+      "missingChunk": "فایل بخش ذخیره‌شده یافت نشد.",
+      "emptyResponse": "مدل پاسخ خالی برگرداند.",
+      "unknown": "خطای ناشناخته هنگام اجرا رخ داد."
+    },
+    "toasts": {
+      "finished": "«{{title}}» به پایان رسید ({{done}} فایل ذخیره شد).",
+      "finishedWithErrors": "«{{title}}» به پایان رسید ({{done}} موفق، {{error}} با خطا)."
+    }
   }
 }

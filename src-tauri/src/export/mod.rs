@@ -53,8 +53,16 @@ fn format_export_text(text: &str, windows: bool) -> Vec<u8> {
 
 #[tauri::command]
 pub async fn export_text(path: String, text: String) -> Result<(), String> {
+    let target = Path::new(&path);
+    if let Some(parent) = target.parent() {
+        if !parent.as_os_str().is_empty() {
+            tokio::fs::create_dir_all(parent)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+    }
     let bytes = format_export_text(&text, cfg!(windows));
-    tokio::fs::write(Path::new(&path), bytes)
+    tokio::fs::write(target, bytes)
         .await
         .map_err(|e| e.to_string())
 }

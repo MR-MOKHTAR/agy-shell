@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import i18n from "@/i18n";
 import type { FileAttachment } from "./io";
+import { BATCH_DEFAULTS, clampSetting } from "./jobs/limits";
 import {
   DEFAULT_PREAMBLE,
   DEFAULT_TASKS,
@@ -61,6 +62,12 @@ export interface Settings {
   trayHintShown: boolean;
   appUpdateAutoCheck: boolean;
   appUpdateSkippedVersion: string;
+  batchConcurrency: number;
+  batchDelaySec: number;
+  batchJitter: boolean;
+  batchRetries: number;
+  translateChunkWords: number;
+  batchSkipDone: boolean;
   groups: ChatGroup[];
 }
 
@@ -88,6 +95,12 @@ export const DEFAULT_SETTINGS: Settings = {
   trayHintShown: false,
   appUpdateAutoCheck: true,
   appUpdateSkippedVersion: "",
+  batchConcurrency: BATCH_DEFAULTS.concurrency,
+  batchDelaySec: BATCH_DEFAULTS.delaySec,
+  batchJitter: BATCH_DEFAULTS.jitter,
+  batchRetries: BATCH_DEFAULTS.retries,
+  translateChunkWords: BATCH_DEFAULTS.chunkWords,
+  batchSkipDone: BATCH_DEFAULTS.skipDone,
   groups: [],
 };
 
@@ -260,7 +273,23 @@ export const useApp = create<AppState>()(
       running: null,
 
       set: (patch) => set(patch),
-      updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      updateSettings: (patch) =>
+        set((s) => {
+          const next: Settings = { ...s.settings, ...patch };
+          if (patch.batchConcurrency !== undefined) {
+            next.batchConcurrency = clampSetting("concurrency", patch.batchConcurrency);
+          }
+          if (patch.batchDelaySec !== undefined) {
+            next.batchDelaySec = clampSetting("delaySec", patch.batchDelaySec);
+          }
+          if (patch.batchRetries !== undefined) {
+            next.batchRetries = clampSetting("retries", patch.batchRetries);
+          }
+          if (patch.translateChunkWords !== undefined) {
+            next.translateChunkWords = clampSetting("chunkWords", patch.translateChunkWords);
+          }
+          return { settings: next };
+        }),
       resetSettings: () =>
         set((s) => ({
           settings: {
@@ -464,7 +493,7 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "agyshell-v2",
-      version: 6,
+      version: 7,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return persisted as AppState;
         let next: Partial<AppState> = { ...(persisted as Partial<AppState>) };
@@ -481,6 +510,22 @@ export const useApp = create<AppState>()(
               settings: {
                 ...rest,
                 background: coerced,
+              },
+            };
+          }
+          if (version < 7 && next.settings) {
+            const s = next.settings as Partial<Settings>;
+            next = {
+              ...next,
+              settings: {
+                ...DEFAULT_SETTINGS,
+                ...next.settings,
+                batchConcurrency: clampSetting("concurrency", s.batchConcurrency ?? BATCH_DEFAULTS.concurrency),
+                batchDelaySec: clampSetting("delaySec", s.batchDelaySec ?? BATCH_DEFAULTS.delaySec),
+                batchJitter: typeof s.batchJitter === "boolean" ? s.batchJitter : BATCH_DEFAULTS.jitter,
+                batchRetries: clampSetting("retries", s.batchRetries ?? BATCH_DEFAULTS.retries),
+                translateChunkWords: clampSetting("chunkWords", s.translateChunkWords ?? BATCH_DEFAULTS.chunkWords),
+                batchSkipDone: typeof s.batchSkipDone === "boolean" ? s.batchSkipDone : BATCH_DEFAULTS.skipDone,
               },
             };
           }
@@ -529,6 +574,16 @@ export const useApp = create<AppState>()(
             ...(p.settings ?? {}),
             ...(isLegacyPreamble(storedPreamble) ? { preamble: DEFAULT_PREAMBLE } : {}),
             background: coerceBackgroundId(p.settings?.background),
+            batchConcurrency: clampSetting(
+              "concurrency",
+              p.settings?.batchConcurrency ?? BATCH_DEFAULTS.concurrency,
+            ),
+            batchDelaySec: clampSetting("delaySec", p.settings?.batchDelaySec ?? BATCH_DEFAULTS.delaySec),
+            batchRetries: clampSetting("retries", p.settings?.batchRetries ?? BATCH_DEFAULTS.retries),
+            translateChunkWords: clampSetting(
+              "chunkWords",
+              p.settings?.translateChunkWords ?? BATCH_DEFAULTS.chunkWords,
+            ),
           },
           tasks: mergedTasks,
           taskId: p.taskId && mergedTasks.some((t) => t.id === p.taskId) ? p.taskId : current.taskId,

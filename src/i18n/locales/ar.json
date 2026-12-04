@@ -1066,5 +1066,63 @@
       "restartNow": "إعادة التشغيل الآن",
       "downloadFromGithub": "التنزيل من GitHub"
     }
+  },
+  "jobs": {
+    "defaultTitle": {
+      "transcribeFolder": "تفريغ مجلد {{name}}",
+      "translateFolder": "ترجمة مجلد {{name}}",
+      "transcribeFile": "تفريغ {{name}}",
+      "translateFile": "ترجمة {{name}}",
+      "transcribeGeneric": "تفريغ دفعي ({{count}} ملف)",
+      "translateGeneric": "ترجمة دفعية ({{count}} ملف)"
+    },
+    "chores": {
+      "save": "حفظ المخرجات في المكتبة",
+      "stats": "تحديث إحصائيات التقدّم",
+      "persist": "حفظ حالة المهمة",
+      "prepare-next": "تجهيز الجزء التالي",
+      "order": "ترتيب قائمة الانتظار"
+    },
+    "steps": {
+      "prepare": "التجهيز",
+      "send": "الإرسال إلى agy",
+      "think": "المعالجة",
+      "write": "كتابة النص",
+      "save": "الحفظ"
+    },
+    "log": {
+      "created": "تم إنشاء مهمة دفعية تضم {{count}} ملف.",
+      "started": "بدأ تنفيذ المهمة.",
+      "queued": "أُضيفت إلى قائمة الانتظار وستبدأ بعد انتهاء المهمة الجارية.",
+      "paused": "تم إيقاف المهمة مؤقتًا.",
+      "canceled": "تم إلغاء المهمة.",
+      "interrupted": "أُغلق التطبيق أثناء التشغيل؛ تمت استعادة المهمة في وضع الإيقاف المؤقت.",
+      "finished": "اكتملت المهمة بنجاح.",
+      "retryingFailed": "بدأت إعادة محاولة العناصر الفاشلة.",
+      "skippedDuplicate": "الملف «{{name}}» موجود مسبقًا في المكتبة؛ تم تخطّيه.",
+      "skippedEmpty": "الملف «{{name}}» فارغ؛ تم تخطّيه.",
+      "skippedUser": "تم تخطّي الملف «{{name}}» بناءً على طلب المستخدم.",
+      "plannedChunks": "تم تقسيم الملف «{{name}}» إلى {{count}} أجزاء.",
+      "planError": "تعذّر تجهيز «{{name}}»: {{error}}",
+      "pdfEncrypted": "ملف PDF «{{name}}» مشفّر ولا يمكن قراءته.",
+      "fileDone": "اكتمل الملف «{{name}}» وحُفظ في المكتبة ({{words}} كلمة).",
+      "itemRetry": "خطأ مؤقت في «{{name}}»؛ إعادة المحاولة {{attempt}} من {{max}} خلال {{seconds}} ثانية…",
+      "itemError": "توقّفت معالجة «{{name}}» بسبب خطأ: {{error}}",
+      "librarySaveError": "تعذّر حفظ «{{name}}» في المكتبة: {{error}}",
+      "quotaPaused": "نفدت الحصة؛ تم إيقاف المهمة مؤقتًا.",
+      "quotaPausedUntil": "نفدت الحصة؛ ستستأنف المهمة تلقائيًا بعد نحو {{minutes}} دقيقة.",
+      "quotaAutoResume": "تجدّدت الحصة؛ جارٍ استئناف المهمة تلقائيًا…"
+    },
+    "errors": {
+      "pdfEncrypted": "ملف PDF هذا محمي بكلمة مرور ولا يمكن معالجته.",
+      "pdfSplitFailed": "تعذّر تقسيم ملف PDF إلى أجزاء.",
+      "missingChunk": "لم يتم العثور على ملف الجزء المحفوظ.",
+      "emptyResponse": "أعاد النموذج ردًا فارغًا.",
+      "unknown": "حدث خطأ غير معروف أثناء التشغيل."
+    },
+    "toasts": {
+      "finished": "اكتملت «{{title}}» (تم حفظ {{done}} ملف).",
+      "finishedWithErrors": "اكتملت «{{title}}» ({{done}} مكتمل، {{error}} مع أخطاء)."
+    }
   }
 }

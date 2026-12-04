@@ -994,5 +994,63 @@
       "restartNow": "Restart now",
       "downloadFromGithub": "Download from GitHub"
     }
+  },
+  "jobs": {
+    "defaultTitle": {
+      "transcribeFolder": "Transcribe folder {{name}}",
+      "translateFolder": "Translate folder {{name}}",
+      "transcribeFile": "Transcribe {{name}}",
+      "translateFile": "Translate {{name}}",
+      "transcribeGeneric": "Batch transcription ({{count}} files)",
+      "translateGeneric": "Batch translation ({{count}} files)"
+    },
+    "chores": {
+      "save": "Save outputs to library",
+      "stats": "Update progress stats",
+      "persist": "Save job state",
+      "prepare-next": "Prepare next chunk",
+      "order": "Refresh queue order"
+    },
+    "steps": {
+      "prepare": "Prepare",
+      "send": "Send to agy",
+      "think": "Process",
+      "write": "Write output",
+      "save": "Save"
+    },
+    "log": {
+      "created": "Created batch job with {{count}} files.",
+      "started": "Job started.",
+      "queued": "Queued; will start after the active job finishes.",
+      "paused": "Job paused.",
+      "canceled": "Job canceled.",
+      "interrupted": "App closed while running; recovered in paused state.",
+      "finished": "Job completed.",
+      "retryingFailed": "Retrying failed items.",
+      "skippedDuplicate": "Skipped \"{{name}}\" (already exists in the library).",
+      "skippedEmpty": "Skipped empty file \"{{name}}\".",
+      "skippedUser": "Skipped \"{{name}}\" by user.",
+      "plannedChunks": "Split \"{{name}}\" into {{count}} parts.",
+      "planError": "Failed to prepare \"{{name}}\": {{error}}",
+      "pdfEncrypted": "PDF \"{{name}}\" is encrypted and cannot be read.",
+      "fileDone": "Saved \"{{name}}\" to the library ({{words}} words).",
+      "itemRetry": "Transient error on \"{{name}}\"; retry {{attempt}} of {{max}} in {{seconds}}s…",
+      "itemError": "Failed to process \"{{name}}\": {{error}}",
+      "librarySaveError": "Failed to save \"{{name}}\" to the library: {{error}}",
+      "quotaPaused": "Quota exhausted; job paused.",
+      "quotaPausedUntil": "Quota exhausted; auto-resuming in about {{minutes}} min.",
+      "quotaAutoResume": "Quota window reset; resuming job automatically…"
+    },
+    "errors": {
+      "pdfEncrypted": "This PDF is encrypted and cannot be processed.",
+      "pdfSplitFailed": "Failed to split PDF into page ranges.",
+      "missingChunk": "Prepared chunk file could not be found.",
+      "emptyResponse": "The model returned an empty response.",
+      "unknown": "An unexpected error occurred during execution."
+    },
+    "toasts": {
+      "finished": "\"{{title}}\" finished ({{done}} files saved).",
+      "finishedWithErrors": "\"{{title}}\" finished ({{done}} saved, {{error}} failed)."
+    }
   }
 }

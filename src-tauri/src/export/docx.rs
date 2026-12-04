@@ -382,6 +382,11 @@ pub fn build_docx(blocks: &[Block], opts: &DocxOptions) -> std::io::Result<Vec<u
 }
 
 pub fn write_docx(blocks: &[Block], opts: &DocxOptions, path: &Path) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
     let bytes = build_docx(blocks, opts)?;
     std::fs::write(path, bytes)
 }

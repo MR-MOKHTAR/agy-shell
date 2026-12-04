@@ -20,6 +20,8 @@ import { useUiLanguage } from "@/i18n/useUiLanguage";
 import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
 import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporting";
 import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
+import { useJobs } from "@/lib/jobs/store";
+import { useLibrary } from "@/lib/library/store";
 import { focusInput, useApp } from "@/lib/store";
 import { useApplyTheme } from "@/lib/theme";
 import { useTray } from "@/lib/tray";
@@ -46,6 +48,14 @@ function useBoot() {
   const { check, checkUpdate, ensureSkills, loadModels, loadQuota } = useAgyStatus();
   const skillsBootedRef = useRef(false);
   const updateCheckedRef = useRef(false);
+  const batchStoresBootedRef = useRef(false);
+
+  useEffect(() => {
+    if (batchStoresBootedRef.current) return;
+    batchStoresBootedRef.current = true;
+    void useLibrary.getState().load();
+    void useJobs.getState().load();
+  }, []);
 
   useEffect(() => {
     check(bin).then(() => {
