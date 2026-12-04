@@ -548,6 +548,10 @@ export const useJobs = create<JobsState>((set, get) => ({
       transcribeStyle:
         kind === "transcribe" ? (options.transcribeStyle ?? transcribeTask?.transcribeStyle ?? "tidy") : undefined,
       autoCorrect: kind === "transcribe" ? Boolean(options.autoCorrect ?? transcribeTask?.autoCorrect ?? false) : false,
+      model: options.model?.trim() || undefined,
+      effort: options.effort?.trim() || undefined,
+      autoCorrectModel: kind === "transcribe" ? options.autoCorrectModel?.trim() || undefined : undefined,
+      autoCorrectEffort: kind === "transcribe" ? options.autoCorrectEffort?.trim() || undefined : undefined,
       note: options.note?.trim() || undefined,
       concurrency: clampSetting("concurrency", options.concurrency ?? s.batchConcurrency),
       delaySec: clampSetting("delaySec", options.delaySec ?? s.batchDelaySec),

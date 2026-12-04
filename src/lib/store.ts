@@ -252,6 +252,8 @@ interface AppState {
   clearBatchWizardPrefill: () => void;
   openJob: (jobId: string) => void;
   openLibrary: (collectionId?: string, itemId?: string) => void;
+  selectLibraryCollection: (collectionId: string | null) => void;
+  selectLibraryItem: (itemId: string | null) => void;
   setPendingBatchDoc: (doc: FileAttachment | null) => void;
 
   newChat: () => void;
@@ -414,11 +416,24 @@ export const useApp = create<AppState>()(
       },
 
       openLibrary: (collectionId, itemId) =>
-        set({
+        set((s) => ({
           mainView: "library",
-          libraryCollectionId: collectionId ?? null,
-          libraryItemId: itemId ?? null,
-        }),
+          libraryCollectionId: collectionId !== undefined ? collectionId : s.libraryCollectionId,
+          libraryItemId:
+            itemId !== undefined
+              ? itemId
+              : collectionId !== undefined && collectionId !== s.libraryCollectionId
+                ? null
+                : s.libraryItemId,
+        })),
+
+      selectLibraryCollection: (collectionId) =>
+        set((s) => ({
+          libraryCollectionId: collectionId,
+          libraryItemId: collectionId === s.libraryCollectionId ? s.libraryItemId : null,
+        })),
+
+      selectLibraryItem: (itemId) => set({ libraryItemId: itemId }),
 
       setPendingBatchDoc: (doc) => set({ pendingBatchDoc: doc }),
 

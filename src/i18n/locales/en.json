@@ -152,6 +152,8 @@
       "heading": "Model",
       "refresh": "Refresh model list",
       "smartRecommended": "Smart (recommended for task)",
+      "autoRecommended": "Auto (recommended)",
+      "autoBadge": "Auto",
       "unavailableHint": "Could not fetch models; you can enter a model name manually in Settings.",
       "thinkingEffort": "Thinking effort",
       "variant": "Variant",
@@ -375,13 +377,45 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "newChat": "New chat",
+    "newBatch": "New batch job",
     "batchWork": "Batch work",
     "library": "Library",
+    "sectionsAria": "App sections",
+    "tabs": {
+      "chats": "Chats",
+      "batch": "Batch",
+      "library": "Library"
+    },
     "jobsSection": {
       "title": "Batch jobs",
       "showAll": "Show all ({{n}})",
       "showLess": "Show less",
       "runningTooltip": "Running job: {{title}}"
+    },
+    "batchSection": {
+      "searchPlaceholder": "Search batch jobs…",
+      "emptyTitle": "No batch jobs yet",
+      "emptyHint": "Click \"New batch job\" to transcribe audio folders or translate documents in bulk.",
+      "noMatches": "No matching jobs found.",
+      "optionsAria": "Job options",
+      "open": "Open",
+      "retryFailedShort": "Retry failed",
+      "filesProgress": "{{done}}/{{total}} files",
+      "errorsInline": "{{n}} failed",
+      "jobCount_one": "{{n}} job",
+      "jobCount_other": "{{n}} jobs",
+      "groups": {
+        "running": "In progress",
+        "paused": "Paused",
+        "done": "Completed",
+        "canceled": "Stopped"
+      }
+    },
+    "librarySection": {
+      "emptyHint": "Batch outputs and saved chat responses are organized here."
+    },
+    "runningPill": {
+      "resting": "Rest {{n}}s"
     },
     "searchPlaceholder": "Search…",
     "clearSearch": "Clear search",
@@ -1129,7 +1163,9 @@
       "librarySaveError": "Failed to save \"{{name}}\" to the library: {{error}}",
       "quotaPaused": "Quota exhausted; job paused.",
       "quotaPausedUntil": "Quota exhausted; auto-resuming in about {{minutes}} min.",
-      "quotaAutoResume": "Quota window reset; resuming job automatically…"
+      "quotaAutoResume": "Quota window reset; resuming job automatically…",
+      "modelChanged": "Model for remaining items changed to \"{{model}}\".",
+      "autoCorrectModelChanged": "Bookish auto-correct model for remaining items changed to \"{{model}}\"."
     },
     "errors": {
       "pdfEncrypted": "This PDF is encrypted and cannot be processed.",
@@ -1254,6 +1290,11 @@
         "noteLabel": "Context note (optional)",
         "notePlaceholderAudio": "Names, technical terms, or topic of these recordings…",
         "notePlaceholderDoc": "Glossary terms, preferred tone, or context for these documents…",
+        "modelCardTitle": "Model & thinking effort",
+        "modelCardHint": "Choose the model used for every file in this job, or keep it on Auto.",
+        "modelAdvanced": "Advanced",
+        "autoCorrectModelLabel": "Bookish auto-correct model",
+        "autoCorrectModelHint": "When set to Auto, the bookish correction task's own model is used.",
         "paceCardTitle": "Pace & safety",
         "paceExplanation": "Requests are sent calmly one by one with short rests in between to keep your account safe and avoid rate limits.",
         "concurrencyLabel": "Simultaneous files",
@@ -1294,6 +1335,14 @@
         "exportAll": "Export all…",
         "deleteJob": "Delete job",
         "moreActions": "More actions"
+      },
+      "model": {
+        "changeAria": "Change model for remaining items",
+        "changeTooltip": "Change model for remaining files",
+        "popoverTitle": "Model for remaining items",
+        "popoverHint": "Applies only to files and parts that haven't been processed yet.",
+        "changedToast": "Model for remaining items set to \"{{model}}\".",
+        "pauseToChangeHint": "Pause the job to change the model for remaining files."
       },
       "stopDialog": {
         "title": "Stop this job?",

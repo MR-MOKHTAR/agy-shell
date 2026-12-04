@@ -90,6 +90,14 @@ export interface JobOptions {
   transcribeStyle?: TranscribeStyle;
   /** After transcription, run bookish correction as a second request in the same item flow. */
   autoCorrect?: boolean;
+  /** Optional CLI model slug override for this job (unset = use task/auto default). */
+  model?: string;
+  /** Optional CLI thinking effort override for this job (unset = use embedded/default effort). */
+  effort?: string;
+  /** Optional CLI model slug override for the bookish auto-correct second pass. */
+  autoCorrectModel?: string;
+  /** Optional CLI thinking effort override for the bookish auto-correct second pass. */
+  autoCorrectEffort?: string;
   /** Optional user context (names, topic, terminology). */
   note?: string;
   concurrency: number;

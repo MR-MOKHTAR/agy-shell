@@ -180,6 +180,8 @@
       "heading": "النموذج",
       "refresh": "تحديث قائمة النماذج",
       "smartRecommended": "ذكي (موصى به لهذه المهمة)",
+      "autoRecommended": "تلقائي (مُقترح)",
+      "autoBadge": "تلقائي",
       "unavailableHint": "تعذّر جلب قائمة النماذج؛ يمكنك إدخال اسم النموذج يدويًا من الإعدادات.",
       "thinkingEffort": "مستوى التفكير",
       "variant": "الإصدار",
@@ -427,13 +429,49 @@
     "collapse": "إغلاق الشريط الجانبي",
     "expand": "فتح الشريط الجانبي",
     "newChat": "محادثة جديدة",
+    "newBatch": "عمل دفعي جديد",
     "batchWork": "العمل الدفعي",
     "library": "المكتبة",
+    "sectionsAria": "أقسام التطبيق",
+    "tabs": {
+      "chats": "المحادثات",
+      "batch": "العمل الدفعي",
+      "library": "المكتبة"
+    },
     "jobsSection": {
       "title": "المهام الدفعية",
       "showAll": "عرض الكل ({{n}})",
       "showLess": "عرض أقل",
       "runningTooltip": "مهمة قيد التنفيذ: {{title}}"
+    },
+    "batchSection": {
+      "searchPlaceholder": "بحث في المهام الدفعية…",
+      "emptyTitle": "لا توجد مهام دفعية بعد",
+      "emptyHint": "اضغط «عمل دفعي جديد» لتفريغ الصوتيات أو ترجمة المستندات دفعة واحدة.",
+      "noMatches": "لم يتم العثور على مهام مطابقة.",
+      "optionsAria": "خيارات المهمة",
+      "open": "فتح",
+      "retryFailedShort": "إعادة الفاشلة",
+      "filesProgress": "{{done}} من {{total}} ملف",
+      "errorsInline": "{{n}} أخطاء",
+      "jobCount_zero": "{{n}} مهمة",
+      "jobCount_one": "مهمة واحدة",
+      "jobCount_two": "مهمتان",
+      "jobCount_few": "{{n}} مهام",
+      "jobCount_many": "{{n}} مهمة",
+      "jobCount_other": "{{n}} مهمة",
+      "groups": {
+        "running": "قيد التنفيذ",
+        "paused": "متوقفة مؤقتًا",
+        "done": "مكتملة",
+        "canceled": "متوقفة"
+      }
+    },
+    "librarySection": {
+      "emptyHint": "تُحفظ هنا مخرجات العمل الدفعي والردود المحفوظة من المحادثات."
+    },
+    "runningPill": {
+      "resting": "استراحة {{n}}ث"
     },
     "searchPlaceholder": "بحث…",
     "clearSearch": "مسح البحث",
@@ -1201,7 +1239,9 @@
       "librarySaveError": "تعذّر حفظ «{{name}}» في المكتبة: {{error}}",
       "quotaPaused": "نفدت الحصة؛ تم إيقاف المهمة مؤقتًا.",
       "quotaPausedUntil": "نفدت الحصة؛ ستستأنف المهمة تلقائيًا بعد نحو {{minutes}} دقيقة.",
-      "quotaAutoResume": "تجدّدت الحصة؛ جارٍ استئناف المهمة تلقائيًا…"
+      "quotaAutoResume": "تجدّدت الحصة؛ جارٍ استئناف المهمة تلقائيًا…",
+      "modelChanged": "تم تغيير نموذج العناصر المتبقية إلى «{{model}}».",
+      "autoCorrectModelChanged": "تم تغيير نموذج التصحيح الكتابي للعناصر المتبقية إلى «{{model}}»."
     },
     "errors": {
       "pdfEncrypted": "ملف PDF هذا محمي بكلمة مرور ولا يمكن معالجته.",
@@ -1326,6 +1366,11 @@
         "noteLabel": "ملاحظة إرشادية للنموذج (اختياري)",
         "notePlaceholderAudio": "أسماء الأعلام أو المصطلحات أو موضوع الصوتيات…",
         "notePlaceholderDoc": "المصطلحات المعتمدة أو الأسلوب المطلوب أو سياق الكتاب…",
+        "modelCardTitle": "النموذج ومستوى التفكير",
+        "modelCardHint": "اختر النموذج المستخدم لجميع ملفات هذه المهمة أو اتركه على «تلقائي».",
+        "modelAdvanced": "متقدم",
+        "autoCorrectModelLabel": "نموذج مرحلة التصحيح الكتابي",
+        "autoCorrectModelHint": "عند اختيار «تلقائي»، يُستخدم النموذج الافتراضي لمهمة التصحيح الكتابي.",
         "paceCardTitle": "وتيرة الإرسال وسلامة الحساب",
         "paceExplanation": "تُرسل الطلبات بانتظام مع استراحة قصيرة بين كل مرحلة للحفاظ على سلامة حسابك وتجنّب قيود الاستخدام.",
         "concurrencyLabel": "عدد الملفات المتزامنة",
@@ -1366,6 +1411,14 @@
         "exportAll": "تصدير الكل…",
         "deleteJob": "حذف المهمة",
         "moreActions": "المزيد من الخيارات"
+      },
+      "model": {
+        "changeAria": "تغيير النموذج للعناصر المتبقية",
+        "changeTooltip": "تغيير النموذج للملفات المتبقية",
+        "popoverTitle": "نموذج العناصر المتبقية",
+        "popoverHint": "ينطبق تغيير النموذج على الملفات والأجزاء التي لم تُعالَج بعد فقط.",
+        "changedToast": "تم ضبط نموذج العناصر المتبقية على «{{model}}».",
+        "pauseToChangeHint": "أوقف المهمة مؤقتًا لتغيير نموذج الملفات المتبقية."
       },
       "stopDialog": {
         "title": "إيقاف هذه المهمة نهائيًا؟",

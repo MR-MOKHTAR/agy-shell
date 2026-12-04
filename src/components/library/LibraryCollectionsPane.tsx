@@ -260,7 +260,7 @@ export interface CollectionsListProps {
   onClearFilters: () => void;
 }
 
-function CollectionsBrowserBody({
+export function CollectionsBrowserBody({
   entries,
   selectedId,
   query,
@@ -276,14 +276,15 @@ function CollectionsBrowserBody({
   onOpenJob,
   onDelete,
   onClearFilters,
+  headerClassName,
   listClassName,
-}: CollectionsListProps & { listClassName?: string }) {
+}: CollectionsListProps & { headerClassName?: string; listClassName?: string }) {
   const { t } = useTranslation();
 
   return (
     <>
       {/* Search + sort */}
-      <div className="flex shrink-0 flex-col gap-2.5 border-b border-border/80 p-3">
+      <div className={cn("flex shrink-0 flex-col gap-2.5 border-b border-border/80 p-3", headerClassName)}>
         <div className="flex items-center gap-1.5">
           <label className="flex h-8.5 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-background px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
             <Search className="size-3.5 shrink-0" />

@@ -1,9 +1,11 @@
-import { ArrowLeft, ArrowRight, Check, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Cpu, Play, Sparkles } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useAgyStatus } from "@/hooks/use-agy-status";
 import { isRtlLang } from "@/i18n";
 import { inspectFiles, scanFolder, type ScannedFile, type ScanResult } from "@/lib/batch-api";
 import { nameOf, pickBatchFiles, pickDirectory } from "@/lib/io";
@@ -13,6 +15,7 @@ import { startJob } from "@/lib/jobs/runner";
 import { useJobs } from "@/lib/jobs/store";
 import type { JobKind, JobSource } from "@/lib/jobs/types";
 import { useLibrary } from "@/lib/library/store";
+import { initialModelValueForTask, resolveControlledModel } from "@/lib/models";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { LANGUAGES } from "@/lib/tasks";
@@ -56,10 +59,13 @@ export function BatchWizard() {
 
   const libraryItems = useLibrary((s) => s.items);
   const findDuplicate = useLibrary((s) => s.findDuplicate);
+  const models = useAgyStatus((s) => s.models);
 
   const transcribeTask = tasks.find((tk) => tk.id === "transcribe");
   const translateTask = tasks.find((tk) => tk.id === "translate");
+  const correctTask = tasks.find((tk) => tk.id === "correct");
   const defaultLanguage = languages["translate"] || translateTask?.defaultLanguage || LANGUAGES[0];
+  const modelTouchedRef = useRef(false);
 
   const [step, setStep] = useState<WizardStep>(initialKind ? 2 : 1);
   const [kind, setKind] = useState<JobKind | null>(initialKind);
@@ -71,18 +77,39 @@ export function BatchWizard() {
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => new Set());
   const [starting, setStarting] = useState(false);
 
-  const [wizardSettings, setWizardSettings] = useState<WizardSettingsState>(() => ({
-    title: "",
-    transcribeStyle: transcribeTask?.transcribeStyle ?? "tidy",
-    autoCorrect: Boolean(transcribeTask?.autoCorrect ?? false),
-    language: defaultLanguage,
-    note: "",
-    concurrency: clampSetting("concurrency", settings.batchConcurrency),
-    delaySec: clampSetting("delaySec", settings.batchDelaySec),
-    jitter: typeof settings.batchJitter === "boolean" ? settings.batchJitter : BATCH_DEFAULTS.jitter,
-    retries: clampSetting("retries", settings.batchRetries),
-    chunkWords: clampSetting("chunkWords", settings.translateChunkWords),
-  }));
+  const [wizardSettings, setWizardSettings] = useState<WizardSettingsState>(() => {
+    const initialTask = initialKind === "translate" ? translateTask : transcribeTask;
+    const initModel = initialModelValueForTask(initialTask, settings);
+    const initCorrectModel = initialModelValueForTask(correctTask, settings);
+    return {
+      title: "",
+      transcribeStyle: transcribeTask?.transcribeStyle ?? "tidy",
+      autoCorrect: Boolean(transcribeTask?.autoCorrect ?? false),
+      language: defaultLanguage,
+      model: initModel.model,
+      effort: initModel.effort,
+      autoCorrectModel: initCorrectModel.model,
+      autoCorrectEffort: initCorrectModel.effort,
+      note: "",
+      concurrency: clampSetting("concurrency", settings.batchConcurrency),
+      delaySec: clampSetting("delaySec", settings.batchDelaySec),
+      jitter: typeof settings.batchJitter === "boolean" ? settings.batchJitter : BATCH_DEFAULTS.jitter,
+      retries: clampSetting("retries", settings.batchRetries),
+      chunkWords: clampSetting("chunkWords", settings.translateChunkWords),
+    };
+  });
+
+  // Keep the default model synced with the chosen kind until the user picks one manually.
+  useEffect(() => {
+    if (!kind || modelTouchedRef.current) return;
+    const targetTask = kind === "translate" ? translateTask : transcribeTask;
+    const nextModel = initialModelValueForTask(targetTask, settings);
+    setWizardSettings((prev) =>
+      prev.model === nextModel.model && prev.effort === nextModel.effort
+        ? prev
+        : { ...prev, model: nextModel.model, effort: nextModel.effort },
+    );
+  }, [kind, transcribeTask, translateTask, settings.model, settings.effort]);
 
   // Compute duplicate paths against the in-app library for the current kind & target language.
   const duplicatePaths = useMemo(() => {
@@ -164,6 +191,7 @@ export function BatchWizard() {
       setSource({});
       setSelectedPaths(new Set());
       setScanError(null);
+      modelTouchedRef.current = false;
     }
     setKind(picked);
     setStep(2);
@@ -255,6 +283,16 @@ export function BatchWizard() {
           language: kind === "translate" ? wizardSettings.language : undefined,
           transcribeStyle: kind === "transcribe" ? wizardSettings.transcribeStyle : undefined,
           autoCorrect: kind === "transcribe" ? wizardSettings.autoCorrect : false,
+          model: wizardSettings.model || undefined,
+          effort: wizardSettings.effort || undefined,
+          autoCorrectModel:
+            kind === "transcribe" && wizardSettings.autoCorrect
+              ? wizardSettings.autoCorrectModel || undefined
+              : undefined,
+          autoCorrectEffort:
+            kind === "transcribe" && wizardSettings.autoCorrect
+              ? wizardSettings.autoCorrectEffort || undefined
+              : undefined,
           note: wizardSettings.note.trim() || undefined,
           concurrency: wizardSettings.concurrency,
           delaySec: wizardSettings.delaySec,
@@ -306,6 +344,14 @@ export function BatchWizard() {
     wizardSettings.delaySec,
     t,
   ]);
+
+  const resolvedWizardModel = useMemo(
+    () =>
+      kind
+        ? resolveControlledModel(kind, { model: wizardSettings.model, effort: wizardSettings.effort }, models)
+        : null,
+    [kind, wizardSettings.model, wizardSettings.effort, models, i18n.language],
+  );
 
   const PrevIcon = isRtl ? ArrowRight : ArrowLeft;
   const NextIcon = isRtl ? ArrowLeft : ArrowRight;
@@ -428,6 +474,8 @@ export function BatchWizard() {
                 concurrency={wizardSettings.concurrency}
                 delaySec={wizardSettings.delaySec}
                 autoCorrect={wizardSettings.autoCorrect}
+                model={wizardSettings.model}
+                effort={wizardSettings.effort}
                 onTogglePath={togglePath}
                 onSelectAll={selectAll}
                 onSelectNone={selectNone}
@@ -441,7 +489,12 @@ export function BatchWizard() {
                 kind={kind}
                 selectedFiles={selectedFiles}
                 value={wizardSettings}
-                onChange={(patch) => setWizardSettings((prev) => ({ ...prev, ...patch }))}
+                onChange={(patch) => {
+                  if (patch.model !== undefined || patch.effort !== undefined) {
+                    modelTouchedRef.current = true;
+                  }
+                  setWizardSettings((prev) => ({ ...prev, ...patch }));
+                }}
                 onStart={handleStart}
                 starting={starting}
               />
@@ -466,7 +519,30 @@ export function BatchWizard() {
               </Button>
             )}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            {step === 4 && resolvedWizardModel && (
+              <Badge
+                variant="outline"
+                className="hidden h-6 gap-1 rounded-full border-border bg-background px-2.5 text-[0.6875rem] font-medium text-foreground md:inline-flex"
+              >
+                {resolvedWizardModel.source === "auto" ? (
+                  <Sparkles className="size-3 shrink-0 text-primary" />
+                ) : (
+                  <Cpu className="size-3 shrink-0 text-muted-foreground" />
+                )}
+                <bdi dir="ltr" className="truncate">
+                  {resolvedWizardModel.displayFamily}
+                </bdi>
+                {resolvedWizardModel.displayEffort && (
+                  <>
+                    <span className="opacity-50" aria-hidden>
+                      ·
+                    </span>
+                    <span className="text-muted-foreground">{resolvedWizardModel.displayEffort}</span>
+                  </>
+                )}
+              </Badge>
+            )}
             {step === 4 && step4Summary && (
               <span className="hidden text-xs font-medium text-muted-foreground tabular-nums sm:inline">
                 {step4Summary}

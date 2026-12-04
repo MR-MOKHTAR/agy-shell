@@ -109,11 +109,23 @@ async function flushIndexWrite(): Promise<void> {
 // Zustand store (not persisted to localStorage; backed by app-data files)
 // ---------------------------------------------------------------------------
 
+export type LibraryCollectionFilter = "all" | "transcribe" | "translate" | "chat" | "favorites";
+export type LibraryCollectionSort = "newest" | "name";
+
 interface LibraryState {
   loaded: boolean;
   loading: boolean;
   collections: LibraryCollection[];
   items: LibraryItem[];
+
+  /** Ephemeral UI browse state shared between the sidebar Library section and LibraryView. */
+  collectionQuery: string;
+  collectionFilter: LibraryCollectionFilter;
+  collectionSort: LibraryCollectionSort;
+  setCollectionQuery: (query: string) => void;
+  setCollectionFilter: (filter: LibraryCollectionFilter) => void;
+  setCollectionSort: (sort: LibraryCollectionSort) => void;
+  clearCollectionFilters: () => void;
 
   /** Load the library index from app-data once on startup. */
   load: () => Promise<void>;
@@ -146,6 +158,14 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   loading: false,
   collections: [],
   items: [],
+
+  collectionQuery: "",
+  collectionFilter: "all",
+  collectionSort: "newest",
+  setCollectionQuery: (collectionQuery) => set({ collectionQuery }),
+  setCollectionFilter: (collectionFilter) => set({ collectionFilter }),
+  setCollectionSort: (collectionSort) => set({ collectionSort }),
+  clearCollectionFilters: () => set({ collectionQuery: "", collectionFilter: "all" }),
 
   load: async () => {
     if (get().loaded) return;

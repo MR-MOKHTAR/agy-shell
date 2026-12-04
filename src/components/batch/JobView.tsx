@@ -1,5 +1,7 @@
 import {
   AudioLines,
+  ChevronDown,
+  Cpu,
   Download,
   Ellipsis,
   FolderSync,
@@ -9,12 +11,15 @@ import {
   Pencil,
   Play,
   RotateCcw,
+  Sparkles,
   Square,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
+import { ModelSelect, type ModelValue } from "@/components/ModelSelect";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,12 +39,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import { cancelJob, pauseJob, resumeJob, retryFailed, retryFile } from "@/lib/jobs/runner";
 import { jobStats, useJobs } from "@/lib/jobs/store";
 import { defaultJobRuntime } from "@/lib/jobs/types";
 import { useLibrary } from "@/lib/library/store";
+import { formatResolvedModelLabel, resolveControlledModel, resolveJobModel } from "@/lib/models";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -50,17 +59,21 @@ import { JobProgressHero } from "./JobProgressHero";
 import { JobTimeline } from "./JobTimeline";
 
 export function JobView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [containerRef, containerWidth] = useElementWidth(960);
   const jobs = useJobs((s) => s.jobs);
   const activeJobId = useJobs((s) => s.activeJobId);
   const runtimeMap = useJobs((s) => s.runtime);
   const patchJob = useJobs((s) => s.patchJob);
+  const appendLog = useJobs((s) => s.appendLog);
   const reorderFiles = useJobs((s) => s.reorderFiles);
   const skipFile = useJobs((s) => s.skipFile);
   const removeJob = useJobs((s) => s.removeJob);
 
   const libraryItems = useLibrary((s) => s.items);
+  const settings = useApp((s) => s.settings);
+  const tasks = useApp((s) => s.tasks);
+  const models = useAgyStatus((s) => s.models);
   const openBatchWizard = useApp((s) => s.openBatchWizard);
   const openLibrary = useApp((s) => s.openLibrary);
   const newChat = useApp((s) => s.newChat);
@@ -77,6 +90,7 @@ export function JobView() {
   const [stopConfirmOpen, setStopConfirmOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +113,15 @@ export function JobView() {
   }, [editingTitle]);
 
   const stats = useMemo(() => (job ? jobStats(job, now) : null), [job, now]);
+
+  const resolvedModel = useMemo(() => {
+    if (!job) return null;
+    const task = tasks.find((tk) => tk.id === job.options.taskId);
+    return resolveJobModel(task, settings, models, {
+      model: job.options.model,
+      effort: job.options.effort,
+    });
+  }, [job, tasks, settings.model, settings.effort, models, i18n.language]);
 
   const wordsProduced = useMemo(() => {
     if (!job) return 0;
@@ -158,6 +181,54 @@ export function JobView() {
   const canPause = job.status === "running";
   const canResume = job.status === "paused" || job.status === "draft";
   const canStop = job.status === "running" || job.status === "paused";
+  const canChangeModel = job.status === "paused";
+
+  const handleModelChange = (next: ModelValue) => {
+    const nextModel = next.model.trim() || undefined;
+    const nextEffort = next.effort.trim() || undefined;
+    if (nextModel === job.options.model && nextEffort === job.options.effort) return;
+
+    patchJob(job.id, (j) => ({
+      options: {
+        ...j.options,
+        model: nextModel,
+        effort: nextEffort,
+      },
+    }));
+
+    const task = tasks.find((tk) => tk.id === job.options.taskId);
+    const nextResolved = nextModel
+      ? resolveControlledModel(job.kind, next, models)
+      : resolveJobModel(task, settings, models);
+    const label = formatResolvedModelLabel(nextResolved);
+    appendLog(job.id, "info", "jobs.log.modelChanged", { model: label });
+    toast.success(t("batch.job.model.changedToast", { model: label }));
+    if (!(job.kind === "transcribe" && job.options.autoCorrect)) {
+      setModelPopoverOpen(false);
+    }
+  };
+
+  const handleAutoCorrectModelChange = (next: ModelValue) => {
+    const nextModel = next.model.trim() || undefined;
+    const nextEffort = next.effort.trim() || undefined;
+    if (nextModel === job.options.autoCorrectModel && nextEffort === job.options.autoCorrectEffort) return;
+
+    patchJob(job.id, (j) => ({
+      options: {
+        ...j.options,
+        autoCorrectModel: nextModel,
+        autoCorrectEffort: nextEffort,
+      },
+    }));
+
+    const correctTask = tasks.find((tk) => tk.id === "correct");
+    const nextResolved = nextModel
+      ? resolveControlledModel("correct", next, models)
+      : resolveJobModel(correctTask, settings, models);
+    const label = formatResolvedModelLabel(nextResolved);
+    appendLog(job.id, "info", "jobs.log.autoCorrectModelChanged", { model: label });
+    toast.success(t("batch.job.model.changedToast", { model: label }));
+  };
 
   const commitTitle = (save: boolean) => {
     if (!save) {
@@ -254,6 +325,113 @@ export function JobView() {
                 )}
                 {t(`batch.job.status.${statusKey}`)}
               </Badge>
+
+              {resolvedModel &&
+                (canChangeModel ? (
+                  <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={t("batch.job.model.changeAria")}
+                            className="inline-flex h-6 max-w-52 shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50"
+                          >
+                            {resolvedModel.source === "auto" ? (
+                              <Sparkles className="size-3 shrink-0 text-primary" />
+                            ) : (
+                              <Cpu className="size-3 shrink-0 text-muted-foreground" />
+                            )}
+                            <bdi dir="ltr" className="truncate">
+                              {resolvedModel.displayFamily}
+                            </bdi>
+                            {resolvedModel.displayEffort && (
+                              <>
+                                <span className="opacity-50" aria-hidden>
+                                  ·
+                                </span>
+                                <span className="shrink-0 text-muted-foreground">{resolvedModel.displayEffort}</span>
+                              </>
+                            )}
+                            <ChevronDown className="size-3 shrink-0 opacity-60" />
+                          </button>
+                        </PopoverTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">{t("batch.job.model.changeTooltip")}</TooltipContent>
+                    </Tooltip>
+                    <PopoverContent align="start" sideOffset={8} className="w-80 space-y-3 p-3.5">
+                      <div>
+                        <div className="text-xs font-bold text-foreground">{t("batch.job.model.popoverTitle")}</div>
+                        <p className="mt-0.5 text-[0.6875rem] leading-5 text-muted-foreground">
+                          {t("batch.job.model.popoverHint")}
+                        </p>
+                      </div>
+                      <ModelSelect
+                        taskId={job.kind}
+                        value={{
+                          model: job.options.model ?? "",
+                          effort: job.options.effort ?? "",
+                        }}
+                        onChange={handleModelChange}
+                        variant="field"
+                        side="bottom"
+                        align="start"
+                      />
+                      {job.kind === "transcribe" && job.options.autoCorrect && (
+                        <div className="space-y-1.5 border-t border-border/70 pt-2.5">
+                          <Label className="text-[0.6875rem] font-semibold text-muted-foreground">
+                            {t("batch.wizard.settings.autoCorrectModelLabel")}
+                          </Label>
+                          <ModelSelect
+                            taskId="correct"
+                            value={{
+                              model: job.options.autoCorrectModel ?? "",
+                              effort: job.options.autoCorrectEffort ?? "",
+                            }}
+                            onChange={handleAutoCorrectModelChange}
+                            variant="field"
+                            side="bottom"
+                            align="start"
+                          />
+                        </div>
+                      )}
+                    </PopoverContent>
+                  </Popover>
+                ) : (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge
+                        variant="outline"
+                        className="h-6 max-w-48 shrink-0 gap-1 rounded-full border-border bg-background/80 px-2.5 text-xs font-medium text-foreground/90"
+                      >
+                        {resolvedModel.source === "auto" ? (
+                          <Sparkles className="size-3 shrink-0 text-primary" />
+                        ) : (
+                          <Cpu className="size-3 shrink-0 text-muted-foreground" />
+                        )}
+                        <bdi dir="ltr" className="truncate">
+                          {resolvedModel.displayFamily}
+                        </bdi>
+                        {resolvedModel.displayEffort && (
+                          <>
+                            <span className="opacity-50" aria-hidden>
+                              ·
+                            </span>
+                            <span className="shrink-0 text-muted-foreground">{resolvedModel.displayEffort}</span>
+                          </>
+                        )}
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <div className="font-medium">{formatResolvedModelLabel(resolvedModel)}</div>
+                      {job.status === "running" && (
+                        <div className="mt-0.5 text-[0.6875rem] opacity-85">
+                          {t("batch.job.model.pauseToChangeHint")}
+                        </div>
+                      )}
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
             </div>
           </div>
 

@@ -20,76 +20,63 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useElementWidth } from "@/hooks/useElementWidth";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { inTauri } from "@/lib/agy";
 import { appdataRoot, appdataSize } from "@/lib/batch-api";
-import { useJobs } from "@/lib/jobs/store";
 import { useLibrary } from "@/lib/library/store";
 import type { LibraryCollection, LibraryItem } from "@/lib/library/types";
 import { formatSize } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
-import {
-  LibraryCollectionsPane,
-  LibraryCollectionsSelector,
-  type CollectionCardEntry,
-  type LibraryFilter,
-  type LibrarySort,
-} from "./LibraryCollectionsPane";
+import { LibraryCollectionsSelector } from "./LibraryCollectionsPane";
 import { LibraryItemsPane } from "./LibraryItemsPane";
 import { LibraryReaderPane } from "./LibraryReaderPane";
+import { useLibraryCollections } from "./useLibraryCollections";
 
-type NarrowPane = "collections" | "items" | "reader";
-type LayoutMode = "wide" | "medium" | "narrow";
-
-function orderedItemsForCollection(collection: LibraryCollection, allItems: LibraryItem[]): LibraryItem[] {
-  const byId = new Map<string, LibraryItem>();
-  for (const it of allItems) {
-    if (it.collectionId === collection.id) byId.set(it.id, it);
-  }
-  const ordered: LibraryItem[] = [];
-  const seen = new Set<string>();
-  for (const id of collection.itemIds) {
-    const it = byId.get(id);
-    if (it) {
-      ordered.push(it);
-      seen.add(id);
-    }
-  }
-  for (const it of byId.values()) {
-    if (!seen.has(it.id)) ordered.push(it);
-  }
-  return ordered;
-}
+type NarrowPane = "items" | "reader";
 
 export function LibraryView() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
   const [containerRef, containerWidth] = useElementWidth(960);
+  const narrowWindow = useMediaQuery("(max-width: 899px)");
 
-  const layoutMode: LayoutMode =
-    containerWidth >= 1100 ? "wide" : containerWidth >= 760 ? "medium" : "narrow";
+  const sidebarOpen = useApp((s) => s.sidebarOpen);
+  const libraryItemId = useApp((s) => s.libraryItemId);
+  const selectLibraryCollection = useApp((s) => s.selectLibraryCollection);
+  const selectLibraryItem = useApp((s) => s.selectLibraryItem);
+  const openBatchWizard = useApp((s) => s.openBatchWizard);
 
-  const collections = useLibrary((s) => s.collections);
-  const items = useLibrary((s) => s.items);
   const readItemText = useLibrary((s) => s.readItemText);
-  const patchCollection = useLibrary((s) => s.patchCollection);
   const patchItem = useLibrary((s) => s.patchItem);
   const deleteCollection = useLibrary((s) => s.deleteCollection);
   const deleteItem = useLibrary((s) => s.deleteItem);
 
-  const jobs = useJobs((s) => s.jobs);
-  const libraryCollectionId = useApp((s) => s.libraryCollectionId);
-  const libraryItemId = useApp((s) => s.libraryItemId);
-  const openBatchWizard = useApp((s) => s.openBatchWizard);
-  const openJob = useApp((s) => s.openJob);
+  const {
+    collections,
+    items,
+    existingJobIds,
+    itemsByCollection,
+    filteredEntries,
+    activeCollection,
+    selectedId,
+    query,
+    filter,
+    sort,
+    setQuery,
+    setFilter,
+    setSort,
+    clearFilters,
+    onPinToggle,
+    onRename,
+    onOpenJob,
+  } = useLibraryCollections();
 
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<LibraryFilter>("all");
-  const [sort, setSort] = useState<LibrarySort>("newest");
-  const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(
-    libraryCollectionId ?? collections[0]?.id ?? null,
-  );
-  const [selectedItemId, setSelectedItemId] = useState<string | null>(libraryItemId ?? null);
-  const [narrowPane, setNarrowPane] = useState<NarrowPane>(libraryItemId ? "reader" : "collections");
+  // When the sidebar is docked & open, collections live exclusively in the sidebar.
+  // Show the compact collections selector popover only when the sidebar is collapsed (or overlay-hidden on narrow viewports).
+  const sidebarShowsCollections = sidebarOpen && !narrowWindow;
+  const isNarrow = containerWidth < 640;
+
+  const [narrowPane, setNarrowPane] = useState<NarrowPane>(libraryItemId ? "reader" : "items");
   const [itemsCollapsed, setItemsCollapsed] = useState(false);
   const [text, setText] = useState("");
   const [loadingText, setLoadingText] = useState(false);
@@ -99,21 +86,12 @@ export function LibraryView() {
   const [deletingCollection, setDeletingCollection] = useState<LibraryCollection | null>(null);
   const [deletingItem, setDeletingItem] = useState<LibraryItem | null>(null);
 
-  const existingJobIds = useMemo(() => new Set(jobs.map((j) => j.id)), [jobs]);
-
-  // Sync external navigation targets (e.g. "Open in library" from JobView or AssistantMessage toast).
+  // Switch to reader automatically on narrow layouts when an external target selects a specific item.
   useEffect(() => {
-    if (libraryCollectionId && collections.some((c) => c.id === libraryCollectionId)) {
-      setSelectedCollectionId(libraryCollectionId);
-      if (libraryItemId && items.some((it) => it.id === libraryItemId)) {
-        setSelectedItemId(libraryItemId);
-        setNarrowPane("reader");
-      } else {
-        setNarrowPane("items");
-      }
-      useApp.setState({ libraryCollectionId: null, libraryItemId: null });
+    if (libraryItemId && items.some((it) => it.id === libraryItemId)) {
+      setNarrowPane("reader");
     }
-  }, [libraryCollectionId, libraryItemId, collections, items]);
+  }, [libraryItemId, items]);
 
   // Measure library storage usage whenever counts change.
   useEffect(() => {
@@ -129,66 +107,6 @@ export function LibraryView() {
       alive = false;
     };
   }, [collections.length, items.length]);
-
-  const itemsByCollection = useMemo(() => {
-    const map = new Map<string, LibraryItem[]>();
-    for (const col of collections) {
-      map.set(col.id, orderedItemsForCollection(col, items));
-    }
-    return map;
-  }, [collections, items]);
-
-  const filteredEntries = useMemo<CollectionCardEntry[]>(() => {
-    const q = query.trim().toLowerCase();
-    const out: CollectionCardEntry[] = [];
-
-    for (const col of collections) {
-      const colItems = itemsByCollection.get(col.id) ?? [];
-
-      if (filter === "favorites") {
-        if (!colItems.some((it) => it.favorite)) continue;
-      } else if (filter !== "all" && col.kind !== filter) {
-        continue;
-      }
-
-      if (q) {
-        const titleMatches = col.title.toLowerCase().includes(q);
-        const itemMatches = colItems.some(
-          (it) =>
-            it.title.toLowerCase().includes(q) ||
-            (it.sourceName ?? "").toLowerCase().includes(q) ||
-            (it.relDir ?? "").toLowerCase().includes(q),
-        );
-        if (!titleMatches && !itemMatches) continue;
-      }
-
-      const visibleItems = filter === "favorites" ? colItems.filter((it) => it.favorite) : colItems;
-      const totalWords = visibleItems.reduce((acc, it) => acc + it.words, 0);
-      out.push({
-        collection: col,
-        itemCount: visibleItems.length,
-        totalWords,
-        hasJob: !!col.jobId && existingJobIds.has(col.jobId),
-      });
-    }
-
-    const locale = i18n.language || "fa";
-    out.sort((a, b) => {
-      const pinDiff = Number(!!b.collection.pinned) - Number(!!a.collection.pinned);
-      if (pinDiff !== 0) return pinDiff;
-      if (sort === "name") {
-        return a.collection.title.localeCompare(b.collection.title, locale, { numeric: true, sensitivity: "base" });
-      }
-      return b.collection.updatedAt - a.collection.updatedAt;
-    });
-
-    return out;
-  }, [collections, itemsByCollection, filter, query, sort, existingJobIds, i18n.language]);
-
-  const activeCollection = useMemo(() => {
-    const found = filteredEntries.find((e) => e.collection.id === selectedCollectionId)?.collection;
-    return found ?? filteredEntries[0]?.collection ?? null;
-  }, [filteredEntries, selectedCollectionId]);
 
   const displayedItems = useMemo(() => {
     if (!activeCollection) return [];
@@ -208,8 +126,8 @@ export function LibraryView() {
   }, [activeCollection, itemsByCollection, filter, query]);
 
   const activeItem = useMemo(
-    () => displayedItems.find((it) => it.id === selectedItemId) ?? displayedItems[0] ?? null,
-    [displayedItems, selectedItemId],
+    () => displayedItems.find((it) => it.id === libraryItemId) ?? displayedItems[0] ?? null,
+    [displayedItems, libraryItemId],
   );
 
   // Load markdown content for the active item.
@@ -254,9 +172,8 @@ export function LibraryView() {
     const targetId = deletingCollection.id;
     await deleteCollection(targetId);
     setDeletingCollection(null);
-    if (selectedCollectionId === targetId) {
-      setSelectedCollectionId(null);
-      setSelectedItemId(null);
+    if (useApp.getState().libraryCollectionId === targetId) {
+      selectLibraryCollection(null);
     }
     toast.success(t("batch.library.collection.deletedToast"));
   };
@@ -266,8 +183,8 @@ export function LibraryView() {
     const targetId = deletingItem.id;
     await deleteItem(targetId);
     setDeletingItem(null);
-    if (selectedItemId === targetId) {
-      setSelectedItemId(null);
+    if (useApp.getState().libraryItemId === targetId) {
+      selectLibraryItem(null);
     }
     toast.success(t("batch.library.item.deletedToast"));
   };
@@ -337,79 +254,50 @@ export function LibraryView() {
     );
   }
 
-  // Container-width responsive pane visibility (measured via ResizeObserver):
-  // - Wide (>= 1100px): Collections (240px) | Items (280px, collapsible) | Reader (flex, min 460px)
-  // - Medium (760–1099px): Items (280px, collapsible) with compact Collections popover | Reader (flex)
-  // - Narrow (< 760px): 1 pane at a time with back buttons (collections -> items -> reader)
-  const isWide = layoutMode === "wide";
-  const isMedium = layoutMode === "medium";
-  const isNarrow = layoutMode === "narrow";
-
-  const showCollectionsPane = isWide || (isNarrow && narrowPane === "collections");
   const showItemsPane = isNarrow ? narrowPane === "items" : !itemsCollapsed;
   const showReaderPane = !isNarrow || narrowPane === "reader";
-
   const activeCollectionHasJob = !!activeCollection?.jobId && existingJobIds.has(activeCollection.jobId);
 
-  const collectionsSharedProps = {
-    entries: filteredEntries,
-    selectedId: activeCollection?.id ?? null,
-    query,
-    filter,
-    sort,
-    onQueryChange: setQuery,
-    onFilterChange: setFilter,
-    onSortChange: setSort,
-    onSelect: (id: string) => {
-      setSelectedCollectionId(id);
-      setSelectedItemId(null);
-      setNarrowPane("items");
-      if (isWide && itemsCollapsed) setItemsCollapsed(false);
-    },
-    onPinToggle: (id: string) => {
-      const col = collections.find((c) => c.id === id);
-      if (col) patchCollection(id, { pinned: !col.pinned });
-    },
-    onRename: (id: string, title: string) => patchCollection(id, { title }),
-    onExport: (id: string) => setExportCollectionId(id),
-    onOpenJob: (jobId: string) => openJob(jobId),
-    onDelete: (col: LibraryCollection) => setDeletingCollection(col),
-    onClearFilters: () => {
-      setQuery("");
-      setFilter("all");
-    },
-  };
+  const itemsPaneWidth = containerWidth >= 820 ? "w-[280px] shrink-0" : "w-[252px] shrink-0";
 
   return (
     <main ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Multi-pane workspace */}
+      {/* Two-pane workspace: Items | Reader (collections live in Sidebar when open, or compact popover when collapsed) */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {showCollectionsPane && (
-          <LibraryCollectionsPane
-            {...collectionsSharedProps}
-            className={isWide ? "w-[240px] shrink-0" : "flex-1 border-e-0"}
-          />
-        )}
-
         {showItemsPane && (
           <LibraryItemsPane
             collection={activeCollection}
             items={displayedItems}
             selectedItemId={activeItem?.id ?? null}
             hasJob={activeCollectionHasJob}
-            showBackButton={isNarrow}
-            onBack={() => setNarrowPane("collections")}
             collectionSelector={
-              isMedium ? (
+              !sidebarShowsCollections ? (
                 <LibraryCollectionsSelector
-                  {...collectionsSharedProps}
+                  entries={filteredEntries}
+                  selectedId={selectedId}
+                  query={query}
+                  filter={filter}
+                  sort={sort}
+                  onQueryChange={setQuery}
+                  onFilterChange={setFilter}
+                  onSortChange={setSort}
+                  onSelect={(id) => {
+                    selectLibraryCollection(id);
+                    setNarrowPane("items");
+                  }}
+                  onPinToggle={onPinToggle}
+                  onRename={onRename}
+                  onExport={(id) => setExportCollectionId(id)}
+                  onOpenJob={onOpenJob}
+                  onDelete={(col) => setDeletingCollection(col)}
+                  onClearFilters={clearFilters}
                   activeCollection={activeCollection}
                   itemCount={displayedItems.length}
                 />
               ) : undefined
             }
             onSelectItem={(id) => {
-              setSelectedItemId(id);
+              selectLibraryItem(id);
               setNarrowPane("reader");
             }}
             onToggleFavorite={(id) => {
@@ -420,9 +308,9 @@ export function LibraryView() {
               if (activeCollection) setExportCollectionId(activeCollection.id);
             }}
             onOpenJob={() => {
-              if (activeCollection?.jobId) openJob(activeCollection.jobId);
+              if (activeCollection?.jobId) onOpenJob(activeCollection.jobId);
             }}
-            className={isNarrow ? "flex-1 border-e-0" : "w-[280px] shrink-0"}
+            className={isNarrow ? "flex-1 border-e-0" : itemsPaneWidth}
           />
         )}
 
@@ -445,7 +333,7 @@ export function LibraryView() {
             onDelete={() => {
               if (activeItem) setDeletingItem(activeItem);
             }}
-            className={isWide && !itemsCollapsed ? "min-w-[460px] flex-1" : "min-w-0 flex-1"}
+            className="min-w-0 flex-1"
           />
         )}
       </div>

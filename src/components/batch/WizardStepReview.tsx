@@ -2,6 +2,7 @@ import {
   Check,
   ChevronDown,
   Clock,
+  Cpu,
   FileAudio2,
   FileText,
   Folder,
@@ -10,6 +11,7 @@ import {
   Layers,
   ScanSearch,
   Send,
+  Sparkles,
   TriangleAlert,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -19,9 +21,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAgyStatus } from "@/hooks/use-agy-status";
 import type { ScannedFile, ScanResult } from "@/lib/batch-api";
 import { estimateFileChunks, estimateJobRequests } from "@/lib/jobs/planner";
 import type { JobKind } from "@/lib/jobs/types";
+import { resolveControlledModel } from "@/lib/models";
 import { fa, formatSize } from "@/lib/rtl";
 import { cn } from "@/lib/utils";
 import { AnimatedNumber } from "./AnimatedNumber";
@@ -68,6 +72,8 @@ export function WizardStepReview({
   concurrency,
   delaySec,
   autoCorrect,
+  model,
+  effort,
   onTogglePath,
   onSelectAll,
   onSelectNone,
@@ -82,13 +88,20 @@ export function WizardStepReview({
   concurrency: number;
   delaySec: number;
   autoCorrect: boolean;
+  model?: string;
+  effort?: string;
   onTogglePath: (path: string) => void;
   onSelectAll: () => void;
   onSelectNone: () => void;
   onSelectOnlyNew: () => void;
   onChangeSource: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const models = useAgyStatus((s) => s.models);
+  const resolvedModel = useMemo(
+    () => resolveControlledModel(kind, { model, effort }, models),
+    [kind, model, effort, models, i18n.language],
+  );
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_FILE_ROWS);
   const [foldersOpen, setFoldersOpen] = useState(false);
   const [skippedOpen, setSkippedOpen] = useState(false);
@@ -253,20 +266,44 @@ export function WizardStepReview({
         />
       </div>
 
-      {/* Format breakdown chips + collapsible sub-folder breakdown */}
+      {/* Format breakdown chips + model chip + collapsible sub-folder breakdown */}
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground">
-            {t("batch.wizard.review.formatsHeading")}:
-          </span>
-          {formatCounts.map(([ext, count]) => (
-            <Badge key={ext} variant="secondary" className="gap-1 rounded-full px-2.5 py-0.5 text-xs">
-              <bdi dir="ltr" className="font-mono uppercase">
-                {ext}
-              </bdi>
-              <span className="text-muted-foreground tabular-nums">×{fa(count)}</span>
-            </Badge>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              {t("batch.wizard.review.formatsHeading")}:
+            </span>
+            {formatCounts.map(([ext, count]) => (
+              <Badge key={ext} variant="secondary" className="gap-1 rounded-full px-2.5 py-0.5 text-xs">
+                <bdi dir="ltr" className="font-mono uppercase">
+                  {ext}
+                </bdi>
+                <span className="text-muted-foreground tabular-nums">×{fa(count)}</span>
+              </Badge>
+            ))}
+          </div>
+
+          <Badge
+            variant="outline"
+            className="h-6 gap-1.5 rounded-full border-border bg-background px-2.5 text-xs font-medium text-foreground"
+          >
+            {resolvedModel.source === "auto" ? (
+              <Sparkles className="size-3 shrink-0 text-primary" />
+            ) : (
+              <Cpu className="size-3 shrink-0 text-muted-foreground" />
+            )}
+            <bdi dir="ltr" className="truncate">
+              {resolvedModel.displayFamily}
+            </bdi>
+            {resolvedModel.displayEffort && (
+              <>
+                <span className="opacity-50" aria-hidden>
+                  ·
+                </span>
+                <span className="text-muted-foreground">{resolvedModel.displayEffort}</span>
+              </>
+            )}
+          </Badge>
         </div>
 
         {folderGroups.length > 1 && (

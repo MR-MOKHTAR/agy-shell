@@ -1,17 +1,22 @@
-import { Check, ChevronDown, Play, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronDown, Cpu, Play, ShieldCheck, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ModelSelect } from "@/components/ModelSelect";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useAgyStatus } from "@/hooks/use-agy-status";
 import type { ScannedFile } from "@/lib/batch-api";
 import { BATCH_LIMITS, clampSetting } from "@/lib/jobs/limits";
 import { estimateJobRequests } from "@/lib/jobs/planner";
 import type { JobKind } from "@/lib/jobs/types";
+import { resolveControlledModel } from "@/lib/models";
 import { fa } from "@/lib/rtl";
 import { LANGUAGE_CODE_BY_VALUE, LANGUAGES, TRANSCRIBE_STYLES, type TranscribeStyle } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
@@ -22,6 +27,10 @@ export interface WizardSettingsState {
   transcribeStyle: TranscribeStyle;
   autoCorrect: boolean;
   language: string;
+  model: string;
+  effort: string;
+  autoCorrectModel: string;
+  autoCorrectEffort: string;
   note: string;
   concurrency: number;
   delaySec: number;
@@ -118,8 +127,16 @@ export function WizardStepSettings({
   onStart: () => void;
   starting: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isAudio = kind === "transcribe";
+  const models = useAgyStatus((s) => s.models);
+  const [advancedModelOpen, setAdvancedModelOpen] = useState(false);
+
+  const resolvedModel = useMemo(
+    () => resolveControlledModel(kind, { model: value.model, effort: value.effort }, models),
+    [kind, value.model, value.effort, models, i18n.language],
+  );
+  const isAutoModel = resolvedModel.source === "auto";
 
   const requests = estimateJobRequests(selectedFiles, kind, {
     chunkWords: value.chunkWords,
@@ -240,6 +257,64 @@ export function WizardStepSettings({
             className="min-h-18 rounded-xl bg-background text-xs leading-6"
           />
         </div>
+      </div>
+
+      {/* Model & thinking effort card */}
+      <div className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-xs">
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
+            {isAutoModel ? <Sparkles className="size-4" /> : <Cpu className="size-4" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold text-foreground">{t("batch.wizard.settings.modelCardTitle")}</div>
+            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+              {t("batch.wizard.settings.modelCardHint")}
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <ModelSelect
+            taskId={kind}
+            value={{ model: value.model, effort: value.effort }}
+            onChange={({ model, effort }) => onChange({ model, effort })}
+            variant="field"
+            side="bottom"
+            align="start"
+          />
+          <p className="text-[0.6875rem] leading-5 text-muted-foreground">{resolvedModel.reason}</p>
+        </div>
+
+        {isAudio && value.autoCorrect && (
+          <Collapsible
+            open={advancedModelOpen}
+            onOpenChange={setAdvancedModelOpen}
+            className="border-t border-border/70 pt-3"
+          >
+            <CollapsibleTrigger className="flex items-center gap-1.5 rounded-lg text-xs font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
+              <ChevronDown className={cn("size-3.5 transition-transform", advancedModelOpen && "rotate-180")} />
+              <span>{t("batch.wizard.settings.modelAdvanced")}</span>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="mt-3 space-y-1.5">
+              <Label className="text-xs font-semibold text-muted-foreground">
+                {t("batch.wizard.settings.autoCorrectModelLabel")}
+              </Label>
+              <ModelSelect
+                taskId="correct"
+                value={{ model: value.autoCorrectModel, effort: value.autoCorrectEffort }}
+                onChange={({ model, effort }) =>
+                  onChange({ autoCorrectModel: model, autoCorrectEffort: effort })
+                }
+                variant="field"
+                side="bottom"
+                align="start"
+              />
+              <p className="text-[0.6875rem] leading-5 text-muted-foreground">
+                {t("batch.wizard.settings.autoCorrectModelHint")}
+              </p>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
       </div>
 
       {/* Pace & safety card */}
@@ -398,12 +473,35 @@ export function WizardStepSettings({
 
       {/* Summary bar + big Start button */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/35 bg-primary/8 px-5 py-4">
-        <div className="text-xs font-semibold text-foreground tabular-nums">
-          {t("batch.wizard.settings.summaryLine", {
-            files: formatCount(selectedFiles.length),
-            requests: formatCount(requests),
-            estimate: estimateText,
-          })}
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground tabular-nums">
+          <span>
+            {t("batch.wizard.settings.summaryLine", {
+              files: formatCount(selectedFiles.length),
+              requests: formatCount(requests),
+              estimate: estimateText,
+            })}
+          </span>
+          <Badge
+            variant="outline"
+            className="h-5.5 gap-1 rounded-full border-primary/30 bg-background/85 px-2 text-[0.6875rem] font-medium text-foreground"
+          >
+            {isAutoModel ? (
+              <Sparkles className="size-3 shrink-0 text-primary" />
+            ) : (
+              <Cpu className="size-3 shrink-0 text-muted-foreground" />
+            )}
+            <bdi dir="ltr" className="truncate">
+              {resolvedModel.displayFamily}
+            </bdi>
+            {resolvedModel.displayEffort && (
+              <>
+                <span className="opacity-50" aria-hidden>
+                  ·
+                </span>
+                <span className="text-muted-foreground">{resolvedModel.displayEffort}</span>
+              </>
+            )}
+          </Badge>
         </div>
         <Button
           size="lg"

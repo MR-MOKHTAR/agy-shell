@@ -4,7 +4,7 @@ import i18n from "@/i18n";
 import { getCachedModels } from "@/lib/agy";
 import { appdataRead, appdataRemove, appdataWrite, pdfSplit } from "@/lib/batch-api";
 import { useLibrary } from "@/lib/library/store";
-import { resolveTaskModel } from "@/lib/models";
+import { formatResolvedModelLabel, resolveJobModel } from "@/lib/models";
 import {
   earliestFutureResetDelayMs,
   findQuotaGroupForModel,
@@ -355,8 +355,11 @@ async function prepareItemRequest(
 ): Promise<PreparedRequest> {
   const settings = useApp.getState().settings;
   const task = resolveTaskPreset(job.options.taskId);
-  const resolved = resolveTaskModel(task, settings, getCachedModels());
-  const modelLabel = [resolved.displayFamily, resolved.displayEffort].filter(Boolean).join(" · ");
+  const resolved = resolveJobModel(task, settings, getCachedModels(), {
+    model: job.options.model,
+    effort: job.options.effort,
+  });
+  const modelLabel = formatResolvedModelLabel(resolved);
   const modelHint = resolved.cliModel || resolved.displayFamily || "";
 
   if (file.kind === "audio") {
@@ -775,7 +778,10 @@ async function runItemWithRetries(session: ActiveSession, itemId: string): Promi
         }
 
         const settings = useApp.getState().settings;
-        const correctResolved = resolveTaskModel(correctTask, settings, getCachedModels());
+        const correctResolved = resolveJobModel(correctTask, settings, getCachedModels(), {
+          model: job.options.autoCorrectModel,
+          effort: job.options.autoCorrectEffort,
+        });
         activeModelHint = correctResolved.cliModel || correctResolved.displayFamily || req.modelHint;
         const correctPrompt = buildPrompt(settings.preamble, correctTask.prompt, {
           text: finalText,
