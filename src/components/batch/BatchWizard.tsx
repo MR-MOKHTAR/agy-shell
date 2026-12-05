@@ -1,9 +1,9 @@
-import { ArrowLeft, ArrowRight, Check, Cpu, Play, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Play } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Badge } from "@/components/ui/badge";
+import { ModelSelect } from "@/components/ModelSelect";
 import { Button } from "@/components/ui/button";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { isRtlLang } from "@/i18n";
@@ -50,12 +50,13 @@ export function BatchWizard() {
 
   const initialKind = useApp((s) => s.batchWizardKind);
   const prefill = useApp((s) => s.batchWizardPrefill);
+  const preset = useApp((s) => s.batchWizardPreset);
   const clearBatchWizardPrefill = useApp((s) => s.clearBatchWizardPrefill);
   const settings = useApp((s) => s.settings);
   const tasks = useApp((s) => s.tasks);
   const languages = useApp((s) => s.languages);
   const openJob = useApp((s) => s.openJob);
-  const newChat = useApp((s) => s.newChat);
+  const openBatchHome = useApp((s) => s.openBatchHome);
 
   const libraryItems = useLibrary((s) => s.items);
   const findDuplicate = useLibrary((s) => s.findDuplicate);
@@ -84,7 +85,10 @@ export function BatchWizard() {
     return {
       title: "",
       transcribeStyle: transcribeTask?.transcribeStyle ?? "tidy",
-      autoCorrect: Boolean(transcribeTask?.autoCorrect ?? false),
+      autoCorrect:
+        typeof preset?.autoCorrect === "boolean"
+          ? preset.autoCorrect
+          : Boolean(transcribeTask?.autoCorrect ?? false),
       language: defaultLanguage,
       model: initModel.model,
       effort: initModel.effort,
@@ -366,7 +370,7 @@ export function BatchWizard() {
               <h1 className="text-base font-bold text-foreground">{t("batch.wizard.title")}</h1>
               <p className="mt-0.5 text-xs text-muted-foreground">{t("batch.wizard.subtitle")}</p>
             </div>
-            <Button variant="ghost" size="sm" className="rounded-xl text-xs" onClick={() => newChat()}>
+            <Button variant="ghost" size="sm" className="rounded-xl text-xs" onClick={() => openBatchHome()}>
               <PrevIcon className="size-3.5" />
               {t("batch.wizard.backToChat")}
             </Button>
@@ -476,6 +480,10 @@ export function BatchWizard() {
                 autoCorrect={wizardSettings.autoCorrect}
                 model={wizardSettings.model}
                 effort={wizardSettings.effort}
+                onModelChange={({ model, effort }) => {
+                  modelTouchedRef.current = true;
+                  setWizardSettings((prev) => ({ ...prev, model, effort }));
+                }}
                 onTogglePath={togglePath}
                 onSelectAll={selectAll}
                 onSelectNone={selectNone}
@@ -520,28 +528,20 @@ export function BatchWizard() {
             )}
           </div>
           <div className="flex items-center gap-2.5">
-            {step === 4 && resolvedWizardModel && (
-              <Badge
-                variant="outline"
-                className="hidden h-6 gap-1 rounded-full border-border bg-background px-2.5 text-[0.6875rem] font-medium text-foreground md:inline-flex"
-              >
-                {resolvedWizardModel.source === "auto" ? (
-                  <Sparkles className="size-3 shrink-0 text-primary" />
-                ) : (
-                  <Cpu className="size-3 shrink-0 text-muted-foreground" />
-                )}
-                <bdi dir="ltr" className="truncate">
-                  {resolvedWizardModel.displayFamily}
-                </bdi>
-                {resolvedWizardModel.displayEffort && (
-                  <>
-                    <span className="opacity-50" aria-hidden>
-                      ·
-                    </span>
-                    <span className="text-muted-foreground">{resolvedWizardModel.displayEffort}</span>
-                  </>
-                )}
-              </Badge>
+            {step === 4 && kind && resolvedWizardModel && (
+              <ModelSelect
+                taskId={kind}
+                value={{ model: wizardSettings.model, effort: wizardSettings.effort }}
+                resolvedOverride={resolvedWizardModel}
+                onChange={({ model, effort }) => {
+                  modelTouchedRef.current = true;
+                  setWizardSettings((prev) => ({ ...prev, model, effort }));
+                }}
+                variant="chip"
+                side="top"
+                align="end"
+                triggerClassName="hidden h-7 rounded-full px-2.5 text-[0.6875rem] md:inline-flex"
+              />
             )}
             {step === 4 && step4Summary && (
               <span className="hidden text-xs font-medium text-muted-foreground tabular-nums sm:inline">

@@ -2,7 +2,6 @@ import {
   Check,
   ChevronDown,
   Clock,
-  Cpu,
   FileAudio2,
   FileText,
   Folder,
@@ -11,12 +10,12 @@ import {
   Layers,
   ScanSearch,
   Send,
-  Sparkles,
   TriangleAlert,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ModelSelect, type ModelValue } from "@/components/ModelSelect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -74,6 +73,7 @@ export function WizardStepReview({
   autoCorrect,
   model,
   effort,
+  onModelChange,
   onTogglePath,
   onSelectAll,
   onSelectNone,
@@ -90,6 +90,7 @@ export function WizardStepReview({
   autoCorrect: boolean;
   model?: string;
   effort?: string;
+  onModelChange: (next: ModelValue) => void;
   onTogglePath: (path: string) => void;
   onSelectAll: () => void;
   onSelectNone: () => void;
@@ -283,27 +284,16 @@ export function WizardStepReview({
             ))}
           </div>
 
-          <Badge
-            variant="outline"
-            className="h-6 gap-1.5 rounded-full border-border bg-background px-2.5 text-xs font-medium text-foreground"
-          >
-            {resolvedModel.source === "auto" ? (
-              <Sparkles className="size-3 shrink-0 text-primary" />
-            ) : (
-              <Cpu className="size-3 shrink-0 text-muted-foreground" />
-            )}
-            <bdi dir="ltr" className="truncate">
-              {resolvedModel.displayFamily}
-            </bdi>
-            {resolvedModel.displayEffort && (
-              <>
-                <span className="opacity-50" aria-hidden>
-                  ·
-                </span>
-                <span className="text-muted-foreground">{resolvedModel.displayEffort}</span>
-              </>
-            )}
-          </Badge>
+          <ModelSelect
+            taskId={kind}
+            value={{ model: model ?? "", effort: effort ?? "" }}
+            resolvedOverride={resolvedModel}
+            onChange={onModelChange}
+            variant="chip"
+            side="bottom"
+            align="end"
+            triggerClassName="h-6 rounded-full px-2.5 text-xs"
+          />
         </div>
 
         {folderGroups.length > 1 && (

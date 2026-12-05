@@ -30,6 +30,7 @@ export function Sidebar() {
   const activeSessionId = useApp((s) => s.activeSessionId);
   const mainView = useApp((s) => s.mainView);
   const selectSession = useApp((s) => s.selectSession);
+  const openBatchHome = useApp((s) => s.openBatchHome);
   const openBatchWizard = useApp((s) => s.openBatchWizard);
   const openJob = useApp((s) => s.openJob);
   const openLibrary = useApp((s) => s.openLibrary);
@@ -38,7 +39,6 @@ export function Sidebar() {
 
   const jobs = useJobs((s) => s.jobs);
   const jobRuntime = useJobs((s) => s.runtime);
-  const activeJobId = useJobs((s) => s.activeJobId);
   const libraryCount = useLibrary((s) => s.items.length);
 
   const activeSection = sectionOfMainView(mainView);
@@ -67,13 +67,7 @@ export function Sidebar() {
         newChat();
       }
     } else if (target === "batch") {
-      const targetJob =
-        (activeJobId ? jobs.find((j) => j.id === activeJobId) : undefined) ?? runningJob ?? jobs[0];
-      if (targetJob) {
-        openJob(targetJob.id);
-      } else {
-        openBatchWizard();
-      }
+      openBatchHome();
     } else {
       openLibrary();
     }

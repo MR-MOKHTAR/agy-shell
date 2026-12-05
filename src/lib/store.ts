@@ -34,7 +34,12 @@ export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
 export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "batch" | "backup" | "advanced";
 export type ExportFormat = "docx" | "pdf" | "txt" | "md";
-export type MainView = "chat" | "batch-new" | "job" | "library";
+export type MainView = "chat" | "batch-home" | "batch-new" | "job" | "library";
+
+/** Optional preset applied when the batch wizard opens from a quick-start card. */
+export interface BatchWizardPreset {
+  autoCorrect?: boolean;
+}
 
 export interface BatchWizardPrefill {
   kind: JobKind;
@@ -224,6 +229,7 @@ interface AppState {
   mainView: MainView;
   batchWizardKind: JobKind | null;
   batchWizardPrefill: BatchWizardPrefill | null;
+  batchWizardPreset: BatchWizardPreset | null;
   libraryCollectionId: string | null;
   libraryItemId: string | null;
   pendingBatchDoc: FileAttachment | null;
@@ -248,8 +254,9 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
-  openBatchWizard: (kind?: JobKind, prefill?: BatchWizardPrefill) => void;
+  openBatchWizard: (kind?: JobKind, prefill?: BatchWizardPrefill, preset?: BatchWizardPreset) => void;
   clearBatchWizardPrefill: () => void;
+  openBatchHome: () => void;
   openJob: (jobId: string) => void;
   openLibrary: (collectionId?: string, itemId?: string) => void;
   selectLibraryCollection: (collectionId: string | null) => void;
@@ -300,6 +307,7 @@ export const useApp = create<AppState>()(
       mainView: "chat",
       batchWizardKind: null,
       batchWizardPrefill: null,
+      batchWizardPreset: null,
       libraryCollectionId: null,
       libraryItemId: null,
       pendingBatchDoc: null,
@@ -401,14 +409,17 @@ export const useApp = create<AppState>()(
       openSettings: (tab = "model", taskId = null) =>
         set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
 
-      openBatchWizard: (kind, prefill) =>
+      openBatchWizard: (kind, prefill, preset) =>
         set({
           mainView: "batch-new",
           batchWizardKind: prefill?.kind ?? kind ?? null,
           batchWizardPrefill: prefill ?? null,
+          batchWizardPreset: preset ?? null,
         }),
 
       clearBatchWizardPrefill: () => set({ batchWizardPrefill: null }),
+
+      openBatchHome: () => set({ mainView: "batch-home" }),
 
       openJob: (jobId) => {
         useJobs.getState().setActiveJob(jobId);

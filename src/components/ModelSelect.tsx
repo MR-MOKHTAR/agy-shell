@@ -54,6 +54,8 @@ export interface ModelSelectProps {
   tooltip?: React.ReactNode | null;
   ariaLabel?: string;
   triggerClassName?: string;
+  /** Passed to Radix DropdownMenu. Set `false` when nested inside a Popover. */
+  modal?: boolean;
   onCloseAutoFocus?: (e: Event) => void;
 }
 
@@ -76,6 +78,7 @@ export const ModelSelect = memo(function ModelSelect({
   tooltip = null,
   ariaLabel,
   triggerClassName,
+  modal = true,
   onCloseAutoFocus,
 }: ModelSelectProps) {
   const { t, i18n } = useTranslation();
@@ -223,7 +226,7 @@ export const ModelSelect = memo(function ModelSelect({
     );
 
   return (
-    <DropdownMenu open={open} onOpenChange={handleOpenChange}>
+    <DropdownMenu open={open} onOpenChange={handleOpenChange} modal={modal}>
       {tooltip ? (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -246,7 +249,7 @@ export const ModelSelect = memo(function ModelSelect({
         align={align}
         sideOffset={8}
         collisionPadding={8}
-        className="w-80 p-1.5"
+        className="z-[60] w-80 p-1.5 [scrollbar-width:thin]"
         onCloseAutoFocus={onCloseAutoFocus}
       >
         {/* Header */}
@@ -310,7 +313,7 @@ export const ModelSelect = memo(function ModelSelect({
         )}
 
         {/* Grouped model families with separate cascading Thinking Effort submenu */}
-        <div className="max-h-72 space-y-0.5 overflow-y-auto">
+        <div className="space-y-0.5">
           {families.map((fam) => {
             const isFamilyActive = resolved.familyId === fam.id;
             const defaultClickVariant = defaultEffortVariantForTask(fam, taskId);
@@ -382,7 +385,7 @@ export const ModelSelect = memo(function ModelSelect({
                   {isFamilyActive && <Check className="size-3.5 shrink-0 text-primary" />}
                 </DropdownMenuSubTrigger>
 
-                <DropdownMenuSubContent sideOffset={8} alignOffset={-6} className="min-w-48 p-1.5">
+                <DropdownMenuSubContent sideOffset={20} alignOffset={-6} className="z-[60] min-w-48 p-1.5">
                   <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-1.5">
                     <span className="text-xs font-semibold text-muted-foreground">
                       {fam.isEffortGroup ? t("models.picker.thinkingEffort") : t("models.picker.variant")}

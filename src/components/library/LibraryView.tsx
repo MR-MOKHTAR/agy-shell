@@ -75,16 +75,27 @@ export function LibraryView() {
   const displayedItems = useMemo(() => {
     if (!activeCollection) return [];
     const all = itemsByCollection.get(activeCollection.id) ?? [];
-    let list = filter === "favorites" ? all.filter((it) => it.favorite) : all;
+    let list = all;
+    if (filter === "favorites") {
+      list = list.filter((it) => it.favorite);
+    } else if (filter === "transcribe") {
+      list = list.filter((it) => it.kind === "transcript");
+    } else if (filter === "translate") {
+      list = list.filter((it) => it.kind === "translation");
+    } else if (filter === "chat") {
+      list = list.filter((it) => it.kind === "chat");
+    }
     const q = query.trim().toLowerCase();
-    if (q && !activeCollection.title.toLowerCase().includes(q)) {
+    if (q) {
       const matching = list.filter(
         (it) =>
           it.title.toLowerCase().includes(q) ||
           (it.sourceName ?? "").toLowerCase().includes(q) ||
           (it.relDir ?? "").toLowerCase().includes(q),
       );
-      if (matching.length > 0) list = matching;
+      if (matching.length > 0 || !activeCollection.title.toLowerCase().includes(q)) {
+        list = matching;
+      }
     }
     return list;
   }, [activeCollection, itemsByCollection, filter, query]);
@@ -233,6 +244,10 @@ export function LibraryView() {
               collection={activeCollection}
               items={displayedItems}
               hasJob={activeCollectionHasJob}
+              query={query}
+              filter={filter}
+              onQueryChange={setQuery}
+              onFilterChange={setFilter}
               collectionSelector={
                 !sidebarShowsCollections ? (
                   <LibraryCollectionsSelector

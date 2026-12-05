@@ -1,4 +1,6 @@
 import {
+  ArrowLeft,
+  ArrowRight,
   AudioLines,
   ChevronDown,
   Cpu,
@@ -44,6 +46,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useElementWidth } from "@/hooks/useElementWidth";
+import { isRtlLang } from "@/i18n";
 import { cancelJob, pauseJob, resumeJob, retryFailed, retryFile } from "@/lib/jobs/runner";
 import { jobStats, useJobs } from "@/lib/jobs/store";
 import { defaultJobRuntime } from "@/lib/jobs/types";
@@ -74,9 +77,11 @@ export function JobView() {
   const settings = useApp((s) => s.settings);
   const tasks = useApp((s) => s.tasks);
   const models = useAgyStatus((s) => s.models);
+  const openBatchHome = useApp((s) => s.openBatchHome);
   const openBatchWizard = useApp((s) => s.openBatchWizard);
   const openLibrary = useApp((s) => s.openLibrary);
-  const newChat = useApp((s) => s.newChat);
+  const isRtl = isRtlLang(i18n.language);
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
 
   const job = useMemo(
     () => jobs.find((j) => j.id === activeJobId) ?? jobs[0] ?? null,
@@ -180,7 +185,9 @@ export function JobView() {
   const canPause = job.status === "running";
   const canResume = job.status === "paused" || job.status === "draft";
   const canStop = job.status === "running" || job.status === "paused";
-  const canChangeModel = job.status === "paused";
+  const canChangeModel =
+    job.status === "paused" || job.status === "draft" || job.status === "running" || hasFailures;
+  const hasAutoCorrect = job.kind === "transcribe" && !!job.options.autoCorrect;
 
   const handleModelChange = (next: ModelValue) => {
     const nextModel = next.model.trim() || undefined;
@@ -251,7 +258,7 @@ export function JobView() {
     await removeJob(id);
     setDeleteConfirmOpen(false);
     if (useJobs.getState().jobs.length === 0) {
-      newChat();
+      openBatchHome();
     }
   };
 
@@ -265,9 +272,28 @@ export function JobView() {
             isTightHeader ? "flex-col gap-2.5" : "items-center justify-between gap-3",
           )}
         >
-          {/* Row 1 (or start side when wide): icon + title + status */}
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
+          {/* Row 1 (or start side when wide): back + icon + title + status */}
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t("batch.job.backToBatch")}
+                  onClick={() => openBatchHome()}
+                  className="h-8.5 shrink-0 gap-1.5 rounded-xl px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <BackIcon className="size-4" />
+                  <span className="hidden sm:inline">{t("batch.job.backToBatch")}</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{t("batch.job.backToBatch")}</TooltipContent>
+            </Tooltip>
+
+            <span className="h-5 w-px shrink-0 bg-border/80" aria-hidden />
+
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
               <KindIcon className="size-4.5" />
             </span>
 
@@ -327,56 +353,72 @@ export function JobView() {
 
               {resolvedModel &&
                 (canChangeModel ? (
-                  <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <PopoverTrigger asChild>
-                          <button
-                            type="button"
-                            aria-label={t("batch.job.model.changeAria")}
-                            className="inline-flex h-6 max-w-52 shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50"
-                          >
-                            {resolvedModel.source === "auto" ? (
-                              <Sparkles className="size-3 shrink-0 text-primary" />
-                            ) : (
-                              <Cpu className="size-3 shrink-0 text-muted-foreground" />
-                            )}
-                            <bdi dir="ltr" className="truncate">
-                              {resolvedModel.displayFamily}
-                            </bdi>
-                            {resolvedModel.displayEffort && (
-                              <>
-                                <span className="opacity-50" aria-hidden>
-                                  ·
-                                </span>
-                                <span className="shrink-0 text-muted-foreground">{resolvedModel.displayEffort}</span>
-                              </>
-                            )}
-                            <ChevronDown className="size-3 shrink-0 opacity-60" />
-                          </button>
-                        </PopoverTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom">{t("batch.job.model.changeTooltip")}</TooltipContent>
-                    </Tooltip>
-                    <PopoverContent align="start" sideOffset={8} className="w-80 space-y-3 p-3.5">
-                      <div>
-                        <div className="text-xs font-bold text-foreground">{t("batch.job.model.popoverTitle")}</div>
-                        <p className="mt-0.5 text-[0.6875rem] leading-5 text-muted-foreground">
-                          {t("batch.job.model.popoverHint")}
-                        </p>
-                      </div>
-                      <ModelSelect
-                        taskId={job.kind}
-                        value={{
-                          model: job.options.model ?? "",
-                          effort: job.options.effort ?? "",
-                        }}
-                        onChange={handleModelChange}
-                        variant="field"
-                        side="bottom"
+                  hasAutoCorrect ? (
+                    <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          title={t("batch.job.model.changeTooltip")}
+                          aria-label={t("batch.job.model.changeAria")}
+                          className="inline-flex h-6 max-w-52 shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          {resolvedModel.source === "auto" ? (
+                            <Sparkles className="size-3 shrink-0 text-primary" />
+                          ) : (
+                            <Cpu className="size-3 shrink-0 text-muted-foreground" />
+                          )}
+                          <bdi dir="ltr" className="truncate">
+                            {resolvedModel.displayFamily}
+                          </bdi>
+                          {resolvedModel.displayEffort && (
+                            <>
+                              <span className="opacity-50" aria-hidden>
+                                ·
+                              </span>
+                              <span className="shrink-0 text-muted-foreground">{resolvedModel.displayEffort}</span>
+                            </>
+                          )}
+                          <ChevronDown className="size-3 shrink-0 opacity-60" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
                         align="start"
-                      />
-                      {job.kind === "transcribe" && job.options.autoCorrect && (
+                        sideOffset={8}
+                        className="w-80 space-y-3 p-3.5"
+                        onPointerDownOutside={(e) => {
+                          if ((e.target as HTMLElement | null)?.closest('[data-slot^="dropdown-menu"]')) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onFocusOutside={(e) => {
+                          if ((e.target as HTMLElement | null)?.closest('[data-slot^="dropdown-menu"]')) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onInteractOutside={(e) => {
+                          if ((e.target as HTMLElement | null)?.closest('[data-slot^="dropdown-menu"]')) {
+                            e.preventDefault();
+                          }
+                        }}
+                      >
+                        <div>
+                          <div className="text-xs font-bold text-foreground">{t("batch.job.model.popoverTitle")}</div>
+                          <p className="mt-0.5 text-[0.6875rem] leading-5 text-muted-foreground">
+                            {t("batch.job.model.popoverHint")}
+                          </p>
+                        </div>
+                        <ModelSelect
+                          taskId={job.kind}
+                          value={{
+                            model: job.options.model ?? "",
+                            effort: job.options.effort ?? "",
+                          }}
+                          onChange={handleModelChange}
+                          variant="field"
+                          side="bottom"
+                          align="start"
+                          modal={false}
+                        />
                         <div className="space-y-1.5 border-t border-border/70 pt-2.5">
                           <Label className="text-[0.6875rem] font-semibold text-muted-foreground">
                             {t("batch.wizard.settings.autoCorrectModelLabel")}
@@ -391,11 +433,33 @@ export function JobView() {
                             variant="field"
                             side="bottom"
                             align="start"
+                            modal={false}
                           />
                         </div>
-                      )}
-                    </PopoverContent>
-                  </Popover>
+                      </PopoverContent>
+                    </Popover>
+                  ) : (
+                    <ModelSelect
+                      taskId={job.kind}
+                      value={{
+                        model: job.options.model ?? "",
+                        effort: job.options.effort ?? "",
+                      }}
+                      resolvedOverride={resolvedModel}
+                      onChange={handleModelChange}
+                      variant="chip"
+                      side="bottom"
+                      align="start"
+                      ariaLabel={t("batch.job.model.changeAria")}
+                      tooltip={
+                        <div>
+                          <div className="font-medium">{t("batch.job.model.changeTooltip")}</div>
+                          <div className="mt-0.5 text-[0.6875rem] opacity-85">{t("batch.job.model.popoverHint")}</div>
+                        </div>
+                      }
+                      triggerClassName="h-6 max-w-52 rounded-full px-2.5 text-xs"
+                    />
+                  )
                 ) : (
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -423,11 +487,6 @@ export function JobView() {
                     </TooltipTrigger>
                     <TooltipContent side="bottom" className="max-w-xs">
                       <div className="font-medium">{formatResolvedModelLabel(resolvedModel)}</div>
-                      {job.status === "running" && (
-                        <div className="mt-0.5 text-[0.6875rem] opacity-85">
-                          {t("batch.job.model.pauseToChangeHint")}
-                        </div>
-                      )}
                     </TooltipContent>
                   </Tooltip>
                 ))}
