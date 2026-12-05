@@ -554,38 +554,10 @@
     "navAria": "Settings sections",
     "tabs": {
       "batch": {
-      "title": "Batch processing",
-      "hint": "Default settings for batch transcription, long-document translation, and library storage.",
-      "resetDefaults": "Reset to defaults",
-      "resetToast": "Batch settings restored to defaults.",
-      "pace": {
-        "title": "Pace & safety",
-        "description": "Sending requests steadily with short rests between them protects your account and helps avoid rate limits."
+        "label": "Batch",
+        "hint": "Pace & safety, long documents, and library storage"
       },
-      "documents": {
-        "title": "Long documents",
-        "hint": "Control how long texts, Word files, and PDF books are split for translation.",
-        "bookPartsHint": "A 500-page book (~150,000 words) will become about {{parts}} parts.",
-        "pdfDirectNote": "PDFs (including scanned books) are read directly page by page by the model — no fragile text extraction needed."
-      },
-      "library": {
-        "title": "Library & storage",
-        "hint": "Manage duplicate skipping and local storage.",
-        "skipDoneLabel": "Skip files that are already done",
-        "skipDoneHint": "In new batch jobs, files already saved in your library for the same task are unchecked automatically.",
-        "storageLabel": "Library storage used",
-        "storageHint": "{{items}} saved items ({{words}} words)",
-        "clearPdfLabel": "Temporary PDF parts",
-        "clearPdfHint": "Split PDF parts are cached for fast resume; you can safely clear them after your jobs finish.",
-        "clearPdfButton": "Clear temporary parts",
-        "clearingPdf": "Clearing…",
-        "clearedPdfWithSize": "Cleared temporary PDF parts ({{size}} freed).",
-        "clearedPdfSuccess": "Temporary PDF parts cleared.",
-        "clearedPdfEmpty": "No temporary PDF parts to clear.",
-        "clearedPdfFailed": "Could not clear temporary PDF parts."
-      }
-    },
-    "model": {
+      "model": {
         "label": "Model & responses",
         "hint": "Choose the default AI model and thinking effort"
       },
@@ -600,10 +572,6 @@
       "prompts": {
         "label": "Tasks",
         "hint": "Edit prompts and create custom tasks"
-      },
-      "batch": {
-        "label": "Batch",
-        "hint": "Pace & safety, long documents, and library storage"
       },
       "backup": {
         "label": "Backup",
@@ -1420,7 +1388,8 @@
       "log": {
         "heading": "Activity log ({{n}})",
         "empty": "No activity logged yet."
-      }
+      },
+      "backToBatch": "Back"
     },
     "exportDialog": {
       "title": "Export all files",
@@ -1526,6 +1495,28 @@
         "openFolder": "Open library folder",
         "openFolderDesktopOnly": "Opening the library folder is only available in the desktop app.",
         "openFolderFailed": "Could not open the library folder."
+      },
+      "filterByNamePlaceholder": "Filter by name or file…",
+      "itemKinds": {
+        "transcript": "Transcript",
+        "translation": "Translation",
+        "chat": "Chat"
+      }
+    },
+    "home": {
+      "newJobTitle": "New batch job",
+      "newJobSubtitle": "Choose a workflow below to scan files and start a batch job.",
+      "recentTitle": "Recent batch jobs",
+      "viewAll": "View all ({{n}})",
+      "viewAllMore": "Show {{n}} more",
+      "showLess": "Show less",
+      "emptyHint": "Pick one of the workflows above to start your first batch job.",
+      "cards": {
+        "transcribeShort": "Transcribe folders or batches of recordings one by one and save them cleanly to your library.",
+        "transcribeCorrectTitle": "Audio transcription + Bookish correction",
+        "transcribeCorrectDesc": "Transcribe recordings and automatically polish each output into formal, publication-ready prose.",
+        "transcribeCorrectTag": "Audio + Polish",
+        "translateShort": "Translate PDFs (including large books), Word docs, and text files with smart chunking."
       }
     }
   }

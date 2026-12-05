@@ -348,6 +348,7 @@ export function BatchSidebarSection({ onNavigate }: { onNavigate?: () => void })
   const mainView = useApp((s) => s.mainView);
   const openJob = useApp((s) => s.openJob);
   const openLibrary = useApp((s) => s.openLibrary);
+  const openBatchHome = useApp((s) => s.openBatchHome);
   const openBatchWizard = useApp((s) => s.openBatchWizard);
 
   const [query, setQuery] = useState("");
@@ -400,7 +401,7 @@ export function BatchSidebarSection({ onNavigate }: { onNavigate?: () => void })
     await removeJob(target.id);
     setDeletingJob(null);
     if (mainView === "job" && useJobs.getState().jobs.length === 0) {
-      openBatchWizard();
+      openBatchHome();
     }
   };
 

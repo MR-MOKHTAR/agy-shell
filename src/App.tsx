@@ -42,6 +42,10 @@ const AppUpdateDialog = lazy(() =>
   import("@/components/AppUpdateDialog").then((m) => ({ default: m.AppUpdateDialog })),
 );
 
+const BatchHomeView = lazy(() =>
+  import("@/components/batch/BatchHomeView").then((m) => ({ default: m.BatchHomeView })),
+);
+
 const BatchWizard = lazy(() =>
   import("@/components/batch/BatchWizard").then((m) => ({ default: m.BatchWizard })),
 );
@@ -368,6 +372,11 @@ export default function App() {
                   className="flex min-h-0 flex-1 flex-col overflow-hidden"
                 >
                   {mainView === "chat" && <ChatView />}
+                  {mainView === "batch-home" && (
+                    <Suspense fallback={null}>
+                      <BatchHomeView />
+                    </Suspense>
+                  )}
                   {mainView === "batch-new" && (
                     <Suspense fallback={null}>
                       <BatchWizard />

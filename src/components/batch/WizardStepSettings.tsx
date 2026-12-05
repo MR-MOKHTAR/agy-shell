@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ModelSelect } from "@/components/ModelSelect";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -481,27 +480,16 @@ export function WizardStepSettings({
               estimate: estimateText,
             })}
           </span>
-          <Badge
-            variant="outline"
-            className="h-5.5 gap-1 rounded-full border-primary/30 bg-background/85 px-2 text-[0.6875rem] font-medium text-foreground"
-          >
-            {isAutoModel ? (
-              <Sparkles className="size-3 shrink-0 text-primary" />
-            ) : (
-              <Cpu className="size-3 shrink-0 text-muted-foreground" />
-            )}
-            <bdi dir="ltr" className="truncate">
-              {resolvedModel.displayFamily}
-            </bdi>
-            {resolvedModel.displayEffort && (
-              <>
-                <span className="opacity-50" aria-hidden>
-                  ·
-                </span>
-                <span className="text-muted-foreground">{resolvedModel.displayEffort}</span>
-              </>
-            )}
-          </Badge>
+          <ModelSelect
+            taskId={kind}
+            value={{ model: value.model, effort: value.effort }}
+            resolvedOverride={resolvedModel}
+            onChange={({ model, effort }) => onChange({ model, effort })}
+            variant="chip"
+            side="top"
+            align="start"
+            triggerClassName="h-6 rounded-full border-primary/30 bg-background/85 px-2.5 text-[0.6875rem]"
+          />
         </div>
         <Button
           size="lg"

@@ -16,7 +16,7 @@ export interface SidebarNavItem {
 }
 
 export function sectionOfMainView(mainView: MainView): SidebarSection {
-  if (mainView === "batch-new" || mainView === "job") return "batch";
+  if (mainView === "batch-home" || mainView === "batch-new" || mainView === "job") return "batch";
   if (mainView === "library") return "library";
   return "chats";
 }
