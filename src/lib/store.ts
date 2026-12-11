@@ -1,11 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import i18n from "@/i18n";
-import type { ScanResult } from "./batch-api";
 import type { FileAttachment } from "./io";
-import { BATCH_DEFAULTS, clampSetting } from "./jobs/limits";
-import { useJobs } from "./jobs/store";
-import type { JobKind, JobSource } from "./jobs/types";
+import { DEFAULT_STT_SETTINGS, normalizeSttSettings, type SttSettings } from "./stt/catalog";
+import type { SttProgress } from "./stt/types";
 import {
   DEFAULT_PREAMBLE,
   DEFAULT_TASKS,
@@ -32,22 +30,8 @@ function coerceBackgroundId(id?: string): BackgroundId {
 }
 export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
-export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "batch" | "backup" | "advanced";
+export type SettingsTab = "model" | "stt" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
 export type ExportFormat = "docx" | "pdf" | "txt" | "md";
-export type MainView = "chat" | "batch-home" | "batch-new" | "job" | "library";
-
-/** Optional preset applied when the batch wizard opens from a quick-start card. */
-export interface BatchWizardPreset {
-  autoCorrect?: boolean;
-}
-
-export interface BatchWizardPrefill {
-  kind: JobKind;
-  source: JobSource;
-  scan: ScanResult;
-  title?: string;
-}
-
 export interface ChatGroup {
   id: string;
   name: string;
@@ -78,13 +62,9 @@ export interface Settings {
   trayHintShown: boolean;
   appUpdateAutoCheck: boolean;
   appUpdateSkippedVersion: string;
-  batchConcurrency: number;
-  batchDelaySec: number;
-  batchJitter: boolean;
-  batchRetries: number;
-  translateChunkWords: number;
-  batchSkipDone: boolean;
   groups: ChatGroup[];
+  /** Speech-to-text engines other than agy (Gemini, Groq, local). */
+  stt: SttSettings;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -111,13 +91,8 @@ export const DEFAULT_SETTINGS: Settings = {
   trayHintShown: false,
   appUpdateAutoCheck: true,
   appUpdateSkippedVersion: "",
-  batchConcurrency: BATCH_DEFAULTS.concurrency,
-  batchDelaySec: BATCH_DEFAULTS.delaySec,
-  batchJitter: BATCH_DEFAULTS.jitter,
-  batchRetries: BATCH_DEFAULTS.retries,
-  translateChunkWords: BATCH_DEFAULTS.chunkWords,
-  batchSkipDone: BATCH_DEFAULTS.skipDone,
   groups: [],
+  stt: DEFAULT_STT_SETTINGS,
 };
 
 export type MessageStatus = "running" | "done" | "error" | "canceled";
@@ -170,6 +145,12 @@ export interface ChatMessage {
   showDiff?: boolean;
   sourceText?: string;
   quickAction?: QuickActionMeta;
+  /** Set when a speech engine other than agy wrote this answer. */
+  sttEngine?: "gemini" | "groq" | "local";
+  /** What that engine is doing now, while the answer runs. */
+  sttProgress?: SttProgress;
+  /** A caution shown under a finished answer (e.g. a transcript that may be incomplete). */
+  notice?: string;
 }
 
 export interface ChatSession {
@@ -226,14 +207,6 @@ interface AppState {
   dragging: boolean;
   running: RunningInfo | null;
 
-  mainView: MainView;
-  batchWizardKind: JobKind | null;
-  batchWizardPrefill: BatchWizardPrefill | null;
-  batchWizardPreset: BatchWizardPreset | null;
-  libraryCollectionId: string | null;
-  libraryItemId: string | null;
-  pendingBatchDoc: FileAttachment | null;
-
   set: (patch: Partial<AppState>) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   resetSettings: () => void;
@@ -254,14 +227,6 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
-  openBatchWizard: (kind?: JobKind, prefill?: BatchWizardPrefill, preset?: BatchWizardPreset) => void;
-  clearBatchWizardPrefill: () => void;
-  openBatchHome: () => void;
-  openJob: (jobId: string) => void;
-  openLibrary: (collectionId?: string, itemId?: string) => void;
-  selectLibraryCollection: (collectionId: string | null) => void;
-  selectLibraryItem: (itemId: string | null) => void;
-  setPendingBatchDoc: (doc: FileAttachment | null) => void;
 
   newChat: () => void;
   selectSession: (id: string) => void;
@@ -284,6 +249,22 @@ interface AppState {
 
 const MAX_SESSIONS = 150;
 
+/** Settings keys of the removed batch/library features, dropped from older saved settings. */
+const REMOVED_SETTINGS_KEYS = [
+  "batchConcurrency",
+  "batchDelaySec",
+  "batchJitter",
+  "batchRetries",
+  "translateChunkWords",
+  "batchSkipDone",
+] as const;
+
+function stripRemovedSettings<T extends object>(settings: T): T {
+  const next = { ...settings } as Record<string, unknown>;
+  for (const key of REMOVED_SETTINGS_KEYS) delete next[key];
+  return next as T;
+}
+
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
@@ -304,32 +285,8 @@ export const useApp = create<AppState>()(
       dragging: false,
       running: null,
 
-      mainView: "chat",
-      batchWizardKind: null,
-      batchWizardPrefill: null,
-      batchWizardPreset: null,
-      libraryCollectionId: null,
-      libraryItemId: null,
-      pendingBatchDoc: null,
-
       set: (patch) => set(patch),
-      updateSettings: (patch) =>
-        set((s) => {
-          const next: Settings = { ...s.settings, ...patch };
-          if (patch.batchConcurrency !== undefined) {
-            next.batchConcurrency = clampSetting("concurrency", patch.batchConcurrency);
-          }
-          if (patch.batchDelaySec !== undefined) {
-            next.batchDelaySec = clampSetting("delaySec", patch.batchDelaySec);
-          }
-          if (patch.batchRetries !== undefined) {
-            next.batchRetries = clampSetting("retries", patch.batchRetries);
-          }
-          if (patch.translateChunkWords !== undefined) {
-            next.translateChunkWords = clampSetting("chunkWords", patch.translateChunkWords);
-          }
-          return { settings: next };
-        }),
+      updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       resetSettings: () =>
         set((s) => ({
           settings: {
@@ -394,11 +351,10 @@ export const useApp = create<AppState>()(
       setText: (text) => set({ text }),
       setFile: (file) => set({ file }),
       setLanguage: (taskId, lang) => set((s) => ({ languages: { ...s.languages, [taskId]: lang } })),
-      clearInput: () => set({ text: "", file: null, pendingBatchDoc: null }),
+      clearInput: () => set({ text: "", file: null }),
       sendToComposer: (text, taskId) => {
         set((s) => ({
           text,
-          mainView: "chat",
           ...(taskId && s.tasks.some((t) => t.id === taskId) ? { taskId } : {}),
         }));
         focusInput();
@@ -409,47 +365,8 @@ export const useApp = create<AppState>()(
       openSettings: (tab = "model", taskId = null) =>
         set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
 
-      openBatchWizard: (kind, prefill, preset) =>
-        set({
-          mainView: "batch-new",
-          batchWizardKind: prefill?.kind ?? kind ?? null,
-          batchWizardPrefill: prefill ?? null,
-          batchWizardPreset: preset ?? null,
-        }),
-
-      clearBatchWizardPrefill: () => set({ batchWizardPrefill: null }),
-
-      openBatchHome: () => set({ mainView: "batch-home" }),
-
-      openJob: (jobId) => {
-        useJobs.getState().setActiveJob(jobId);
-        set({ mainView: "job" });
-      },
-
-      openLibrary: (collectionId, itemId) =>
-        set((s) => ({
-          mainView: "library",
-          libraryCollectionId: collectionId !== undefined ? collectionId : s.libraryCollectionId,
-          libraryItemId:
-            itemId !== undefined
-              ? itemId
-              : collectionId !== undefined
-                ? null
-                : s.libraryItemId,
-        })),
-
-      selectLibraryCollection: (collectionId) =>
-        set({
-          libraryCollectionId: collectionId,
-          libraryItemId: null,
-        }),
-
-      selectLibraryItem: (itemId) => set({ libraryItemId: itemId }),
-
-      setPendingBatchDoc: (doc) => set({ pendingBatchDoc: doc }),
-
       newChat: () => {
-        set({ activeSessionId: null, mainView: "chat" });
+        set({ activeSessionId: null });
         focusInput();
       },
 
@@ -460,7 +377,6 @@ export const useApp = create<AppState>()(
           const taskExists = s.tasks.some((t) => t.id === sess.taskId);
           return {
             activeSessionId: id,
-            mainView: "chat",
             taskId: taskExists ? sess.taskId : s.taskId,
           };
         }),
@@ -574,7 +490,7 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "agyshell-v2",
-      version: 7,
+      version: 8,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return persisted as AppState;
         let next: Partial<AppState> = { ...(persisted as Partial<AppState>) };
@@ -594,21 +510,8 @@ export const useApp = create<AppState>()(
               },
             };
           }
-          if (version < 7 && next.settings) {
-            const s = next.settings as Partial<Settings>;
-            next = {
-              ...next,
-              settings: {
-                ...DEFAULT_SETTINGS,
-                ...next.settings,
-                batchConcurrency: clampSetting("concurrency", s.batchConcurrency ?? BATCH_DEFAULTS.concurrency),
-                batchDelaySec: clampSetting("delaySec", s.batchDelaySec ?? BATCH_DEFAULTS.delaySec),
-                batchJitter: typeof s.batchJitter === "boolean" ? s.batchJitter : BATCH_DEFAULTS.jitter,
-                batchRetries: clampSetting("retries", s.batchRetries ?? BATCH_DEFAULTS.retries),
-                translateChunkWords: clampSetting("chunkWords", s.translateChunkWords ?? BATCH_DEFAULTS.chunkWords),
-                batchSkipDone: typeof s.batchSkipDone === "boolean" ? s.batchSkipDone : BATCH_DEFAULTS.skipDone,
-              },
-            };
+          if (version < 8 && next.settings) {
+            next = { ...next, settings: stripRemovedSettings(next.settings) };
           }
         }
         if (version < 5 && Array.isArray(next.tasks)) {
@@ -652,22 +555,10 @@ export const useApp = create<AppState>()(
           ...p,
           settings: {
             ...DEFAULT_SETTINGS,
-            ...(p.settings ?? {}),
+            ...stripRemovedSettings(p.settings ?? {}),
             ...(isLegacyPreamble(storedPreamble) ? { preamble: DEFAULT_PREAMBLE } : {}),
             background: coerceBackgroundId(p.settings?.background),
-            batchConcurrency: clampSetting(
-              "concurrency",
-              p.settings?.batchConcurrency ?? BATCH_DEFAULTS.concurrency,
-            ),
-            batchDelaySec: clampSetting("delaySec", p.settings?.batchDelaySec ?? BATCH_DEFAULTS.delaySec),
-            batchJitter: typeof p.settings?.batchJitter === "boolean" ? p.settings.batchJitter : BATCH_DEFAULTS.jitter,
-            batchRetries: clampSetting("retries", p.settings?.batchRetries ?? BATCH_DEFAULTS.retries),
-            translateChunkWords: clampSetting(
-              "chunkWords",
-              p.settings?.translateChunkWords ?? BATCH_DEFAULTS.chunkWords,
-            ),
-            batchSkipDone:
-              typeof p.settings?.batchSkipDone === "boolean" ? p.settings.batchSkipDone : BATCH_DEFAULTS.skipDone,
+            stt: normalizeSttSettings(p.settings?.stt),
           },
           tasks: mergedTasks,
           taskId: p.taskId && mergedTasks.some((t) => t.id === p.taskId) ? p.taskId : current.taskId,
@@ -691,4 +582,9 @@ export function useActiveSession(): ChatSession | undefined {
 
 export function useActiveTask(): TaskPreset | undefined {
   return useApp((s) => s.tasks.find((t) => t.id === s.taskId) ?? s.tasks[0]);
+}
+
+export function updateSttSettings(patch: Partial<SttSettings>) {
+  const st = useApp.getState();
+  st.updateSettings({ stt: { ...st.settings.stt, ...patch } });
 }

@@ -116,7 +116,7 @@ pub struct InstallFailure {
 }
 
 impl InstallFailure {
-    fn new(code: FailCode, message: impl Into<String>) -> Self {
+    pub(crate) fn new(code: FailCode, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),
@@ -124,7 +124,7 @@ impl InstallFailure {
         }
     }
 
-    fn with_host(mut self, url: &str) -> Self {
+    pub(crate) fn with_host(mut self, url: &str) -> Self {
         self.host = host_of(url);
         self
     }
@@ -237,7 +237,7 @@ pub(crate) fn parse_content_range_total(value: &str) -> Option<u64> {
     total.parse().ok()
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout_connect(CONNECT_TIMEOUT)
         .timeout_read(STALL_TIMEOUT)
@@ -266,7 +266,7 @@ fn io_error_in<'a>(err: &'a (dyn std::error::Error + 'static)) -> Option<&'a io:
 }
 
 /// Maps a `ureq` request error to an [`InstallFailure`].
-fn request_failure(err: ureq::Error, url: &str) -> InstallFailure {
+pub(crate) fn request_failure(err: ureq::Error, url: &str) -> InstallFailure {
     match err {
         ureq::Error::Status(code, _) => {
             let retry = code == 408 || code == 429 || code >= 500;
@@ -292,9 +292,9 @@ fn request_failure(err: ureq::Error, url: &str) -> InstallFailure {
 }
 
 /// Sends events to the frontend, dropping them silently if the window went away.
-type Emit<'a> = &'a (dyn Fn(InstallEvent) + Sync);
+pub(crate) type Emit<'a> = &'a (dyn Fn(InstallEvent) + Sync);
 
-fn check_cancel(cancel: &AtomicBool) -> Result<(), InstallFailure> {
+pub(crate) fn check_cancel(cancel: &AtomicBool) -> Result<(), InstallFailure> {
     if cancel.load(Ordering::SeqCst) {
         Err(InstallFailure::new(FailCode::Cancelled, "cancelled"))
     } else {
@@ -476,7 +476,7 @@ fn download_once(
     Ok(())
 }
 
-fn sleep_cancellable(d: Duration, cancel: &AtomicBool) -> Result<(), InstallFailure> {
+pub(crate) fn sleep_cancellable(d: Duration, cancel: &AtomicBool) -> Result<(), InstallFailure> {
     let end = Instant::now() + d;
     while Instant::now() < end {
         check_cancel(cancel)?;
@@ -485,7 +485,7 @@ fn sleep_cancellable(d: Duration, cancel: &AtomicBool) -> Result<(), InstallFail
     check_cancel(cancel)
 }
 
-fn download_with_retries(
+pub(crate) fn download_with_retries(
     agent: &ureq::Agent,
     url: &str,
     part: &Path,

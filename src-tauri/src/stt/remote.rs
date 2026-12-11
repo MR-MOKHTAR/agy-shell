@@ -1,0 +1,381 @@
+//! HTTPS calls to Google AI Studio (Gemini) and Groq. The frontend decides what to send and
+//! how to react to each status; this module only adds the key, keeps requests on the two
+//! services' own hosts, and hands back the status and body.
+
+use std::fs::File;
+use std::io::Read;
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+
+const GEMINI_BASE: &str = "https://generativelanguage.googleapis.com/";
+const GROQ_TRANSCRIBE: &str = "https://api.groq.com/openai/v1/audio/transcriptions";
+const GROQ_MODELS: &str = "https://api.groq.com/openai/v1/models";
+const GROQ_MODEL_IDS: [&str; 2] = ["whisper-large-v3", "whisper-large-v3-turbo"];
+/// Groq's limit on uploads is 25 MB (free tier); the audio module splits longer files.
+pub const GROQ_MAX_BYTES: u64 = 25 * 1024 * 1024;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HttpReply {
+    pub status: u16,
+    pub body: String,
+    /// Seconds from a `Retry-After` header, when the service sent one.
+    pub retry_after: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteError {
+    /// `network`, `timeout`, `http`, `io` or `invalid`.
+    pub kind: String,
+    pub status: Option<u16>,
+    pub message: String,
+    pub retry_after: Option<u64>,
+}
+
+impl RemoteError {
+    pub fn invalid(message: impl Into<String>) -> Self {
+        Self {
+            kind: "invalid".into(),
+            status: None,
+            message: message.into(),
+            retry_after: None,
+        }
+    }
+    fn io(message: impl Into<String>) -> Self {
+        Self {
+            kind: "io".into(),
+            ..Self::invalid(message)
+        }
+    }
+    fn http(reply: HttpReply) -> Self {
+        Self {
+            kind: "http".into(),
+            status: Some(reply.status),
+            message: reply.body,
+            retry_after: reply.retry_after,
+        }
+    }
+}
+
+fn agent(read_timeout: Duration) -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(20))
+        .timeout_read(read_timeout)
+        .timeout_write(Duration::from_secs(120))
+        .try_proxy_from_env(true)
+        .user_agent(concat!("AgyShell/", env!("CARGO_PKG_VERSION")))
+        .build()
+}
+
+fn retry_after(resp: &ureq::Response) -> Option<u64> {
+    resp.header("retry-after").and_then(|v| v.trim().parse::<f64>().ok()).map(|s| s.ceil() as u64)
+}
+
+fn reply(resp: ureq::Response) -> HttpReply {
+    let status = resp.status();
+    let retry_after = retry_after(&resp);
+    let mut body = String::new();
+    let _ = resp.into_reader().take(8 * 1024 * 1024).read_to_string(&mut body);
+    HttpReply {
+        status,
+        body,
+        retry_after,
+    }
+}
+
+/// Turns a `ureq` result into a reply for every HTTP status, and an error only when no answer
+/// came back at all.
+fn finish(result: Result<ureq::Response, ureq::Error>) -> Result<HttpReply, RemoteError> {
+    match result {
+        Ok(resp) => Ok(reply(resp)),
+        Err(ureq::Error::Status(_, resp)) => Ok(reply(resp)),
+        Err(ureq::Error::Transport(t)) => {
+            let text = t.to_string();
+            let timeout = text.to_ascii_lowercase().contains("timed out")
+                || text.to_ascii_lowercase().contains("timeout");
+            Err(RemoteError {
+                kind: if timeout { "timeout" } else { "network" }.into(),
+                status: None,
+                message: text,
+                retry_after: None,
+            })
+        }
+    }
+}
+
+/// Paths the Gemini calls may use: `v1beta/...` with plain characters only.
+pub(crate) fn valid_gemini_path(path: &str) -> bool {
+    let (p, query) = path.split_once('?').unwrap_or((path, ""));
+    p.starts_with("v1beta/")
+        && !p.contains("..")
+        && !p.contains("//")
+        && p.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '_' | '.' | ':'))
+        && query
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '=' | '&' | '-' | '_' | '.'))
+}
+
+pub fn gemini_request(
+    key: &str,
+    method: &str,
+    path: &str,
+    body: Option<&serde_json::Value>,
+    timeout_secs: u64,
+) -> Result<HttpReply, RemoteError> {
+    if !valid_gemini_path(path) {
+        return Err(RemoteError::invalid(format!("path not allowed: {path}")));
+    }
+    let url = format!("{GEMINI_BASE}{path}");
+    let agent = agent(Duration::from_secs(timeout_secs.clamp(10, 1800)));
+    let req = match method {
+        "GET" => agent.get(&url),
+        "POST" => agent.post(&url),
+        "DELETE" => agent.delete(&url),
+        _ => return Err(RemoteError::invalid(format!("method not allowed: {method}"))),
+    }
+    .set("x-goog-api-key", key);
+    let result = match body {
+        Some(b) => req
+            .set("Content-Type", "application/json")
+            .send_string(&b.to_string()),
+        None => req.call(),
+    };
+    finish(result)
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadedFile {
+    /// `files/abc123`
+    pub name: String,
+    pub uri: String,
+    pub mime_type: String,
+}
+
+/// Uploads a file with the Files API (resumable protocol) and waits until it can be used.
+/// Files belong to the key's project, so each key needs its own upload.
+pub fn gemini_upload(key: &str, path: &str, mime: &str) -> Result<UploadedFile, RemoteError> {
+    if !mime.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '.' | '+')) {
+        return Err(RemoteError::invalid("bad mime type"));
+    }
+    let size = std::fs::metadata(path)
+        .map_err(|e| RemoteError::io(format!("{path}: {e}")))?
+        .len();
+    let name = std::path::Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "audio".into());
+    let display: String = name.chars().filter(|c| !c.is_control()).take(100).collect();
+
+    let short = agent(Duration::from_secs(60));
+    let resp = short
+        .post(&format!("{GEMINI_BASE}upload/v1beta/files"))
+        .set("x-goog-api-key", key)
+        .set("X-Goog-Upload-Protocol", "resumable")
+        .set("X-Goog-Upload-Command", "start")
+        .set("X-Goog-Upload-Header-Content-Length", &size.to_string())
+        .set("X-Goog-Upload-Header-Content-Type", mime)
+        .set("Content-Type", "application/json")
+        .send_string(&serde_json::json!({ "file": { "display_name": display } }).to_string());
+    let resp = match resp {
+        Ok(r) => r,
+        Err(e) => {
+            return Err(match finish(Err(e)) {
+                Ok(r) => RemoteError::http(r),
+                Err(e) => e,
+            });
+        }
+    };
+    let upload_url = resp
+        .header("x-goog-upload-url")
+        .map(str::to_string)
+        .ok_or_else(|| RemoteError::invalid("no upload url in the reply"))?;
+    if crate::install::host_of(&upload_url).is_none_or(|h| !h.ends_with(".googleapis.com"))
+        || !upload_url.starts_with("https://")
+    {
+        return Err(RemoteError::invalid("upload url on an unexpected host"));
+    }
+
+    let file = File::open(path).map_err(|e| RemoteError::io(format!("{path}: {e}")))?;
+    let long = agent(Duration::from_secs(300));
+    let done = finish(
+        long.post(&upload_url)
+            .set("Content-Length", &size.to_string())
+            .set("X-Goog-Upload-Offset", "0")
+            .set("X-Goog-Upload-Command", "upload, finalize")
+            .send(file),
+    )?;
+    if !(200..300).contains(&done.status) {
+        return Err(RemoteError::http(done));
+    }
+    let v: serde_json::Value = serde_json::from_str(&done.body)
+        .map_err(|e| RemoteError::invalid(format!("bad upload reply: {e}")))?;
+    let f = &v["file"];
+    let mut out = UploadedFile {
+        name: f["name"].as_str().unwrap_or_default().to_string(),
+        uri: f["uri"].as_str().unwrap_or_default().to_string(),
+        mime_type: f["mimeType"].as_str().unwrap_or(mime).to_string(),
+    };
+    if out.name.is_empty() || out.uri.is_empty() {
+        return Err(RemoteError::invalid("upload reply has no file name"));
+    }
+    let mut state = f["state"].as_str().unwrap_or("ACTIVE").to_string();
+
+    // Audio is usually ACTIVE at once; long files can stay PROCESSING for a while.
+    let deadline = Instant::now() + Duration::from_secs(600);
+    while state == "PROCESSING" {
+        if Instant::now() > deadline {
+            return Err(RemoteError {
+                kind: "timeout".into(),
+                ..RemoteError::invalid("file still processing after 10 minutes")
+            });
+        }
+        std::thread::sleep(Duration::from_secs(2));
+        let r = gemini_request(key, "GET", &format!("v1beta/{}", out.name), None, 30)?;
+        if !(200..300).contains(&r.status) {
+            return Err(RemoteError::http(r));
+        }
+        let v: serde_json::Value = serde_json::from_str(&r.body).unwrap_or_default();
+        state = v["state"].as_str().unwrap_or("ACTIVE").to_string();
+        if let Some(u) = v["uri"].as_str() {
+            out.uri = u.to_string();
+        }
+    }
+    if state == "FAILED" {
+        return Err(RemoteError::invalid("the service could not process the file"));
+    }
+    Ok(out)
+}
+
+fn groq_mime(ext: &str) -> &'static str {
+    match ext {
+        "mp3" | "mpga" | "mpeg" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "flac" => "audio/flac",
+        "ogg" | "oga" | "opus" => "audio/ogg",
+        "m4a" => "audio/mp4",
+        "mp4" => "video/mp4",
+        "webm" => "audio/webm",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Builds a `multipart/form-data` body. Text values must not contain the boundary.
+fn multipart(boundary: &str, fields: &[(&str, &str)], file_name: &str, mime: &str, data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len() + 1024);
+    for (k, v) in fields {
+        out.extend_from_slice(
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n")
+                .as_bytes(),
+        );
+    }
+    out.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{file_name}\"\r\nContent-Type: {mime}\r\n\r\n"
+        )
+        .as_bytes(),
+    );
+    out.extend_from_slice(data);
+    out.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    out
+}
+
+pub fn groq_transcribe(
+    key: &str,
+    path: &str,
+    model: &str,
+    language: Option<&str>,
+    prompt: Option<&str>,
+) -> Result<HttpReply, RemoteError> {
+    if !GROQ_MODEL_IDS.contains(&model) {
+        return Err(RemoteError::invalid(format!("unknown model {model}")));
+    }
+    let size = std::fs::metadata(path)
+        .map_err(|e| RemoteError::io(format!("{path}: {e}")))?
+        .len();
+    if size > GROQ_MAX_BYTES {
+        return Err(RemoteError {
+            kind: "http".into(),
+            status: Some(413),
+            message: "file too large".into(),
+            retry_after: None,
+        });
+    }
+    let data = std::fs::read(path).map_err(|e| RemoteError::io(format!("{path}: {e}")))?;
+    let mut ext = std::path::Path::new(path)
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    if ext == "opus" || ext == "oga" {
+        ext = "ogg".into();
+    }
+    let mime = groq_mime(&ext);
+    let file_name = format!("audio.{}", if mime == "application/octet-stream" { "wav" } else { &ext });
+
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let boundary = format!("----agyshell{nanos:x}");
+    let lang = language.filter(|l| l.len() <= 8 && l.chars().all(|c| c.is_ascii_alphabetic()));
+    let prompt: Option<String> = prompt
+        .map(|p| p.replace(&boundary, "").chars().take(800).collect())
+        .filter(|p: &String| !p.trim().is_empty());
+    let mut fields: Vec<(&str, &str)> = vec![
+        ("model", model),
+        ("response_format", "json"),
+        ("temperature", "0"),
+    ];
+    if let Some(l) = lang {
+        fields.push(("language", l));
+    }
+    if let Some(p) = prompt.as_deref() {
+        fields.push(("prompt", p));
+    }
+    let body = multipart(&boundary, &fields, &file_name, mime, &data);
+    finish(
+        agent(Duration::from_secs(300))
+            .post(GROQ_TRANSCRIBE)
+            .set("Authorization", &format!("Bearer {key}"))
+            .set("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
+            .send_bytes(&body),
+    )
+}
+
+pub fn groq_models(key: &str) -> Result<HttpReply, RemoteError> {
+    finish(
+        agent(Duration::from_secs(30))
+            .get(GROQ_MODELS)
+            .set("Authorization", &format!("Bearer {key}"))
+            .call(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gemini_paths_stay_on_v1beta() {
+        assert!(valid_gemini_path("v1beta/models/gemini-3.6-flash:generateContent"));
+        assert!(valid_gemini_path("v1beta/interactions"));
+        assert!(valid_gemini_path("v1beta/files/abc-123"));
+        assert!(valid_gemini_path("v1beta/models?pageSize=1"));
+        assert!(!valid_gemini_path("v1/models"));
+        assert!(!valid_gemini_path("v1beta/../upload"));
+        assert!(!valid_gemini_path("v1beta//x"));
+        assert!(!valid_gemini_path("v1beta/models?key=a b"));
+        assert!(!valid_gemini_path("v1beta/x@evil.com/y"));
+    }
+
+    #[test]
+    fn multipart_shape() {
+        let body = multipart("BND", &[("model", "whisper-large-v3")], "audio.mp3", "audio/mpeg", b"xyz");
+        let s = String::from_utf8(body).unwrap();
+        assert!(s.starts_with("--BND\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-large-v3\r\n"));
+        assert!(s.contains("filename=\"audio.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\nxyz\r\n--BND--\r\n"));
+    }
+}

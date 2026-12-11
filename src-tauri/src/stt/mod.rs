@@ -1,0 +1,236 @@
+//! Speech-to-text outside `agy`: Groq Whisper and Google AI Studio over HTTPS with the user's
+//! own keys, and a local engine (CrispASR) with models that the user downloads and removes
+//! from inside the app. Nothing here is bundled with the base build: the engine and models
+//! live under `~/.agyshell/stt/` and only appear after the user asks for them.
+
+pub mod audio;
+pub mod keys;
+pub mod local;
+pub mod remote;
+
+use std::path::PathBuf;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+use serde::Serialize;
+use tauri::State;
+
+use keys::{KeyList, KeyMeta, KeyStore, Provider};
+
+/// `~/.agyshell/stt`
+pub(crate) fn stt_root() -> Option<PathBuf> {
+    crate::agy::home_dir().map(|h| h.join(".agyshell").join("stt"))
+}
+
+/// Scratch files (converted audio, transcripts); emptied at startup.
+pub(crate) fn tmp_dir() -> Option<PathBuf> {
+    stt_root().map(|r| r.join("tmp"))
+}
+
+pub struct SttState {
+    pub(crate) keys: KeyStore,
+    /// Cancel flag of the running engine/model download.
+    pub(crate) download: Mutex<Option<Arc<AtomicBool>>>,
+    /// Cancel flags of running local transcriptions, by run id.
+    pub(crate) runs: Mutex<Vec<(String, Arc<AtomicBool>)>>,
+}
+
+impl Default for SttState {
+    fn default() -> Self {
+        let path = KeyStore::default_path().unwrap_or_else(|| PathBuf::from("stt-keys.json"));
+        Self {
+            keys: KeyStore::new(path),
+            download: Mutex::new(None),
+            runs: Mutex::new(Vec::new()),
+        }
+    }
+}
+
+impl SttState {
+    /// Stops every download and local run (called on app exit).
+    pub fn cancel_all(&self) {
+        if let Ok(g) = self.download.lock()
+            && let Some(f) = g.as_ref()
+        {
+            f.store(true, Ordering::SeqCst);
+        }
+        if let Ok(g) = self.runs.lock() {
+            for (_, f) in g.iter() {
+                f.store(true, Ordering::SeqCst);
+            }
+        }
+    }
+}
+
+/// Removes leftovers of earlier runs (converted audio, transcripts, half downloads stay).
+pub fn cleanup_tmp() {
+    if let Some(dir) = tmp_dir() {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+// ---- keys ------------------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn stt_keys_list(state: State<'_, SttState>) -> KeyList {
+    state.keys.list()
+}
+
+#[tauri::command]
+pub fn stt_key_add(
+    state: State<'_, SttState>,
+    provider: Provider,
+    label: String,
+    key: String,
+) -> Result<KeyMeta, String> {
+    state.keys.add(provider, &label, &key)
+}
+
+#[tauri::command]
+pub fn stt_key_remove(state: State<'_, SttState>, provider: Provider, id: String) -> Result<(), String> {
+    state.keys.remove(provider, &id)
+}
+
+#[tauri::command]
+pub fn stt_key_rename(
+    state: State<'_, SttState>,
+    provider: Provider,
+    id: String,
+    label: String,
+) -> Result<(), String> {
+    state.keys.rename(provider, &id, &label)
+}
+
+#[tauri::command]
+pub fn stt_key_reorder(
+    state: State<'_, SttState>,
+    provider: Provider,
+    ids: Vec<String>,
+) -> Result<(), String> {
+    state.keys.reorder(provider, &ids)
+}
+
+// ---- audio -----------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Target {
+    Gemini,
+    Groq,
+    Local,
+}
+
+#[tauri::command]
+pub async fn stt_prepare_audio(path: String, target: Target) -> Result<audio::Prepared, String> {
+    tauri::async_runtime::spawn_blocking(move || audio::prepare(std::path::Path::new(&path), target))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Deletes the temporary files a [`stt_prepare_audio`] call made (only inside the tmp folder).
+#[tauri::command]
+pub fn stt_release_audio(paths: Vec<String>) {
+    let Some(tmp) = tmp_dir() else { return };
+    let Ok(tmp) = tmp.canonicalize() else { return };
+    for p in paths {
+        if let Ok(c) = std::path::Path::new(&p).canonicalize()
+            && c.starts_with(&tmp)
+        {
+            let _ = std::fs::remove_file(c);
+        }
+    }
+}
+
+// ---- remote ----------------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn stt_gemini_upload(
+    state: State<'_, SttState>,
+    key_id: String,
+    path: String,
+    mime: String,
+) -> Result<remote::UploadedFile, remote::RemoteError> {
+    let key = state
+        .keys
+        .secret(Provider::Gemini, &key_id)
+        .map_err(remote::RemoteError::invalid)?;
+    tauri::async_runtime::spawn_blocking(move || remote::gemini_upload(&key, &path, &mime))
+        .await
+        .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn stt_gemini_request(
+    state: State<'_, SttState>,
+    key_id: String,
+    method: String,
+    path: String,
+    body: Option<serde_json::Value>,
+    timeout_secs: Option<u64>,
+) -> Result<remote::HttpReply, remote::RemoteError> {
+    let key = state
+        .keys
+        .secret(Provider::Gemini, &key_id)
+        .map_err(remote::RemoteError::invalid)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        remote::gemini_request(&key, &method, &path, body.as_ref(), timeout_secs.unwrap_or(300))
+    })
+    .await
+    .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn stt_groq_transcribe(
+    state: State<'_, SttState>,
+    key_id: String,
+    path: String,
+    model: String,
+    language: Option<String>,
+    prompt: Option<String>,
+) -> Result<remote::HttpReply, remote::RemoteError> {
+    let key = state
+        .keys
+        .secret(Provider::Groq, &key_id)
+        .map_err(remote::RemoteError::invalid)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        remote::groq_transcribe(&key, &path, &model, language.as_deref(), prompt.as_deref())
+    })
+    .await
+    .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
+}
+
+/// A small authenticated request to see whether a key works, without spending a transcription.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyCheck {
+    pub ok: bool,
+    pub status: u16,
+    pub body: String,
+}
+
+#[tauri::command]
+pub async fn stt_key_test(
+    state: State<'_, SttState>,
+    provider: Provider,
+    id: String,
+) -> Result<KeyCheck, remote::RemoteError> {
+    let key = state
+        .keys
+        .secret(provider, &id)
+        .map_err(remote::RemoteError::invalid)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let r = match provider {
+            Provider::Gemini => remote::gemini_request(&key, "GET", "v1beta/models?pageSize=1", None, 30)?,
+            Provider::Groq => remote::groq_models(&key)?,
+        };
+        Ok(KeyCheck {
+            ok: (200..300).contains(&r.status),
+            status: r.status,
+            body: r.body.chars().take(2000).collect(),
+        })
+    })
+    .await
+    .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
+}

@@ -246,7 +246,6 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
   const tasks = useApp((s) => s.tasks);
   const groups = useApp((s) => s.settings.groups);
   const activeSessionId = useApp((s) => s.activeSessionId);
-  const mainView = useApp((s) => s.mainView);
   const selectSession = useApp((s) => s.selectSession);
   const newChat = useApp((s) => s.newChat);
   const clearAllSessions = useApp((s) => s.clearAllSessions);
@@ -594,7 +593,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
                               <ChatRow
                                 key={s.id}
                                 session={s}
-                                active={mainView === "chat" && s.id === activeSessionId}
+                                active={s.id === activeSessionId}
                                 onPick={() => {
                                   selectSession(s.id);
                                   onNavigate?.();

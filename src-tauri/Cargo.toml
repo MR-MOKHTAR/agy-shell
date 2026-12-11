@@ -1,6 +1,6 @@
 [package]
 name = "agyshell"
-version = "0.3.1"
+version = "0.4.0"
 description = "AgyShell — a desktop front-end for the Antigravity CLI (agy)"
 license = "MIT"
 authors = ["mtr"]
@@ -29,11 +29,10 @@ ureq = { version = "2", default-features = false, features = ["tls"] }
 sha2 = "0.10"
 flate2 = "1"
 tar = { version = "0.4", default-features = false }
+symphonia = { version = "0.5", default-features = false, features = ["aac", "adpcm", "aiff", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav"] }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-single-instance = "2"
-lofty = "0.25.5"
-lopdf = { version = "0.48.0", default-features = false }
 
 [profile.release]
 codegen-units = 1

@@ -15,7 +15,8 @@
       "fileLoaded": "Loaded \"{{name}}\"",
       "fileReadFailed": "Failed to read file",
       "copiedResponse": "Response copied to clipboard",
-      "copyFailed": "Copy failed"
+      "copyFailed": "Copy failed",
+      "dropSingleFile": "Drop one file at a time. Folders and multiple files aren't supported."
     }
   },
   "units": {
@@ -83,7 +84,6 @@
     "filters": {
       "text": "Text",
       "audio": "Audio",
-      "documents": "Documents (PDF, Word, Text)",
       "allFiles": "All files"
     }
   },
@@ -198,14 +198,6 @@
       "dropAudio": "Drop audio file here",
       "dropText": "Drop text file here",
       "dropTextHint": "File text will be loaded into the composer ({{extensions}})"
-    },
-    "longTextSuggestion": {
-      "message": "This text is long — translate it accurately part by part with Batch translation?",
-      "docMessage": "This file ({{name}}) can be translated accurately part by part with Batch translation.",
-      "action": "Batch translate",
-      "dismiss": "Dismiss suggestion",
-      "preparing": "Preparing…",
-      "prepareFailed": "Could not prepare the file for batch translation."
     }
   },
   "chat": {
@@ -249,11 +241,6 @@
       "stoppedDefault": "Response stopped.",
       "resend": "Resend",
       "saveToFile": "Save to file",
-      "saveToLibrary": "Save to library",
-      "inLibrary": "In library",
-      "savedToLibrary": "Saved to library.",
-      "saveToLibraryFailed": "Could not save to library.",
-      "openInLibrary": "Open",
       "normalView": "Normal view",
       "compareOriginal": "Compare with original",
       "closeCliDetails": "Hide CLI details",
@@ -377,62 +364,13 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "newChat": "New chat",
-    "newBatch": "New batch job",
-    "batchWork": "Batch work",
-    "library": "Library",
-    "sectionsAria": "App sections",
-    "tabs": {
-      "chats": "Chats",
-      "batch": "Batch",
-      "library": "Library"
-    },
     "sectionHeaders": {
-      "chats": "Recent",
-      "batch": "Batch jobs",
-      "library": "Collections"
+      "chats": "Recent"
     },
     "searchToggleAria": "Search",
     "moreOptionsAria": "More options",
     "clearAllChats": "Clear all chats",
     "resetFilters": "Clear filters",
-    "jobsSection": {
-      "title": "Batch jobs",
-      "showAll": "Show all ({{n}})",
-      "showLess": "Show less",
-      "runningTooltip": "Running job: {{title}}"
-    },
-    "batchSection": {
-      "searchPlaceholder": "Search batch jobs…",
-      "emptyTitle": "No batch jobs yet",
-      "emptyHint": "Click \"New batch job\" to transcribe audio folders or translate documents in bulk.",
-      "noMatches": "No matching jobs found.",
-      "optionsAria": "Job options",
-      "open": "Open",
-      "retryFailedShort": "Retry failed",
-      "filesProgress": "{{done}}/{{total}} files",
-      "errorsInline": "{{n}} failed",
-      "jobCount_one": "{{n}} job",
-      "jobCount_other": "{{n}} jobs",
-      "groups": {
-        "running": "In progress",
-        "paused": "Paused",
-        "done": "Completed",
-        "canceled": "Stopped"
-      },
-      "filterHeading": "Filter by type",
-      "filterAll": "All",
-      "filterTranscribe": "Transcribe",
-      "filterTranslate": "Translate",
-      "sortHeading": "Sort by",
-      "sortNewest": "Newest",
-      "sortName": "Name"
-    },
-    "librarySection": {
-      "emptyHint": "Batch outputs and saved chat responses are organized here."
-    },
-    "runningPill": {
-      "resting": "Rest {{n}}s"
-    },
     "searchPlaceholder": "Search…",
     "clearSearch": "Clear search",
     "viewOptionsAria": "Archive layout and grouping",
@@ -553,13 +491,13 @@
     "close": "Close",
     "navAria": "Settings sections",
     "tabs": {
-      "batch": {
-        "label": "Batch",
-        "hint": "Pace & safety, long documents, and library storage"
-      },
       "model": {
         "label": "Model & responses",
         "hint": "Choose the default AI model and thinking effort"
+      },
+      "stt": {
+        "label": "Speech to text",
+        "hint": "Gemini and Groq keys and the local engine"
       },
       "agy": {
         "label": "Connect to <agy>agy</agy>",
@@ -580,38 +518,6 @@
       "advanced": {
         "label": "Advanced",
         "hint": "Execution options, global preamble, and CLI flags"
-      }
-    },
-    "batch": {
-      "title": "Batch processing",
-      "hint": "Default settings for batch transcription, long-document translation, and library storage.",
-      "resetDefaults": "Reset to defaults",
-      "resetToast": "Batch settings restored to defaults.",
-      "pace": {
-        "title": "Pace & safety",
-        "description": "Sending requests steadily with short rests between them protects your account and helps avoid rate limits."
-      },
-      "documents": {
-        "title": "Long documents",
-        "hint": "Control how long texts, Word files, and PDF books are split for translation.",
-        "bookPartsHint": "A 500-page book (~150,000 words) will become about {{parts}} parts.",
-        "pdfDirectNote": "PDFs (including scanned books) are read directly page by page by the model — no fragile text extraction needed."
-      },
-      "library": {
-        "title": "Library & storage",
-        "hint": "Manage duplicate skipping and local storage.",
-        "skipDoneLabel": "Skip files that are already done",
-        "skipDoneHint": "In new batch jobs, files already saved in your library for the same task are unchecked automatically.",
-        "storageLabel": "Library storage used",
-        "storageHint": "{{items}} saved items ({{words}} words)",
-        "clearPdfLabel": "Temporary PDF parts",
-        "clearPdfHint": "Split PDF parts are cached for fast resume; you can safely clear them after your jobs finish.",
-        "clearPdfButton": "Clear temporary parts",
-        "clearingPdf": "Clearing…",
-        "clearedPdfWithSize": "Cleared temporary PDF parts ({{size}} freed).",
-        "clearedPdfSuccess": "Temporary PDF parts cleared.",
-        "clearedPdfEmpty": "No temporary PDF parts to clear.",
-        "clearedPdfFailed": "Could not clear temporary PDF parts."
       }
     },
     "model": {
@@ -1103,421 +1009,178 @@
       "downloadFromGithub": "Download from GitHub"
     }
   },
-  "jobs": {
-    "defaultTitle": {
-      "transcribeFolder": "Transcribe folder {{name}}",
-      "translateFolder": "Translate folder {{name}}",
-      "transcribeFile": "Transcribe {{name}}",
-      "translateFile": "Translate {{name}}",
-      "transcribeGeneric": "Batch transcription ({{count}} files)",
-      "translateGeneric": "Batch translation ({{count}} files)"
+  "stt": {
+    "title": "Speech to text",
+    "hint": "Besides agy, audio can be transcribed with your Gemini and Groq keys, or with an engine that runs on this computer.",
+    "desktopOnly": "This section works only in the desktop app.",
+    "errorTitle": "Transcription with {{engine}} failed",
+    "incomplete": "No model returned a complete transcript; this is the best result, and part of the audio may be missing. (Reason: {{reason}})",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "engine": {
+      "label": "Default transcription engine",
+      "hint": "Audio tasks run on this engine. You can also switch it in the composer.",
+      "agy": "agy (as before)",
+      "gemini": "Gemini with Google AI Studio keys",
+      "groq": "Whisper on Groq",
+      "local": "Local engine (offline)",
+      "short": {
+        "agy": "agy",
+        "gemini": "Gemini",
+        "groq": "Groq",
+        "local": "Local"
+      }
     },
-    "chores": {
-      "save": "Save outputs to library",
-      "stats": "Update progress stats",
-      "persist": "Save job state",
-      "prepare-next": "Prepare next chunk",
-      "order": "Refresh queue order"
+    "picker": {
+      "aria": "Choose the transcription engine",
+      "heading": "Which engine writes the transcript?",
+      "settings": "Speech-to-text settings",
+      "missing": {
+        "no_keys": "No key added yet",
+        "engine_missing": "Engine not downloaded",
+        "model_missing": "No model downloaded",
+        "unsupported": "Not supported on this system"
+      },
+      "about": {
+        "agy": "Uses the task's model and prompt",
+        "gemini": "Several keys, automatic model switching",
+        "groq": "Whisper Large v3 and Turbo",
+        "local": "Cohere Transcribe or Whisper on this computer"
+      }
     },
-    "steps": {
-      "prepare": "Prepare",
-      "send": "Send to agy",
-      "think": "Process",
-      "write": "Write output",
-      "save": "Save"
+    "keys": {
+      "none": "No keys yet.",
+      "duplicate": "This key is already added.",
+      "badFormat": "This doesn't look like a valid key.",
+      "works": "Key “{{label}}” works.",
+      "failed": "Key “{{label}}” was rejected (code {{status}}).",
+      "unreachable": "The service couldn't be reached.",
+      "rejected": "Rejected",
+      "test": "Test",
+      "remove": "Remove key",
+      "confirmRemove": "Sure?",
+      "labelPlaceholder": "Name (optional)",
+      "keyPlaceholder": "API key",
+      "add": "Add",
+      "whereFrom": "Get a key at:",
+      "storedLocally": "Keys are kept only on this computer."
     },
-    "log": {
-      "created": "Created batch job with {{count}} files.",
-      "started": "Job started.",
-      "queued": "Queued; will start after the active job finishes.",
-      "paused": "Job paused.",
-      "canceled": "Job canceled.",
-      "interrupted": "App closed while running; recovered in paused state.",
-      "finished": "Job completed.",
-      "retryingFailed": "Retrying failed items.",
-      "skippedDuplicate": "Skipped \"{{name}}\" (already exists in the library).",
-      "skippedEmpty": "Skipped empty file \"{{name}}\".",
-      "skippedUser": "Skipped \"{{name}}\" by user.",
-      "plannedChunks": "Split \"{{name}}\" into {{count}} parts.",
-      "planError": "Failed to prepare \"{{name}}\": {{error}}",
-      "pdfEncrypted": "PDF \"{{name}}\" is encrypted and cannot be read.",
-      "fileDone": "Saved \"{{name}}\" to the library ({{words}} words).",
-      "itemRetry": "Transient error on \"{{name}}\"; retry {{attempt}} of {{max}} in {{seconds}}s…",
-      "itemError": "Failed to process \"{{name}}\": {{error}}",
-      "librarySaveError": "Failed to save \"{{name}}\" to the library: {{error}}",
-      "quotaPaused": "Quota exhausted; job paused.",
-      "quotaPausedUntil": "Quota exhausted; auto-resuming in about {{minutes}} min.",
-      "quotaAutoResume": "Quota window reset; resuming job automatically…",
-      "modelChanged": "Model for remaining items changed to \"{{model}}\".",
-      "autoCorrectModelChanged": "Bookish auto-correct model for remaining items changed to \"{{model}}\"."
+    "gemini": {
+      "title": "Gemini — Google AI Studio keys",
+      "hint": "You can add several keys. They are used in this order, and when one key's daily allowance runs out the next one takes over.",
+      "modelsTitle": "Gemini models",
+      "modelsHint": "Models are tried top to bottom. On a 429 (allowance used up) the next key or model takes over; on a 503 (busy) the request is retried.",
+      "promptTitle": "Gemini prompt",
+      "group": {
+        "primary": "First group",
+        "transcribe": "Transcription model",
+        "lite": "Light fallback"
+      },
+      "perDay": "{{n}} free requests a day per key",
+      "usedToday": "Today {{used}} of {{cap}}",
+      "resetNote": "Counts restart at midnight California time (day {{day}}).",
+      "resetCounts": "Reset counts",
+      "prompt": {
+        "about": "Gemini models get the speech bot's own prompts: Flash Lite its light prompt, and the strong models the plain transcription prompt for audio up to 3 minutes and, for longer audio, the prompt of the style chosen here. The file name and your note are added only to help spell names and terms. Gemini Transcribe 1, Groq and the local engine don't get this prompt.",
+        "label": "Long-audio transcript style",
+        "hint": "The same choice as the transcript style in the bot.",
+        "tidy": "Tidy (bot default)",
+        "classic": "Classic (correction prompt)"
+      },
+      "mode": {
+        "label": "Gemini Transcribe 1 style",
+        "hint": "This model takes no prompt. Verbatim writes everything said; Clean drops repetitions and fillers.",
+        "verbatim": "Verbatim",
+        "smart": "Clean"
+      }
+    },
+    "groq": {
+      "title": "Whisper on Groq",
+      "hint": "Files over 25 MB are split at quiet points into parts of about ten minutes and sent one after another.",
+      "model": "Model",
+      "language": {
+        "label": "Audio language",
+        "hint": "Whisper writes everything in the language it is told; keep Auto-detect for lessons that mix Persian and Arabic."
+      }
+    },
+    "language": {
+      "auto": "Auto-detect",
+      "fa": "Persian",
+      "ar": "Arabic",
+      "en": "English",
+      "ur": "Urdu",
+      "tr": "Turkish"
+    },
+    "local": {
+      "title": "Local engine",
+      "hint": "No Python and no internet; the audio never leaves this computer. The engine and models are not bundled with the app and can be downloaded or removed any time.",
+      "loading": "Loading…",
+      "unsupported": "The local engine isn't available for this operating system.",
+      "engines": "Engine (CrispASR)",
+      "enginesHint": "Download one for your hardware: CPU works everywhere, Vulkan on most graphics cards, CUDA on NVIDIA cards. Version {{version}}.",
+      "noNvidia": "No NVIDIA card found",
+      "models": "Models",
+      "modelsHint": "Cohere Transcribe has no Persian; for Persian audio download one of the Whisper models.",
+      "recommended": "Recommended",
+      "cohereLanguages": "14 languages incl. Arabic, no Persian",
+      "whisperLanguages": "About 100 languages incl. Persian",
+      "useModel": "Model to run",
+      "nothingInstalled": "Nothing downloaded yet",
+      "useEngine": "Engine build",
+      "useEngineHint": "On Auto, a downloaded GPU build is used when there is one.",
+      "autoEngine": "Auto",
+      "device": {
+        "label": "Processor",
+        "hint": "Without a usable GPU the engine falls back to the CPU on its own.",
+        "auto": "Auto",
+        "gpu": "Graphics card (GPU)",
+        "cpu": "CPU only"
+      },
+      "language": {
+        "label": "Audio language",
+        "hint": "Naming the language usually gives a better result.",
+        "cohereHint": "For languages it doesn't have, Cohere detects the language itself."
+      },
+      "threads": {
+        "label": "CPU threads",
+        "hint": "0 lets the engine decide."
+      },
+      "folder": "Stored in:",
+      "download": "Download",
+      "remove": "Remove",
+      "downloaded": "Download complete.",
+      "downloadFailed": "The download failed.",
+      "removeFailed": "Couldn't remove it."
+    },
+    "progress": {
+      "prepare": "Preparing the audio…",
+      "upload": "Sending the audio to {{model}} (key {{key}})…",
+      "transcribe": "{{model}} is writing the transcript…",
+      "part": "{{model}}: part {{part}} of {{parts}}…",
+      "retry": "{{model}} is busy; attempt {{n}}…",
+      "wait": "The keys are briefly at their limit; waiting {{n}} seconds…",
+      "local": "{{model}}: {{percent}}%"
     },
     "errors": {
-      "pdfEncrypted": "This PDF is encrypted and cannot be processed.",
-      "pdfSplitFailed": "Failed to split PDF into page ranges.",
-      "missingChunk": "Prepared chunk file could not be found.",
-      "emptyResponse": "The model returned an empty response.",
-      "unknown": "An unexpected error occurred during execution."
-    },
-    "toasts": {
-      "finished": "\"{{title}}\" finished ({{done}} files saved).",
-      "finishedWithErrors": "\"{{title}}\" finished ({{done}} saved, {{error}} failed)."
-    }
-  },
-  "batch": {
-    "units": {
-      "hour": "{{n}} hr",
-      "hoursAndMinutes": "{{hours}} {{minutes}}",
-      "file": "{{n}} files",
-      "page": "{{n}} pages",
-      "request": "{{n}} requests",
-      "part": "{{n}} parts",
-      "aboutRange": "~{{min}} – {{max}}",
-      "aboutSingle": "~{{time}}",
-      "lessThanMinute": "under 1 min",
-      "rootFolder": "Main folder"
-    },
-    "wizard": {
-      "title": "New batch job",
-      "subtitle": "Process whole folders of audio recordings or long books automatically, at a calm safe pace.",
-      "backToChat": "Back",
-      "next": "Next step",
-      "prev": "Previous",
-      "start": "Start",
-      "starting": "Starting…",
-      "steps": {
-        "kind": "Choose work",
-        "source": "Choose files",
-        "review": "Review",
-        "settings": "Settings & start"
-      },
-      "kind": {
-        "heading": "What would you like to do?",
-        "hint": "Pick a batch workflow so we can scan the right files and prepare smart estimates.",
-        "transcribeTitle": "Batch audio transcription",
-        "transcribeDesc": "Pick a folder or set of recordings to transcribe one by one and save cleanly into your library.",
-        "transcribeFormats": "MP3, M4A, WAV, OGG, FLAC & more",
-        "translateTitle": "Batch file translation",
-        "translateDesc": "Translate PDFs (including large books), Word documents, and text files with smart chunking and consistent terminology.",
-        "translateFormats": "PDF (even 500+ page books), DOCX, TXT, MD"
-      },
-      "source": {
-        "headingAudio": "Choose your audio files",
-        "headingDocuments": "Choose your documents or folder",
-        "hintAudio": "Select an entire folder of recordings or pick individual audio files.",
-        "hintDocuments": "Select a folder of books and documents, or pick specific files.",
-        "pickFolder": "Choose folder",
-        "pickFiles": "Choose files",
-        "includeSubfolders": "Include sub-folders",
-        "includeSubfoldersHint": "Also scan nested folders and keep files in natural order.",
-        "scanning": "Scanning files and reading metadata…",
-        "scanningHint": "Calculating audio durations, page counts, and word estimates.",
-        "emptyError": "No supported files were found in the selected location.",
-        "scanError": "Couldn't scan the selected files",
-        "changeSource": "Change folder or files",
-        "selectedFolder": "Selected folder: <folder>{{name}}</folder>",
-        "selectedFiles": "{{n}} files selected"
-      },
-      "review": {
-        "heading": "Review files & estimates",
-        "hint": "Check the files you want to include and review the expected workload before starting.",
-        "truncatedWarning": "More than {{max}} files were found; the first {{max}} files were loaded to keep everything smooth.",
-        "stats": {
-          "files": "Files",
-          "selectedOfTotal": "{{selected}} of {{total}}",
-          "duration": "Total duration",
-          "pagesAndWords": "Pages & estimated words",
-          "pagesOnly": "{{pages}} pages",
-          "wordsApprox": "≈ {{words}} words",
-          "size": "Total size",
-          "requests": "Estimated requests",
-          "requestsAutoCorrectHint": "Includes automatic bookish correction (×2)",
-          "requestsChunksHint": "Based on {{n}}-word parts",
-          "estimate": "Estimated time",
-          "estimateLabel": "Approximate range including rests"
-        },
-        "formatsHeading": "By format",
-        "foldersHeading": "By sub-folder ({{n}})",
-        "filesHeading": "Files",
-        "selectAll": "Select all",
-        "selectNone": "Select none",
-        "selectOnlyNew": "New only",
-        "alreadyDoneBadge": "Already done",
-        "scannedPdfBadge": "Scanned — model reads page images directly",
-        "cols": {
-          "name": "File name",
-          "folder": "Folder",
-          "metaAudio": "Duration",
-          "metaDoc": "Pages / Words",
-          "size": "Size"
-        },
-        "showMoreFiles": "Show {{n}} more files ({{remaining}} remaining)",
-        "skippedHeading": "Skipped files ({{n}})",
-        "skipReasons": {
-          "unsupported": "Unsupported format",
-          "empty": "Empty file",
-          "unreadable": "Could not be read",
-          "encrypted": "Password-protected PDF",
-          "too_large": "File exceeds maximum size"
-        },
-        "noSelectionHint": "Select at least one file to continue."
-      },
-      "settings": {
-        "heading": "Settings & start",
-        "hint": "Review your options below and press Start whenever you're ready.",
-        "titleLabel": "Job title",
-        "titlePlaceholder": "e.g., Week 1 Lectures Transcription",
-        "taskCardTitle": "Task options",
-        "transcribeStyleLabel": "Transcription style",
-        "autoCorrectLabel": "Auto-correct into book style after transcription",
-        "autoCorrectHint": "Automatically sends each transcript for bookish correction right after transcription (2 requests per file).",
-        "targetLanguageLabel": "Target language",
-        "noteLabel": "Context note (optional)",
-        "notePlaceholderAudio": "Names, technical terms, or topic of these recordings…",
-        "notePlaceholderDoc": "Glossary terms, preferred tone, or context for these documents…",
-        "modelCardTitle": "Model & thinking effort",
-        "modelCardHint": "Choose the model used for every file in this job, or keep it on Auto.",
-        "modelAdvanced": "Advanced",
-        "autoCorrectModelLabel": "Bookish auto-correct model",
-        "autoCorrectModelHint": "When set to Auto, the bookish correction task's own model is used.",
-        "paceCardTitle": "Pace & safety",
-        "paceExplanation": "Requests are sent calmly one by one with short rests in between to keep your account safe and avoid rate limits.",
-        "concurrencyLabel": "Simultaneous files",
-        "concurrencyHint": "Keeping this at 1 is safest; higher values are faster but riskier.",
-        "delayLabel": "Rest between requests",
-        "delayValue": "{{n}} sec",
-        "jitterLabel": "Random rhythm",
-        "jitterHint": "Slightly varies each rest pause so the pace stays natural.",
-        "retriesLabel": "Retries on temporary errors",
-        "retriesValue": "{{n}}×",
-        "retriesNone": "No retries",
-        "chunkWordsLabel": "Translation part size",
-        "chunkWordsValue": "{{n}} words",
-        "chunkWordsHint": "Larger = fewer requests; smaller = higher accuracy on difficult texts",
-        "summaryLine": "{{files}} files • {{requests}} requests • {{estimate}}"
-      }
-    },
-    "job": {
-      "emptyTitle": "No job selected",
-      "emptyHint": "Start a new batch job or pick an existing one from the sidebar.",
-      "startNewBatch": "Start new batch job",
-      "editTitleAria": "Edit job title",
-      "status": {
-        "draft": "Draft",
-        "running": "Running",
-        "resting": "Resting",
-        "waiting-quota": "Waiting for quota",
-        "paused": "Paused",
-        "done": "Done",
-        "canceled": "Stopped"
-      },
-      "actions": {
-        "pause": "Pause",
-        "resume": "Resume",
-        "stop": "Stop",
-        "retryFailed": "Retry failed ({{n}})",
-        "openLibrary": "Open in library",
-        "exportAll": "Export all…",
-        "deleteJob": "Delete job",
-        "moreActions": "More actions"
-      },
-      "model": {
-        "changeAria": "Change model for remaining items",
-        "changeTooltip": "Change model for remaining files",
-        "popoverTitle": "Model for remaining items",
-        "popoverHint": "Applies only to files and parts that haven't been processed yet.",
-        "changedToast": "Model for remaining items set to \"{{model}}\".",
-        "pauseToChangeHint": "Pause the job to change the model for remaining files."
-      },
-      "stopDialog": {
-        "title": "Stop this job?",
-        "description": "The current item will be canceled and remaining files will not run. Outputs already saved in your library stay safe.",
-        "confirm": "Stop job"
-      },
-      "deleteDialog": {
-        "title": "Delete \"{{title}}\"?",
-        "description": "This removes the job from your list, while keeping every output already saved in your library.",
-        "confirm": "Delete job"
-      },
-      "stats": {
-        "doneOfTotal": "Completed",
-        "failed": "Failed",
-        "remaining": "Remaining",
-        "elapsed": "Active time",
-        "eta": "Remaining time",
-        "etaCalculating": "Calculating…",
-        "wordsProduced": "Words produced",
-        "tokensUsed": "Tokens used"
-      },
-      "phase": {
-        "preparingTitle": "Preparing files…",
-        "preparingHint": "Inspecting documents and splitting parts before sending.",
-        "workingTitle": "Working on “<file>{{name}}</file>”",
-        "workingPart": "Part {{index}} of {{total}}",
-        "workingOtherActive": "+ {{n}} more running",
-        "livePreviewLabel": "Live output preview",
-        "restingTitle": "Short rest for account safety — {{seconds}}s",
-        "restingHint": "Wrapping up saves and preparing the next part while resting.",
-        "quotaTitle": "Account quota temporarily reached",
-        "quotaResumeAt": "This job will continue automatically at {{time}}.",
-        "quotaResumeManual": "You can resume as soon as your quota refreshes.",
-        "resumeNow": "Resume now",
-        "finishingTitle": "Wrapping up and saving…",
-        "finishingHint": "Finalizing all outputs in your library.",
-        "doneTitle": "All done!",
-        "doneWithErrorsTitle": "Finished ({{error}} failed)",
-        "doneSummary": "{{done}} files saved to library • {{words}} words • Active time: {{elapsed}}",
-        "pausedTitle": "Job is paused",
-        "pausedHint": "Your progress is saved; resume whenever you're ready.",
-        "canceledTitle": "Job stopped",
-        "canceledHint": "Files completed before stopping are safely saved in your library."
-      },
-      "timeline": {
-        "heading": "Files ({{n}})",
-        "partBadge": "Part {{done}}/{{total}}",
-        "moveUp": "Move up",
-        "moveDown": "Move down",
-        "skip": "Skip file",
-        "retry": "Retry",
-        "showMore": "Show {{n}} more files",
-        "skippedReasons": {
-          "duplicate": "Already in library",
-          "empty": "Empty file",
-          "user": "Skipped by you"
-        }
-      },
-      "log": {
-        "heading": "Activity log ({{n}})",
-        "empty": "No activity logged yet."
-      },
-      "backToBatch": "Back"
-    },
-    "exportDialog": {
-      "title": "Export all files",
-      "description": "Choose a file format and destination folder. Sub-folder structure will be preserved.",
-      "formatLabel": "Output format",
-      "formats": {
-        "docx": "Word document (.docx)",
-        "md": "Formatted Markdown (.md)",
-        "txt": "Plain text (.txt)"
-      },
-      "chooseFolderAndExport": "Choose folder & export",
-      "exporting": "Exporting files…",
-      "successToast": "Exported {{written}} files.",
-      "partialToast": "Exported {{written}} files ({{failed}} failed).",
-      "failedToast": "Export failed."
-    },
-    "library": {
-      "title": "Library",
-      "subtitle": "All your transcripts, translations, and saved chat answers are organized here.",
-      "collectionsCount": "{{n}} collections",
-      "itemsCount": "{{n}} items",
-      "wordsCount": "{{n}} words",
-      "emptyTitle": "Your library is empty",
-      "emptyHint": "Run your first batch job or save answers from chat and everything will stay organized here, ready to read or export.",
-      "newBatch": "Start batch job",
-      "allCollections": "Collections",
-      "selectItemHint": "Select an item to read its text.",
-      "loadingText": "Loading text…",
-      "exportCollection": "Export collection…",
-      "copyText": "Copy text",
-      "copiedText": "Copied",
-      "searchPlaceholder": "Search collections, titles, or file names…",
-      "clearSearch": "Clear search",
-      "filters": {
-        "all": "All",
-        "transcribe": "Transcripts",
-        "translate": "Translations",
-        "chat": "From chats",
-        "favorites": "Favorites",
-        "filterAria": "Filter and sort collections",
-        "filterHeading": "Filter",
-        "sortHeading": "Sort by"
-      },
-      "sort": {
-        "ariaLabel": "Sort collections",
-        "newest": "Newest",
-        "name": "Name"
-      },
-      "collection": {
-        "optionsAria": "Collection options",
-        "pin": "Pin",
-        "unpin": "Unpin",
-        "rename": "Rename",
-        "renameAria": "New collection name",
-        "exportAll": "Export all…",
-        "openJob": "Open related job",
-        "delete": "Delete collection",
-        "deleteTitle": "Delete \"{{title}}\"?",
-        "deleteDesc": "All items in this collection will be removed from the library only. Your original files on disk remain completely untouched.",
-        "deleteConfirm": "Remove from library",
-        "deletedToast": "Collection removed from library.",
-        "emptyCollection": "This collection has no items yet."
-      },
-      "noMatchesTitle": "No matching items",
-      "noMatchesHint": "Try changing your search query or active filter to see other collections.",
-      "clearFilters": "Show all",
-      "item": {
-        "save": "Save",
-        "moreActions": "More actions",
-        "favoriteAdd": "Add to favorites",
-        "favoriteRemove": "Remove from favorites",
-        "rename": "Rename",
-        "renameAria": "New item title",
-        "delete": "Delete item",
-        "deleteTitle": "Delete \"{{title}}\" from library?",
-        "deleteDesc": "This item will be removed from the library only. Your original file on disk will remain untouched.",
-        "deleteConfirm": "Remove from library",
-        "deletedToast": "Item removed from library.",
-        "continueInChat": "Continue in chat",
-        "continueTranslate": "Translate in new chat",
-        "continueCorrect": "Bookish correction in new chat",
-        "continueSummarize": "Summarize in new chat",
-        "continueFree": "Free chat in new chat",
-        "showSource": "Show source file",
-        "showSourceDesktopOnly": "Showing source files is only available in the desktop app.",
-        "showSourceFailed": "Could not reveal the source file.",
-        "loadMoreSections": "Show more sections ({{shown}} of {{total}})",
-        "showAllSections": "Show all"
-      },
-      "nav": {
-        "backToCollections": "Collections",
-        "backToCollection": "Back to {{title}}",
-        "backToItems": "Items",
-        "hideItems": "Hide items list",
-        "showItems": "Show items list",
-        "switchCollectionAria": "Switch collection",
-        "prevItem": "Previous item",
-        "nextItem": "Next item",
-        "itemPosition": "{{current}} of {{total}}"
-      },
-      "footer": {
-        "summary": "{{items}} items • {{words}} words • {{size}}",
-        "openFolder": "Open library folder",
-        "openFolderDesktopOnly": "Opening the library folder is only available in the desktop app.",
-        "openFolderFailed": "Could not open the library folder."
-      },
-      "filterByNamePlaceholder": "Filter by name or file…",
-      "itemKinds": {
-        "transcript": "Transcript",
-        "translation": "Translation",
-        "chat": "Chat"
-      }
-    },
-    "home": {
-      "newJobTitle": "New batch job",
-      "newJobSubtitle": "Choose a workflow below to scan files and start a batch job.",
-      "recentTitle": "Recent batch jobs",
-      "viewAll": "View all ({{n}})",
-      "viewAllMore": "Show {{n}} more",
-      "showLess": "Show less",
-      "emptyHint": "Pick one of the workflows above to start your first batch job.",
-      "cards": {
-        "transcribeShort": "Transcribe folders or batches of recordings one by one and save them cleanly to your library.",
-        "transcribeCorrectTitle": "Audio transcription + Bookish correction",
-        "transcribeCorrectDesc": "Transcribe recordings and automatically polish each output into formal, publication-ready prose.",
-        "transcribeCorrectTag": "Audio + Polish",
-        "translateShort": "Translate PDFs (including large books), Word docs, and text files with smart chunking."
-      }
+      "unknown": "Unknown error.",
+      "empty": "No text came back.",
+      "cancelled": "Stopped.",
+      "audio_missing": "The audio file wasn't found.",
+      "audio_read": "The audio file couldn't be read.",
+      "no_keys": "No key is added for this service yet. Add one in Settings › Speech to text.",
+      "no_models": "All Gemini models are turned off.",
+      "location_blocked": "Google doesn't offer this service in your current location.",
+      "api_error": "The service rejected the request.",
+      "quota_exhausted": "Every key's allowance for the enabled models is used up or briefly at its limit.",
+      "overloaded": "The service is busy and several attempts got no answer. Try again a little later.",
+      "no_usable_keys": "None of the keys could be used. Test them in Settings.",
+      "local_unsupported": "The local engine isn't available on this system.",
+      "engine_missing": "The local engine isn't downloaded. Download it in Settings › Speech to text.",
+      "model_missing": "No local model is downloaded. Download one in Settings › Speech to text.",
+      "engine_unknown": "The chosen engine build is unknown.",
+      "model_unknown": "The chosen model is unknown.",
+      "engine_start_failed": "The local engine couldn't start.",
+      "engine_failed": "The local engine stopped with an error."
     }
   }
 }

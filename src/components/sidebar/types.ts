@@ -1,29 +1,4 @@
-import type { LucideIcon } from "lucide-react";
-
-import { fa } from "@/lib/rtl";
-import type { GroupColor, MainView } from "@/lib/store";
-
-export type SidebarSection = "chats" | "batch" | "library";
-
-export interface SidebarNavItem {
-  id: SidebarSection;
-  label: string;
-  icon: LucideIcon;
-  count: number;
-  shortcut?: string;
-  running?: boolean;
-  runningPercent?: number;
-}
-
-export function sectionOfMainView(mainView: MainView): SidebarSection {
-  if (mainView === "batch-home" || mainView === "batch-new" || mainView === "job") return "batch";
-  if (mainView === "library") return "library";
-  return "chats";
-}
-
-export function compactCount(n: number): string {
-  return n > 99 ? fa("99+") : fa(n);
-}
+import type { GroupColor } from "@/lib/store";
 
 export const GROUP_COLORS: { id: GroupColor; dot: string; labelKey: `sidebar.colors.${GroupColor}` }[] = [
   { id: "indigo", dot: "bg-indigo-500", labelKey: "sidebar.colors.indigo" },

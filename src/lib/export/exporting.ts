@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import i18n from "@/i18n";
 import { type Block, type Para, type Run, readDocument, toPrintHtml, toText } from "@/lib/export/docmodel";
 import { nameOf } from "@/lib/io";
-import { markdownToBlocks } from "@/lib/library/export";
+import { markdownToBlocks } from "@/lib/export/markdown";
 import { isRtl } from "@/lib/rtl";
 import { type ChatMessage, type ExportFormat, useApp } from "@/lib/store";
 import { taskTitleForMessage } from "@/lib/tasks";

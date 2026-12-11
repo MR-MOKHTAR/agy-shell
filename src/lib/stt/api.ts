@@ -1,0 +1,209 @@
+/** Thin wrappers over the Rust speech-to-text commands (src-tauri/src/stt). */
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import type { InstallEvent } from "../agy";
+
+export const sttAvailable = isTauri();
+
+export type KeyProvider = "groq" | "gemini";
+
+export interface KeyMeta {
+  id: string;
+  label: string;
+  /** The last four characters, e.g. `…a1B2`. */
+  hint: string;
+  addedAt: number;
+}
+
+export interface KeyList {
+  groq: KeyMeta[];
+  gemini: KeyMeta[];
+}
+
+export interface KeyCheck {
+  ok: boolean;
+  status: number;
+  body: string;
+}
+
+export interface HttpReply {
+  status: number;
+  body: string;
+  retryAfter: number | null;
+}
+
+export interface RemoteError {
+  kind: "network" | "timeout" | "http" | "io" | "invalid" | string;
+  status: number | null;
+  message: string;
+  retryAfter: number | null;
+}
+
+export function isRemoteError(e: unknown): e is RemoteError {
+  return !!e && typeof e === "object" && "kind" in e && "message" in e;
+}
+
+export interface PreparedPart {
+  path: string;
+  mime: string;
+  offsetSecs: number;
+  temp: boolean;
+}
+
+export interface Prepared {
+  parts: PreparedPart[];
+  durationSecs: number | null;
+  sizeBytes: number;
+}
+
+export interface UploadedFile {
+  name: string;
+  uri: string;
+  mimeType: string;
+}
+
+export interface LocalEngineInfo {
+  id: string;
+  gpu: string;
+  sizeBytes: number;
+  installed: boolean;
+  diskBytes: number;
+}
+
+export interface LocalModelInfo {
+  id: string;
+  family: "cohere" | "whisper" | string;
+  file: string;
+  sizeBytes: number;
+  installed: boolean;
+  recommended: boolean;
+  languages: string[];
+}
+
+export interface LocalCatalog {
+  supported: boolean;
+  version: string;
+  engines: LocalEngineInfo[];
+  models: LocalModelInfo[];
+  hasNvidia: boolean;
+  folder: string;
+}
+
+export type LocalEvent = { type: "progress"; percent: number } | { type: "log"; line: string };
+
+export interface LocalResult {
+  text: string;
+  elapsedMs: number;
+}
+
+const EMPTY_KEYS: KeyList = { groq: [], gemini: [] };
+
+export async function listKeys(): Promise<KeyList> {
+  if (!sttAvailable) return EMPTY_KEYS;
+  return invoke<KeyList>("stt_keys_list");
+}
+
+export function addKey(provider: KeyProvider, label: string, key: string): Promise<KeyMeta> {
+  return invoke<KeyMeta>("stt_key_add", { provider, label, key });
+}
+
+export function removeKey(provider: KeyProvider, id: string): Promise<void> {
+  return invoke("stt_key_remove", { provider, id });
+}
+
+export function renameKey(provider: KeyProvider, id: string, label: string): Promise<void> {
+  return invoke("stt_key_rename", { provider, id, label });
+}
+
+export function reorderKeys(provider: KeyProvider, ids: string[]): Promise<void> {
+  return invoke("stt_key_reorder", { provider, ids });
+}
+
+export function testKey(provider: KeyProvider, id: string): Promise<KeyCheck> {
+  return invoke<KeyCheck>("stt_key_test", { provider, id });
+}
+
+export function prepareAudio(path: string, target: "gemini" | "groq" | "local"): Promise<Prepared> {
+  return invoke<Prepared>("stt_prepare_audio", { path, target });
+}
+
+export function releaseAudio(prepared: Prepared | null | undefined): void {
+  const paths = prepared?.parts.filter((p) => p.temp).map((p) => p.path) ?? [];
+  if (paths.length) void invoke("stt_release_audio", { paths }).catch(() => {});
+}
+
+export function geminiUpload(keyId: string, path: string, mime: string): Promise<UploadedFile> {
+  return invoke<UploadedFile>("stt_gemini_upload", { keyId, path, mime });
+}
+
+export function geminiRequest(
+  keyId: string,
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+  timeoutSecs?: number,
+): Promise<HttpReply> {
+  return invoke<HttpReply>("stt_gemini_request", { keyId, method, path, body: body ?? null, timeoutSecs: timeoutSecs ?? null });
+}
+
+export function groqTranscribe(
+  keyId: string,
+  path: string,
+  model: string,
+  language?: string,
+  prompt?: string,
+): Promise<HttpReply> {
+  return invoke<HttpReply>("stt_groq_transcribe", {
+    keyId,
+    path,
+    model,
+    language: language ?? null,
+    prompt: prompt ?? null,
+  });
+}
+
+export async function localCatalog(): Promise<LocalCatalog | null> {
+  if (!sttAvailable) return null;
+  return invoke<LocalCatalog>("local_stt_catalog");
+}
+
+export function localDownload(kind: "engine" | "model", id: string, onEvent: (ev: InstallEvent) => void): Promise<void> {
+  const ch = new Channel<InstallEvent>();
+  ch.onmessage = onEvent;
+  return invoke("local_stt_download", { kind, id, onEvent: ch });
+}
+
+export function localDownloadCancel(): Promise<void> {
+  return invoke("local_stt_download_cancel");
+}
+
+export function localRemove(kind: "engine" | "model", id: string): Promise<void> {
+  return invoke("local_stt_remove", { kind, id });
+}
+
+export function localRun(args: {
+  runId: string;
+  engine: string;
+  model: string;
+  path: string;
+  language?: string;
+  device: string;
+  threads?: number;
+  onEvent: (ev: LocalEvent) => void;
+}): Promise<LocalResult> {
+  const ch = new Channel<LocalEvent>();
+  ch.onmessage = args.onEvent;
+  return invoke<LocalResult>("local_stt_run", {
+    runId: args.runId,
+    engine: args.engine,
+    model: args.model,
+    path: args.path,
+    language: args.language ?? null,
+    device: args.device,
+    threads: args.threads ?? null,
+    onEvent: ch,
+  });
+}
+
+export function localCancel(runId: string): Promise<void> {
+  return invoke("local_stt_cancel", { runId });
+}

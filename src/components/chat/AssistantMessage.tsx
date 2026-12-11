@@ -1,7 +1,5 @@
 import {
   ArrowRightLeft,
-  BookmarkCheck,
-  BookmarkPlus,
   Check,
   ChevronDown,
   Copy,
@@ -23,6 +21,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -46,9 +45,9 @@ import { isRtlLang } from "@/i18n";
 import { retryMessage, runQuickAction, sendFollowUp } from "@/lib/agy";
 import { exportFormatLabel, openAnswerInWord, saveAnswer } from "@/lib/export/exporting";
 import { copyText } from "@/lib/io";
-import { useLibrary } from "@/lib/library/store";
 import { fa, formatSeconds } from "@/lib/rtl";
 import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind } from "@/lib/store";
+import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +70,26 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 }
 
 /* ─── waiting for the first response chunks ─── */
-function Thinking({ tool, startedAt }: { tool?: string; startedAt: number }) {
+function sttProgressText(t: TFunction, p: SttProgress): string {
+  switch (p.stage) {
+    case "prepare":
+      return t("stt.progress.prepare");
+    case "upload":
+      return t("stt.progress.upload", { model: p.model, key: p.key });
+    case "transcribe":
+      return p.parts && p.parts > 1
+        ? t("stt.progress.part", { model: p.model, part: fa(p.part ?? 1), parts: fa(p.parts) })
+        : t("stt.progress.transcribe", { model: p.model });
+    case "retry":
+      return t("stt.progress.retry", { model: p.model, n: fa(p.attempt) });
+    case "wait":
+      return t("stt.progress.wait", { n: fa(p.seconds) });
+    case "local":
+      return t("stt.progress.local", { model: p.model, percent: fa(p.percent) });
+  }
+}
+
+function Thinking({ tool, startedAt, progress }: { tool?: string; startedAt: number; progress?: SttProgress }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-3 py-1.5 text-sm" role="status">
@@ -80,7 +98,9 @@ function Thinking({ tool, startedAt }: { tool?: string; startedAt: number }) {
         <i />
         <i />
       </span>
-      {tool ? (
+      {progress ? (
+        <bdi className="shimmer-text font-medium">{sttProgressText(t, progress)}</bdi>
+      ) : tool ? (
         <span className="flex items-center gap-1.5 font-medium">
           <span className="shimmer-text">{t("chat.assistant.usingToolPrefix")}</span>
           <code
@@ -371,7 +391,11 @@ function ErrorNote({
       <TriangleAlert className="mt-1 size-4 shrink-0 text-destructive" />
       <div className="min-w-0 flex-1">
         <p className="leading-7 font-medium text-destructive">
-          <Trans i18nKey="chat.assistant.errorTitle" components={{ agy: <bdi dir="ltr" /> }} />
+          {msg.sttEngine ? (
+            t("stt.errorTitle", { engine: t(`stt.engine.short.${msg.sttEngine}`) })
+          ) : (
+            <Trans i18nKey="chat.assistant.errorTitle" components={{ agy: <bdi dir="ltr" /> }} />
+          )}
         </p>
         {msg.error && (
           <p className="mt-1 text-xs leading-6 break-words whitespace-pre-wrap text-muted-foreground select-text" dir="auto">
@@ -577,14 +601,9 @@ export const AssistantMessage = memo(function AssistantMessage({
   const lastExportFormat = useApp((s) => s.settings.lastExportFormat);
   const sendToComposer = useApp((s) => s.sendToComposer);
   const deleteExchange = useApp((s) => s.deleteExchange);
-  const openLibrary = useApp((s) => s.openLibrary);
-  const savedLibraryItem = useLibrary((s) =>
-    s.items.find((it) => it.sourceMessageId === msg.id || it.tags?.includes(`msg:${msg.id}`)),
-  );
 
   const docRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
-  const [savingToLibrary, setSavingToLibrary] = useState(false);
   const [showDiffView, setShowDiffView] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -644,66 +663,6 @@ export const AssistantMessage = memo(function AssistantMessage({
     await openAnswerInWord({ msg, el: docRef.current });
   };
 
-  const handleSaveToLibrary = async () => {
-    if (savedLibraryItem) {
-      openLibrary(savedLibraryItem.collectionId, savedLibraryItem.id);
-      return;
-    }
-    const content = msg.text.trim();
-    if (!content || savingToLibrary) return;
-
-    setSavingToLibrary(true);
-    try {
-      const lib = useLibrary.getState();
-      if (!lib.loaded) {
-        await lib.load();
-      }
-      const sess = useApp.getState().sessions.find((s) => s.id === sessionId);
-      const sessionTitle = sess?.title?.trim() || t("chat.assistant.resultTitle");
-      const sourceRoot = `chat:${sessionId}`;
-
-      const latestLib = useLibrary.getState();
-      const existingCol = latestLib.collections.find(
-        (c) => c.kind === "chat" && (c.sourceRoot === sourceRoot || c.title === sessionTitle),
-      );
-      const col =
-        existingCol ??
-        latestLib.createCollection({
-          title: sessionTitle,
-          kind: "chat",
-          sourceRoot,
-        });
-
-      const itemTitle =
-        taskTitle && taskTitle !== sessionTitle ? `${sessionTitle} — ${taskTitle}` : sessionTitle;
-
-      const created = await latestLib.addItem(
-        {
-          collectionId: col.id,
-          title: itemTitle,
-          kind: "chat",
-          sourceName: sessionTitle,
-          language: msg.language,
-          model: msg.model,
-          sourceMessageId: msg.id,
-          tags: [`msg:${msg.id}`],
-        },
-        content,
-      );
-
-      toast.success(t("chat.assistant.savedToLibrary"), {
-        action: {
-          label: t("chat.assistant.openInLibrary"),
-          onClick: () => useApp.getState().openLibrary(col.id, created.id),
-        },
-      });
-    } catch (err) {
-      toast.error(t("chat.assistant.saveToLibraryFailed"), { description: String(err) });
-    } finally {
-      setSavingToLibrary(false);
-    }
-  };
-
   const saveMainLabel = t("export.saveAs", { format: exportFormatLabel(lastExportFormat) });
 
   return (
@@ -727,7 +686,7 @@ export const AssistantMessage = memo(function AssistantMessage({
         )}
 
         <div className="answer-card">
-          {waiting && <Thinking tool={lastTool} startedAt={startedAt} />}
+          {waiting && <Thinking tool={lastTool} startedAt={startedAt} progress={msg.sttProgress} />}
 
           {hasContent && (
             <>
@@ -758,6 +717,13 @@ export const AssistantMessage = memo(function AssistantMessage({
                 </Suspense>
               </div>
             </>
+          )}
+
+          {msg.notice && !live && (
+            <div className="mt-3 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-xs leading-6 text-foreground/85">
+              <TriangleAlert className="mt-1 size-3.5 shrink-0 text-amber-500" />
+              <span dir="auto">{msg.notice}</span>
+            </div>
           )}
 
           {status === "error" && (
@@ -795,15 +761,6 @@ export const AssistantMessage = memo(function AssistantMessage({
               onClick={() => void copy()}
             >
               {copied ? <Check className="text-success" /> : <Copy />}
-            </ActionButton>
-
-            <ActionButton
-              label={savedLibraryItem ? t("chat.assistant.inLibrary") : t("chat.assistant.saveToLibrary")}
-              active={!!savedLibraryItem}
-              disabled={savingToLibrary}
-              onClick={() => void handleSaveToLibrary()}
-            >
-              {savedLibraryItem ? <BookmarkCheck /> : <BookmarkPlus />}
             </ActionButton>
 
             <div className="inline-flex h-7 items-center overflow-hidden rounded-lg border border-transparent transition-colors hover:border-border/60 hover:bg-foreground/[0.04]">
