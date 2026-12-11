@@ -217,11 +217,159 @@ pub struct Catalog {
     pub models: Vec<ModelInfo>,
     /// An NVIDIA driver tool is on PATH, so the CUDA build is likely to work.
     pub has_nvidia: bool,
+    /// What the CUDA build needs from this computer, checked before it is downloaded.
+    pub cuda: CudaCheck,
     pub folder: String,
 }
 
+/// Oldest NVIDIA architecture the CUDA build has kernels for: compute capability 6.0 (Pascal,
+/// GTX 10 series). Its `libggml-cuda.so` carries code for sm_60 to sm_120 only, so an older card
+/// cannot run it at all.
+const CUDA_MIN_COMPUTE_CAP: f32 = 6.0;
+
+/// Libraries the Linux CUDA build loads from the system; they are not in its archive.
+#[cfg(target_os = "linux")]
+const CUDA_LIBS: &[&str] = &["libcudart.so.12", "libcublas.so.12", "libcublasLt.so.12"];
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NvidiaGpu {
+    pub name: String,
+    /// e.g. 6.1; `None` when the driver is too old to report it.
+    pub compute_cap: Option<f32>,
+    pub memory_mb: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CudaCheck {
+    /// Cards that `nvidia-smi` lists.
+    pub gpus: Vec<NvidiaGpu>,
+    pub min_compute_cap: f32,
+    /// CUDA 12 libraries that could not be found; `None` where none are needed from the system
+    /// (the Windows build ships its own).
+    pub missing_libs: Option<Vec<String>>,
+}
+
+fn hidden_command(program: &str) -> std::process::Command {
+    #[allow(unused_mut)]
+    let mut cmd = std::process::Command::new(program);
+    cmd.stdin(Stdio::null()).stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
+/// Parses `nvidia-smi --format=csv,noheader,nounits` lines of `name, compute_cap, memory.total`
+/// (or `name, memory.total` when the driver cannot report the compute capability).
+pub(crate) fn parse_nvidia_smi(out: &str, with_cap: bool) -> Vec<NvidiaGpu> {
+    out.lines()
+        .filter_map(|line| {
+            let cols: Vec<&str> = line.split(',').map(str::trim).collect();
+            let name = cols.first().filter(|n| !n.is_empty())?.to_string();
+            let (cap, mem) = if with_cap {
+                (cols.get(1).and_then(|c| c.parse::<f32>().ok()), cols.get(2))
+            } else {
+                (None, cols.get(1))
+            };
+            Some(NvidiaGpu {
+                name,
+                compute_cap: cap,
+                memory_mb: mem.and_then(|m| m.parse::<f32>().ok()).map(|m| m as u32),
+            })
+        })
+        .collect()
+}
+
+fn query_nvidia_gpus() -> Vec<NvidiaGpu> {
+    let run = |fields: &str| {
+        hidden_command("nvidia-smi")
+            .arg(format!("--query-gpu={fields}"))
+            .arg("--format=csv,noheader,nounits")
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    };
+    if let Some(out) = run("name,compute_cap,memory.total") {
+        return parse_nvidia_smi(&out, true);
+    }
+    run("name,memory.total").map(|out| parse_nvidia_smi(&out, false)).unwrap_or_default()
+}
+
+/// The card list does not change while the app runs, and `nvidia-smi` can take a moment.
+fn nvidia_gpus() -> Vec<NvidiaGpu> {
+    static GPUS: std::sync::OnceLock<Vec<NvidiaGpu>> = std::sync::OnceLock::new();
+    GPUS.get_or_init(|| if which::which("nvidia-smi").is_ok() { query_nvidia_gpus() } else { Vec::new() })
+        .clone()
+}
+
+/// Which of [`CUDA_LIBS`] the dynamic loader could not find. Checked on every catalog refresh,
+/// so installing the CUDA toolkit shows up without restarting the app.
+#[cfg(target_os = "linux")]
+fn missing_cuda_libs() -> Vec<String> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Some(lp) = std::env::var_os("LD_LIBRARY_PATH") {
+        dirs.extend(std::env::split_paths(&lp));
+    }
+    for d in [
+        "/usr/local/cuda/lib64",
+        "/usr/local/cuda/targets/x86_64-linux/lib",
+        "/opt/cuda/lib64",
+        "/usr/lib/x86_64-linux-gnu",
+        "/usr/lib64",
+        "/usr/lib",
+    ] {
+        dirs.push(PathBuf::from(d));
+    }
+    if let Ok(rd) = fs::read_dir("/usr/local") {
+        for e in rd.flatten() {
+            if e.file_name().to_string_lossy().starts_with("cuda-12") {
+                dirs.push(e.path().join("lib64"));
+            }
+        }
+    }
+    if let Some(dir) = engine_binary("cuda").and_then(|b| b.parent().map(Path::to_path_buf)) {
+        dirs.push(dir);
+    }
+    let ldconfig = ["/sbin/ldconfig", "/usr/sbin/ldconfig", "ldconfig"]
+        .iter()
+        .find_map(|p| hidden_command(p).arg("-p").output().ok().filter(|o| o.status.success()))
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default();
+    CUDA_LIBS
+        .iter()
+        .filter(|lib| {
+            let in_cache = ldconfig.lines().any(|l| l.trim_start().starts_with(&format!("{lib} ")));
+            !in_cache && !dirs.iter().any(|d| d.join(lib).exists())
+        })
+        .map(|s| s.to_string())
+        .collect()
+}
+
+fn cuda_check() -> CudaCheck {
+    let has_cuda_engine = ENGINES.iter().any(|e| e.gpu == "cuda");
+    #[cfg(target_os = "linux")]
+    let missing_libs = has_cuda_engine.then(missing_cuda_libs);
+    #[cfg(not(target_os = "linux"))]
+    let missing_libs: Option<Vec<String>> = None;
+    CudaCheck {
+        gpus: if has_cuda_engine { nvidia_gpus() } else { Vec::new() },
+        min_compute_cap: CUDA_MIN_COMPUTE_CAP,
+        missing_libs,
+    }
+}
+
+/// Runs off the main thread: the CUDA check starts `nvidia-smi` and `ldconfig`.
 #[tauri::command]
-pub fn local_stt_catalog() -> Catalog {
+pub async fn local_stt_catalog() -> Result<Catalog, String> {
+    tauri::async_runtime::spawn_blocking(build_catalog).await.map_err(|e| e.to_string())
+}
+
+fn build_catalog() -> Catalog {
     let engines = ENGINES
         .iter()
         .map(|e| {
@@ -257,22 +405,90 @@ pub fn local_stt_catalog() -> Catalog {
         engines,
         models,
         has_nvidia: which::which("nvidia-smi").is_ok(),
+        cuda: cuda_check(),
         folder: super::stt_root()
             .map(|p| p.to_string_lossy().to_string())
             .unwrap_or_default(),
     }
 }
 
-fn extract(archive: &Path, into: &Path) -> Result<(), InstallFailure> {
-    let fail = |e: String| InstallFailure::new(FailCode::Extract, e);
+/// Reports how much of the archive has been read while it is unpacked, and stops on cancel.
+struct ExtractProgress<'a> {
+    emit: install::Emit<'a>,
+    cancel: &'a AtomicBool,
+    total: u64,
+    done: u64,
+    last: std::time::Instant,
+}
+
+impl ExtractProgress<'_> {
+    fn add(&mut self, n: u64) -> std::io::Result<()> {
+        if self.cancel.load(Ordering::SeqCst) {
+            return Err(std::io::Error::other("cancelled"));
+        }
+        self.done = (self.done + n).min(self.total);
+        if self.last.elapsed() >= Duration::from_millis(150) || self.done == self.total {
+            self.last = std::time::Instant::now();
+            (self.emit)(InstallEvent::Progress {
+                downloaded: self.done,
+                total: Some(self.total),
+                speed: 0.0,
+                resumed: false,
+            });
+        }
+        Ok(())
+    }
+}
+
+struct CountingReader<'a, 'b, R> {
+    inner: R,
+    progress: &'b mut ExtractProgress<'a>,
+}
+
+impl<R: std::io::Read> std::io::Read for CountingReader<'_, '_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.progress.add(n as u64)?;
+        Ok(n)
+    }
+}
+
+fn extract(archive: &Path, into: &Path, emit: install::Emit, cancel: &AtomicBool) -> Result<(), InstallFailure> {
+    let fail = |e: String| {
+        if cancel.load(Ordering::SeqCst) {
+            InstallFailure::new(FailCode::Cancelled, "cancelled")
+        } else {
+            InstallFailure::new(FailCode::Extract, e)
+        }
+    };
+    let total = fs::metadata(archive).map(|m| m.len()).unwrap_or(0).max(1);
+    let mut progress = ExtractProgress { emit, cancel, total, done: 0, last: std::time::Instant::now() };
     let name = archive.to_string_lossy().to_ascii_lowercase();
     if name.ends_with(".zip") {
         let f = fs::File::open(archive).map_err(|e| fail(e.to_string()))?;
         let mut z = zip::ZipArchive::new(f).map_err(|e| fail(e.to_string()))?;
-        z.extract(into).map_err(|e| fail(e.to_string()))?;
+        for i in 0..z.len() {
+            let mut entry = z.by_index(i).map_err(|e| fail(e.to_string()))?;
+            let Some(rel) = entry.enclosed_name() else {
+                continue;
+            };
+            let out = into.join(rel);
+            if entry.is_dir() {
+                fs::create_dir_all(&out).map_err(|e| fail(e.to_string()))?;
+            } else {
+                if let Some(parent) = out.parent() {
+                    fs::create_dir_all(parent).map_err(|e| fail(e.to_string()))?;
+                }
+                let mut w = fs::File::create(&out).map_err(|e| fail(e.to_string()))?;
+                std::io::copy(&mut entry, &mut w).map_err(|e| fail(e.to_string()))?;
+            }
+            let packed = entry.compressed_size();
+            progress.add(packed).map_err(|e| fail(e.to_string()))?;
+        }
     } else {
         let f = fs::File::open(archive).map_err(|e| fail(e.to_string()))?;
-        let mut a = tar::Archive::new(flate2::read::GzDecoder::new(f));
+        let reader = CountingReader { inner: std::io::BufReader::new(f), progress: &mut progress };
+        let mut a = tar::Archive::new(flate2::read::GzDecoder::new(reader));
         a.set_overwrite(true);
         a.unpack(into).map_err(|e| fail(e.to_string()))?;
     }
@@ -299,8 +515,11 @@ fn download_item(kind: &str, id: &str, emit: install::Emit, cancel: &AtomicBool)
             fs::create_dir_all(&staging).map_err(|e| InstallFailure::new(FailCode::Write, e.to_string()))?;
             let archive = downloads.join(def.asset);
             fs::rename(&part, &archive).map_err(|e| InstallFailure::new(FailCode::Write, e.to_string()))?;
-            let res = extract(&archive, &staging);
+            let res = extract(&archive, &staging, emit, cancel);
             let _ = fs::remove_file(&archive);
+            if res.is_err() {
+                let _ = fs::remove_dir_all(&staging);
+            }
             res?;
             let bin = find_binary(&staging, 3)
                 .ok_or_else(|| InstallFailure::new(FailCode::Extract, "the archive has no crispasr binary"))?;
@@ -656,6 +875,19 @@ mod tests {
         assert!(g.windows(2).any(|w| w == ["-l", "fa"]));
         let c = build_args("whisper", Path::new("/m.bin"), Path::new("/a.wav"), Path::new("/o"), None, "gpu", "cpu", None);
         assert!(!c.iter().any(|s| s == "--gpu-backend" || s == "--no-gpu"));
+    }
+
+    #[test]
+    fn nvidia_smi_lines() {
+        let g = parse_nvidia_smi("NVIDIA GeForce GT 1030, 6.1, 2048\nQuadro K620, 5.0, 2001\n", true);
+        assert_eq!(g.len(), 2);
+        assert_eq!(g[0].name, "NVIDIA GeForce GT 1030");
+        assert_eq!(g[0].compute_cap, Some(6.1));
+        assert_eq!(g[0].memory_mb, Some(2048));
+        assert!(g[1].compute_cap.unwrap() < CUDA_MIN_COMPUTE_CAP);
+        let old = parse_nvidia_smi("GeForce GTX 750, 1999\n", false);
+        assert_eq!(old[0].compute_cap, None);
+        assert_eq!(old[0].memory_mb, Some(1999));
     }
 
     #[test]

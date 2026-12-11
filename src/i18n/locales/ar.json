@@ -1214,6 +1214,12 @@
       "engines": "المحرك (CrispASR)",
       "enginesHint": "نزّل ما يناسب جهازك: CPU يعمل في كل مكان، وVulkan على معظم بطاقات الرسوم، وCUDA على بطاقات NVIDIA. الإصدار {{version}}.",
       "noNvidia": "لم تُعثر على بطاقة NVIDIA",
+      "cuda": {
+        "gpu": "{{name}}، {{memory}}",
+        "tooOld": "بطاقة {{name}} قديمة لهذا الإصدار ولا يعمل عليها CUDA (يدعم هذا الإصدار سلسلة GTX 10 فما بعد). نزّل إصدار Vulkan.",
+        "missingLibs": "لم تُعثر على مكتبات CUDA 12 في هذا النظام ({{libs}})؛ من دونها لا يستخدم هذا الإصدار بطاقة الرسوميات. نزّل إصدار Vulkan، أو ثبّت CUDA 12 أولًا.",
+        "downloadAnyway": "التنزيل على أي حال؟"
+      },
       "models": "النماذج",
       "modelsHint": "Cohere Transcribe لا يدعم الفارسية؛ للصوت الفارسي نزّل أحد نماذج Whisper.",
       "recommended": "مقترح",
@@ -1242,6 +1248,7 @@
       },
       "folder": "مكان الحفظ:",
       "download": "تنزيل",
+      "extracting": "جارٍ فك الملفات",
       "remove": "حذف",
       "installedBadge": "تم التنزيل",
       "downloaded": "اكتمل التنزيل.",

@@ -51,7 +51,8 @@ export const useLocalStt = create<LocalSttState>((set, get) => ({
         const cur = get().download;
         if (!cur) return;
         if (ev.type === "progress") set({ download: { ...cur, downloaded: ev.downloaded, total: ev.total } });
-        else if (ev.type === "stage") set({ download: { ...cur, stage: ev.stage } });
+        // Unpacking reports its own progress (bytes of the archive read), so start it from zero.
+        else if (ev.type === "stage") set({ download: { ...cur, stage: ev.stage, downloaded: 0, total: null } });
       });
       toast.success(i18n.t("stt.local.downloaded"));
     } catch (e) {

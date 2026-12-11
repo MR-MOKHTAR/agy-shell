@@ -1142,6 +1142,12 @@
       "engines": "Engine (CrispASR)",
       "enginesHint": "Download one for your hardware: CPU works everywhere, Vulkan on most graphics cards, CUDA on NVIDIA cards. Version {{version}}.",
       "noNvidia": "No NVIDIA card found",
+      "cuda": {
+        "gpu": "{{name}}, {{memory}}",
+        "tooOld": "{{name}} is too old for this build, so CUDA won't run on it (it supports the GTX 10 series and newer). Download the Vulkan build instead.",
+        "missingLibs": "The CUDA 12 libraries weren't found on this system ({{libs}}); without them this build won't use the graphics card. Download the Vulkan build, or install CUDA 12 first.",
+        "downloadAnyway": "Download anyway?"
+      },
       "models": "Models",
       "modelsHint": "Cohere Transcribe has no Persian; for Persian audio download one of the Whisper models.",
       "recommended": "Recommended",
@@ -1170,6 +1176,7 @@
       },
       "folder": "Stored in:",
       "download": "Download",
+      "extracting": "Unpacking files",
       "remove": "Remove",
       "installedBadge": "Downloaded",
       "downloaded": "Download complete.",
