@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { startRecordingFromComposer, stopRecordingFromComposer } from "@/lib/agy";
 import { fa } from "@/lib/rtl";
-import { useApp } from "@/lib/store";
 import {
   addMarker,
   clock,
@@ -20,7 +19,6 @@ import { cn } from "@/lib/utils";
 export function RecordButton({ disabled }: { disabled?: boolean }) {
   const { t } = useTranslation();
   const status = useRecorder((s) => s.status);
-  const live = useApp((s) => s.settings.stt.engine === "gemini" && s.settings.stt.liveRecording);
   if (status !== "idle") return null;
   return (
     <Tooltip>
@@ -36,7 +34,7 @@ export function RecordButton({ disabled }: { disabled?: boolean }) {
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" align="end" collisionPadding={8}>
-        {live ? t("stt.record.startLive") : t("stt.record.start")}
+        {t("stt.record.start")}
       </TooltipContent>
     </Tooltip>
   );
@@ -92,7 +90,6 @@ export function RecordBar() {
   const level = useRecorder((s) => s.level);
   const speech = useRecorder((s) => s.speech);
   const markers = useRecorder((s) => s.markers.length);
-  const live = useRecorder((s) => s.live);
   const error = useRecorder((s) => s.error);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
 
@@ -101,14 +98,12 @@ export function RecordBar() {
     const id = window.setInterval(rerender, 250);
     return () => window.clearInterval(id);
   }, [status]);
-  useEffect(() => (live ? live.subscribe(rerender) : undefined), [live]);
 
   if (status === "idle") return null;
 
   const paused = status === "paused";
   const busy = status === "starting" || status === "stopping";
   const secs = recordedMs() / 1000;
-  const stage = live?.stage;
   const statusText = error
     ? error
     : status === "starting"
@@ -117,11 +112,7 @@ export function RecordBar() {
         ? t("stt.record.stopping")
         : paused
           ? t("stt.record.paused")
-          : stage
-            ? stage === "retrying" && live?.attempt
-              ? t("stt.progress.live.retryingN", { n: fa(live.attempt) })
-              : t(`stt.progress.live.${stage}` as const)
-            : t("stt.record.recording");
+          : t("stt.record.recording");
 
   return (
     <div className="flex items-center gap-2 border-b border-border/60 px-3 py-1.5" role="status">
@@ -160,16 +151,14 @@ export function RecordBar() {
       >
         {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
       </IconButton>
-      {!live && (
-        <IconButton
-          label={t("stt.record.discard")}
-          onClick={() => void discardRecording()}
-          disabled={busy}
-          className="hover:text-destructive"
-        >
-          <Trash2 className="size-3.5" />
-        </IconButton>
-      )}
+      <IconButton
+        label={t("stt.record.discard")}
+        onClick={() => void discardRecording()}
+        disabled={busy}
+        className="hover:text-destructive"
+      >
+        <Trash2 className="size-3.5" />
+      </IconButton>
       <button
         type="button"
         onClick={() => void stopRecordingFromComposer()}
@@ -177,7 +166,7 @@ export function RecordBar() {
         className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
       >
         <Square className="size-2.5 fill-current" />
-        {live ? t("stt.record.stop") : t("stt.record.stopAndTranscribe")}
+        {t("stt.record.stop")}
       </button>
     </div>
   );

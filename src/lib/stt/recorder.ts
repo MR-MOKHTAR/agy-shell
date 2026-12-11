@@ -1,24 +1,11 @@
 /**
- * Microphone recording (src-tauri/src/stt/record.rs) and, with Gemini, its live transcript
- * (src-tauri/src/stt/live.rs).
+ * Microphone recording (src-tauri/src/stt/record.rs). A finished recording is an ordinary WAV
+ * file that the composer attaches like an upload; any engine and model can then transcribe it.
  *
- * `useRecorder` holds what the record bar shows: status, time, level and markers. The live
- * transcript is a `LiveTranscript`, which the chat turn of a live recording subscribes to; it
- * finishes when Rust reports that the live session has sent its last words.
+ * `useRecorder` holds what the record bar shows: status, time, level and markers.
  */
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
-
-import { GEMINI_LIVE_MODEL } from "./catalog";
-import type { LiveStage, SttProgress } from "./types";
-import { coolDown, markInvalid, recordRequest } from "./usage";
-
-export interface LiveRequest {
-  keyIds: string[];
-  model: string;
-  languageCodes: string[];
-  mode: string;
-}
 
 export interface RecordOptions {
   device?: string;
@@ -26,7 +13,6 @@ export interface RecordOptions {
   name: string;
   denoise: boolean;
   autoGain: boolean;
-  live?: LiveRequest | null;
 }
 
 export interface InputDevice {
@@ -48,12 +34,7 @@ interface Started {
 
 type RecEvent =
   | { type: "level"; rms: number; peak: number; speech: boolean }
-  | { type: "interim"; text: string }
-  | { type: "final"; text: string }
-  | { type: "live"; state: string; keyId?: string | null; attempt?: number | null; detail?: string | null }
-  | { type: "keyProblem"; keyId: string; kind: string; detail: string }
-  | { type: "error"; message: string }
-  | { type: "liveEnded" };
+  | { type: "error"; message: string };
 
 export const listInputDevices = () => invoke<InputDevice[]>("record_devices");
 export const defaultRecordingsFolder = () => invoke<string | null>("record_default_folder");
@@ -65,141 +46,6 @@ export function clock(secs: number): string {
   const m = Math.floor((s % 3600) / 60);
   const pad = (n: number) => String(n).padStart(2, "0");
   return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
-}
-
-type Piece = { kind: "text"; text: string } | { kind: "break" } | { kind: "marker"; secs: number };
-
-/** The text of a live recording as it arrives, with the connection's state. */
-export class LiveTranscript {
-  private pieces: Piece[] = [];
-  private interim = "";
-  stage: LiveStage = "connecting";
-  attempt?: number;
-  /** Why live transcription stopped, when it did. */
-  failure: string | null = null;
-  summary: RecordSummary | null = null;
-  ended = false;
-  readonly done: Promise<void>;
-  private resolve!: () => void;
-  private listeners = new Set<() => void>();
-
-  constructor() {
-    this.done = new Promise((r) => (this.resolve = r));
-  }
-
-  subscribe(fn: () => void): () => void {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
-  }
-
-  private changed() {
-    for (const fn of this.listeners) fn();
-  }
-
-  /** The transcript; finished turns are joined with spaces, a new session starts a paragraph. */
-  text(withInterim = true): string {
-    let out = "";
-    const add = (t: string) => {
-      const clean = t.trim();
-      if (!clean) return;
-      if (out && !out.endsWith("\n")) out += " ";
-      out += clean;
-    };
-    for (const p of this.pieces) {
-      if (p.kind === "text") add(p.text);
-      else if (p.kind === "break") {
-        if (out && !out.endsWith("\n\n")) out += "\n\n";
-      } else {
-        out = out.replace(/\s+$/, "");
-        out += `${out ? "\n\n" : ""}[${clock(p.secs)}]\n\n`;
-      }
-    }
-    if (withInterim) add(this.interim);
-    return out.trim();
-  }
-
-  progress(): SttProgress {
-    return { stage: "live", state: this.stage, ...(this.attempt ? { attempt: this.attempt } : {}) };
-  }
-
-  addMarker(secs: number) {
-    this.pieces.push({ kind: "marker", secs });
-    this.changed();
-  }
-
-  setPaused(paused: boolean) {
-    if (this.failure || this.ended) return;
-    this.stage = paused ? "paused" : "listening";
-    this.changed();
-  }
-
-  finishing() {
-    if (this.failure || this.ended) return;
-    this.stage = "finishing";
-    this.changed();
-  }
-
-  end() {
-    if (this.ended) return;
-    this.ended = true;
-    this.interim = "";
-    this.changed();
-    this.resolve();
-  }
-
-  handle(ev: RecEvent) {
-    switch (ev.type) {
-      case "interim":
-        this.interim = ev.text;
-        break;
-      case "final":
-        this.pieces.push({ kind: "text", text: ev.text });
-        this.interim = "";
-        break;
-      case "live":
-        if (this.stage === "paused" || this.stage === "finishing") {
-          if (ev.state === "rotated") this.pieces.push({ kind: "break" });
-          if (ev.state !== "failed") break;
-        }
-        this.attempt = undefined;
-        switch (ev.state) {
-          case "open":
-            if (ev.keyId) recordRequest(ev.keyId, GEMINI_LIVE_MODEL.id);
-            this.stage = "listening";
-            break;
-          case "rotated":
-            this.pieces.push({ kind: "break" });
-            this.stage = "listening";
-            break;
-          case "idle":
-            this.stage = "idle";
-            break;
-          case "connecting":
-          case "rotating":
-            this.stage = ev.state;
-            break;
-          case "retrying":
-            this.stage = "retrying";
-            this.attempt = ev.attempt ?? undefined;
-            break;
-          case "failed":
-            this.stage = "failed";
-            this.failure = ev.detail || "failed";
-            break;
-        }
-        break;
-      case "keyProblem":
-        if (ev.kind === "invalid") markInvalid(ev.keyId, ev.detail);
-        else coolDown(ev.keyId, GEMINI_LIVE_MODEL.id, 10 * 60_000);
-        break;
-      case "liveEnded":
-        this.end();
-        return;
-      default:
-        return;
-    }
-    this.changed();
-  }
 }
 
 export type RecStatus = "idle" | "starting" | "recording" | "paused" | "stopping";
@@ -216,9 +62,8 @@ interface RecorderState {
   speech: boolean;
   lastSpeechAt: number;
   markers: number[];
-  live: LiveTranscript | null;
   error: string | null;
-  /** What Stop does (attach and transcribe, or end the live turn). */
+  /** What Stop does (finish the file and attach it). */
   onStop: (() => void) | null;
 }
 
@@ -232,7 +77,6 @@ const IDLE: RecorderState = {
   speech: false,
   lastSpeechAt: 0,
   markers: [],
-  live: null,
   error: null,
   onStop: null,
 };
@@ -254,10 +98,9 @@ export async function startRecording(
   opts: RecordOptions,
   onStop: () => void,
   autoStop: AutoStop,
-): Promise<{ path: string; live: LiveTranscript | null }> {
+): Promise<{ path: string }> {
   if (useRecorder.getState().status !== "idle") throw new Error("busy");
-  const live = opts.live ? new LiveTranscript() : null;
-  useRecorder.setState({ ...IDLE, status: "starting", live, onStop });
+  useRecorder.setState({ ...IDLE, status: "starting", onStop });
   let autoFired = false;
 
   const channel = new Channel<RecEvent>();
@@ -277,11 +120,7 @@ export async function startRecording(
       }
       return;
     }
-    if (ev.type === "error") {
-      useRecorder.setState({ error: ev.message });
-      return;
-    }
-    live?.handle(ev);
+    if (ev.type === "error") useRecorder.setState({ error: ev.message });
   };
 
   try {
@@ -294,7 +133,7 @@ export async function startRecording(
       runStartedAt: now,
       lastSpeechAt: now,
     });
-    return { path: started.path, live };
+    return { path: started.path };
   } catch (e) {
     useRecorder.setState({ ...IDLE });
     throw e;
@@ -317,7 +156,6 @@ export async function setRecordingPaused(paused: boolean) {
   } else {
     useRecorder.setState({ status: "recording", runStartedAt: now, lastSpeechAt: now });
   }
-  s.live?.setPaused(paused);
 }
 
 export function addMarker() {
@@ -325,27 +163,16 @@ export function addMarker() {
   if (s.status !== "recording" && s.status !== "paused") return;
   const secs = recordedMs(s) / 1000;
   useRecorder.setState({ markers: [...s.markers, secs] });
-  s.live?.addMarker(secs);
 }
 
-/** Stops the microphone and returns the file. A live transcript goes on until its last words arrive. */
-export async function stopRecording(): Promise<{ summary: RecordSummary; markers: number[]; live: LiveTranscript | null }> {
+/** Stops the microphone and returns the finished file. */
+export async function stopRecording(): Promise<{ summary: RecordSummary; markers: number[] }> {
   const s = useRecorder.getState();
   if (s.status !== "recording" && s.status !== "paused") throw new Error("not_recording");
   useRecorder.setState({ status: "stopping", elapsedBefore: recordedMs(s), runStartedAt: null });
-  const live = s.live;
-  live?.finishing();
   try {
     const summary = await invoke<RecordSummary>("record_stop");
-    if (live) {
-      live.summary = summary;
-      // Rust always reports the end; this only guards against a lost event.
-      window.setTimeout(() => live.end(), 120_000);
-    }
-    return { summary, markers: s.markers, live };
-  } catch (e) {
-    live?.end();
-    throw e;
+    return { summary, markers: s.markers };
   } finally {
     useRecorder.setState({ ...IDLE });
   }
@@ -357,7 +184,6 @@ export async function discardRecording() {
   try {
     await invoke("record_discard");
   } finally {
-    s.live?.end();
     useRecorder.setState({ ...IDLE });
   }
 }

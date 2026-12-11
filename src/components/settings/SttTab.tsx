@@ -40,10 +40,12 @@ import {
 } from "@/lib/stt/api";
 import {
   COHERE_LANGUAGES,
-  GEMINI_LIVE_MODEL,
   GEMINI_MODELS,
+  geminiModel,
   LIVE_LANGUAGES,
+  LIVE_PACES,
   type LiveLanguage,
+  type LivePace,
   GROQ_MODELS,
   LOCAL_ENGINE_LABELS,
   LOCAL_MODEL_LABELS,
@@ -256,74 +258,62 @@ function KeysCard({
   );
 }
 
+/** One Gemini model is picked and the run stays on it; this list is where it is chosen. */
 function GeminiModels({ keyCount }: { keyCount: number }) {
   const { t } = useTranslation();
-  const prefs = useApp((s) => s.settings.stt.geminiModels);
+  const chosen = useApp((s) => s.settings.stt.geminiModel);
   const counts = useSttUsage((s) => s.counts);
   const day = useSttUsage((s) => s.day);
 
   const usedToday = (model: string) =>
     Object.entries(counts).reduce((sum, [k, n]) => (k.endsWith(`|${model}`) ? sum + n : sum), 0);
 
-  const move = (index: number, dir: -1 | 1) => {
-    const next = [...prefs];
-    const j = index + dir;
-    if (j < 0 || j >= next.length) return;
-    [next[index], next[j]] = [next[j], next[index]];
-    updateSttSettings({ geminiModels: next });
-  };
-
   return (
     <>
-      {prefs.map((p, i) => {
-        const def = GEMINI_MODELS.find((m) => m.id === p.id);
-        if (!def) return null;
-        const cap = def.dailyLimit * Math.max(keyCount, 1);
-        return (
-          <div key={p.id} className="flex flex-wrap items-center gap-3 py-2.5">
-            <Switch
-              size="sm"
-              checked={p.enabled}
-              onCheckedChange={(v) =>
-                updateSttSettings({ geminiModels: prefs.map((x) => (x.id === p.id ? { ...x, enabled: v } : x)) })
-              }
-              aria-label={def.label}
-            />
-            <div className="min-w-0 flex-1">
-              <bdi dir="ltr" className="text-sm">
-                {def.label}
-              </bdi>
-              <p className="text-xs leading-5 text-muted-foreground">
-                {t(`stt.gemini.group.${def.group}`)} ·{" "}
-                {t("stt.gemini.perDay", { n: fa(def.dailyLimit) })} ·{" "}
-                <span className="tabular-nums">
-                  {t("stt.gemini.usedToday", { used: fa(usedToday(p.id)), cap: fa(cap) })}
-                </span>
-              </p>
-            </div>
-            <Button
+      <div role="radiogroup" aria-label={t("stt.gemini.modelsTitle")} className="flex flex-col py-1">
+        {GEMINI_MODELS.map((def) => {
+          const on = def.id === chosen;
+          const cap = def.dailyLimit * Math.max(keyCount, 1);
+          return (
+            <button
+              key={def.id}
               type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={t("stt.moveUp")}
-              disabled={i === 0}
-              onClick={() => move(i, -1)}
+              role="radio"
+              aria-checked={on}
+              onClick={() => updateSttSettings({ geminiModel: def.id })}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-2 py-2.5 text-start transition-colors outline-none",
+                "hover:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring/40",
+                on && "bg-primary/6",
+              )}
             >
-              <ArrowUp />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={t("stt.moveDown")}
-              disabled={i === prefs.length - 1}
-              onClick={() => move(i, 1)}
-            >
-              <ArrowDown />
-            </Button>
-          </div>
-        );
-      })}
+              <span
+                aria-hidden
+                className={cn(
+                  "grid size-4 shrink-0 place-items-center rounded-full border",
+                  on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
+                )}
+              >
+                {on && <Check className="size-2.5" strokeWidth={3} />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <bdi dir="ltr" className={cn("text-sm", on && "font-medium")}>
+                  {def.label}
+                </bdi>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {t(`stt.gemini.group.${def.group}`)} ·{" "}
+                  {def.api === "live" ? t("stt.gemini.liveNote") : t("stt.gemini.perDay", { n: fa(def.dailyLimit) })} ·{" "}
+                  <span className="tabular-nums">
+                    {def.api === "live"
+                      ? t("stt.gemini.sessionsToday", { used: fa(usedToday(def.id)) })
+                      : t("stt.gemini.usedToday", { used: fa(usedToday(def.id)), cap: fa(cap) })}
+                  </span>
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 py-3">
         <p className="text-xs leading-5 text-muted-foreground">
           {t("stt.gemini.resetNote", { day: fa(day) })}
@@ -363,6 +353,45 @@ function GeminiPrompt() {
           <SelectContent position="popper">
             <SelectItem value="verbatim">{t("stt.gemini.mode.verbatim")}</SelectItem>
             <SelectItem value="smart">{t("stt.gemini.mode.smart")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </Row>
+    </>
+  );
+}
+
+/** Language and speed for Gemini Transcribe Live; shown while that model is picked. */
+function GeminiLiveOptions() {
+  const { t } = useTranslation();
+  const stt = useApp((s) => s.settings.stt);
+  return (
+    <>
+      <p className="py-3 text-xs leading-5 text-muted-foreground">{t("stt.gemini.live.about")}</p>
+      <Row label={t("stt.gemini.live.language")} hint={t("stt.gemini.live.languageHint")}>
+        <Select value={stt.liveLanguage} onValueChange={(v) => updateSttSettings({ liveLanguage: v as LiveLanguage })}>
+          <SelectTrigger className="min-w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper">
+            {LIVE_LANGUAGES.map((l) => (
+              <SelectItem key={l} value={l}>
+                {t(`stt.gemini.live.languages.${l}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Row>
+      <Row label={t("stt.gemini.live.pace")} hint={t("stt.gemini.live.paceHint")}>
+        <Select value={String(stt.livePace)} onValueChange={(v) => updateSttSettings({ livePace: Number(v) as LivePace })}>
+          <SelectTrigger className="min-w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper">
+            {LIVE_PACES.map((p) => (
+              <SelectItem key={p} value={String(p)}>
+                {t(`stt.gemini.live.paces.${p}` as "stt.gemini.live.paces.1")}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </Row>
@@ -720,7 +749,7 @@ function MinutesInput({ value, onChange, id }: { value: number; onChange: (v: nu
   );
 }
 
-/** Microphone, folder, sound clean-up, automatic stop and live transcription. */
+/** Microphone, folder, sound clean-up and automatic stop. */
 function RecordingOptions() {
   const { t } = useTranslation();
   const stt = useApp((s) => s.settings.stt);
@@ -824,37 +853,6 @@ function RecordingOptions() {
           />
         </Row>
       </Section>
-      <Section title={t("stt.record.groups.live")}>
-        <Row
-          label={t("stt.record.liveToggle")}
-          hint={t("stt.record.liveHint", { model: GEMINI_LIVE_MODEL.label })}
-          htmlFor="rec-live"
-        >
-          <Switch
-            id="rec-live"
-            checked={stt.liveRecording}
-            onCheckedChange={(v) => updateSttSettings({ liveRecording: v })}
-          />
-        </Row>
-        <Row label={t("stt.record.liveLanguage")} hint={t("stt.record.liveLanguageHint")}>
-          <Select
-            value={stt.liveLanguage}
-            onValueChange={(v) => updateSttSettings({ liveLanguage: v as LiveLanguage })}
-            disabled={!stt.liveRecording}
-          >
-            <SelectTrigger className="min-w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {LIVE_LANGUAGES.map((l) => (
-                <SelectItem key={l} value={l}>
-                  {t(`stt.record.languages.${l}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Row>
-      </Section>
     </>
   );
 }
@@ -870,6 +868,7 @@ function paneFor(engine: SttEngine): Pane {
 export function SttTab() {
   const { t } = useTranslation();
   const engine = useApp((s) => s.settings.stt.engine);
+  const liveChosen = useApp((s) => geminiModel(s.settings.stt.geminiModel)?.api === "live");
   const { keys, reload } = useKeys();
   const [pane, setPane] = useState<Pane>(() => paneFor(engine));
 
@@ -958,6 +957,11 @@ export function SttTab() {
               <Section title={t("stt.gemini.modelsTitle")} hint={t("stt.gemini.modelsHint")}>
                 <GeminiModels keyCount={keys.gemini.length} />
               </Section>
+              {liveChosen && (
+                <Section title={t("stt.gemini.live.title")}>
+                  <GeminiLiveOptions />
+                </Section>
+              )}
               <Section title={t("stt.gemini.promptTitle")}>
                 <GeminiPrompt />
               </Section>

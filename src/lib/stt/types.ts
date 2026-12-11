@@ -14,10 +14,10 @@ export type SttProgress =
   | { stage: "retry"; model: string; key: string; attempt: number }
   | { stage: "wait"; model: string; seconds: number }
   | { stage: "local"; model: string; percent: number }
-  | { stage: "live"; state: LiveStage; attempt?: number };
+  | { stage: "live"; model: string; state: LiveStage; percent: number; attempt?: number };
 
-/** Where a live transcription stands, as the chat shows it. */
-export type LiveStage = "connecting" | "listening" | "idle" | "paused" | "rotating" | "retrying" | "failed" | "finishing";
+/** Where a Gemini Transcribe Live run stands, as the chat shows it. */
+export type LiveStage = "connecting" | "listening" | "rotating" | "retrying" | "finishing";
 
 export interface SttResult {
   text: string;

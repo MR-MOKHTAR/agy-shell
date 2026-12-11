@@ -203,6 +203,38 @@ export function geminiStream(
   });
 }
 
+/** What Gemini Transcribe Live reports while it works (src-tauri/src/stt/live.rs `LiveEvent`). */
+export type LiveEvent =
+  | { type: "interim"; text: string }
+  | { type: "final"; text: string; paragraph: boolean }
+  | { type: "state"; state: string; keyId?: string | null; attempt?: number | null; detail?: string | null }
+  | { type: "keyProblem"; keyId: string; kind: "invalid" | "quota" | string; detail: string }
+  | { type: "progress"; sentSecs: number; totalSecs: number };
+
+export interface LiveResult {
+  text: string;
+  /** Set when the run stopped before every word was written. */
+  failure: string | null;
+  durationSecs: number;
+}
+
+export interface LiveRequest {
+  keyIds: string[];
+  runId: string;
+  path: string;
+  model: string;
+  languageCodes: string[];
+  mode: "VERBATIM" | "SMART";
+  pace: number;
+}
+
+/** Transcribes a file with Gemini Transcribe Live. Stop it with `geminiStreamCancel(runId)`. */
+export function geminiLive(req: LiveRequest, onEvent: (ev: LiveEvent) => void): Promise<LiveResult> {
+  const ch = new Channel<LiveEvent>();
+  ch.onmessage = onEvent;
+  return invoke<LiveResult>("stt_gemini_live", { ...req, onEvent: ch });
+}
+
 /** Stops a Gemini stream; the backend keeps its cancel flag with the local runs' flags. */
 export function geminiStreamCancel(streamId: string): Promise<void> {
   return invoke("local_stt_cancel", { runId: streamId });

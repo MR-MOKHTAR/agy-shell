@@ -1051,7 +1051,7 @@
     "hint": "Besides agy, audio can be transcribed with your Gemini and Groq keys, or with an engine that runs on this computer.",
     "desktopOnly": "This section works only in the desktop app.",
     "errorTitle": "Transcription with {{engine}} failed",
-    "incomplete": "No model returned a complete transcript; this is the best result, and part of the audio may be missing. (Reason: {{reason}})",
+    "incomplete": "No complete transcript came back; this is the best result, and part of the audio may be missing. (Reason: {{reason}})",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "engine": {
@@ -1088,7 +1088,7 @@
     "modelPicker": {
       "aria": "Choose the speech-to-text model",
       "heading": {
-        "gemini": "Which Gemini model goes first?",
+        "gemini": "Which Gemini model should write it?",
         "groq": "Which Whisper model on Groq?",
         "local": "Which local model?"
       },
@@ -1096,9 +1096,8 @@
         "whisper-large-v3-turbo": "Faster, enough for most audio",
         "whisper-large-v3": "Slower, a little more accurate"
       },
-      "geminiOff": "Off in settings; picking it turns it on",
-      "geminiNote": "The chosen model is tried first. When its daily quota runs out, the next models take over in the order set in settings.",
-      "noneOn": "No model is on",
+      "geminiNote": "Only this model transcribes. A busy moment or a used-up allowance is retried or moves to the next key, but the model never changes.",
+      "noneOn": "No model picked",
       "noModel": "No model downloaded",
       "downloadModel": "Download a model in settings",
       "moreModels": "Download more models",
@@ -1123,31 +1122,53 @@
     },
     "gemini": {
       "title": "Gemini — Google AI Studio keys",
-      "hint": "You can add several keys. They are used in this order, and when one key's daily allowance runs out the next one takes over.",
-      "modelsTitle": "Gemini models",
-      "modelsHint": "Models are tried top to bottom. On a 429 (allowance used up) the next key or model takes over; on a 503 (busy) the request is retried.",
+      "hint": "You can add several keys. They are used in this order, and when one key's daily allowance runs out or it is busy, the next one takes over.",
+      "modelsTitle": "Gemini model",
+      "modelsHint": "Only the model you pick here or in the message box transcribes; it never switches on its own. A 503 (busy) is retried, a 429 (allowance used up) moves to the next key, and when every key is busy the run waits a little and tries again.",
       "promptTitle": "Gemini prompt",
       "group": {
-        "primary": "First group",
+        "primary": "Strong model",
         "transcribe": "Transcription model",
-        "lite": "Light fallback"
+        "lite": "Light model",
+        "live": "Live transcription"
       },
       "perDay": "{{n}} free requests a day per key",
       "usedToday": "Today {{used}} of {{cap}}",
       "resetNote": "Counts restart at midnight California time (day {{day}}).",
       "resetCounts": "Reset counts",
       "prompt": {
-        "about": "Gemini models get the speech bot's own prompts: Flash Lite its light prompt, and the strong models the plain transcription prompt for audio up to 3 minutes and, for longer audio, the prompt of the style chosen here. The file name and your note are added only to help spell names and terms. Gemini Transcribe 1, Groq and the local engine don't get this prompt.",
+        "about": "Gemini models get the speech bot's own prompts: Flash Lite its light prompt, and the strong models the plain transcription prompt for audio up to 3 minutes and, for longer audio, the prompt of the style chosen here. The file name and your note are added only to help spell names and terms. Gemini Transcribe 1, Gemini Transcribe Live 1, Groq and the local engine don't get this prompt.",
         "label": "Long-audio transcript style",
         "hint": "The same choice as the transcript style in the bot.",
         "tidy": "Tidy (bot default)",
         "classic": "Classic (correction prompt)"
       },
       "mode": {
-        "label": "Gemini Transcribe 1 style",
+        "label": "Gemini Transcribe 1 and Live style",
         "hint": "This model takes no prompt. Verbatim writes everything said; Clean drops repetitions and fillers.",
         "verbatim": "Verbatim",
         "smart": "Clean"
+      },
+      "liveNote": "Google publishes no daily limit",
+      "sessionsToday": "Today {{used}} sessions",
+      "live": {
+        "title": "Gemini Transcribe Live 1",
+        "about": "This model hears audio the way it hears live speech: the file is sent in 100 ms pieces. A session lasts at most 10 minutes, so near 9 minutes a fresh one starts at the next pause. After a dropped connection, a busy moment or a refused key, the audio not written yet is sent again and the next key takes over.",
+        "language": "Audio language",
+        "languageHint": "If you know the spoken language, pick it for better accuracy.",
+        "languages": {
+          "auto": "Detect automatically",
+          "fa": "Persian",
+          "ar": "Arabic",
+          "en": "English"
+        },
+        "pace": "Sending speed",
+        "paceHint": "The model is made for live speech; normal speed is the safest. Faster is experimental and may lower accuracy.",
+        "paces": {
+          "1": "Normal (as fast as spoken)",
+          "2": "Twice as fast (experimental)",
+          "4": "Four times as fast (experimental)"
+        }
       }
     },
     "groq": {
@@ -1223,18 +1244,15 @@
       "transcribe": "{{model}} is writing the transcript…",
       "part": "{{model}}: part {{part}} of {{parts}}…",
       "retry": "{{model}} is busy; attempt {{n}}…",
-      "wait": "The keys are briefly at their limit; waiting {{n}} seconds…",
+      "wait": "{{model}}: every key is busy or briefly at its limit; waiting {{n}} seconds before trying again…",
       "local": "{{model}}: {{percent}}%",
       "live": {
-        "connecting": "Connecting to Gemini Transcribe Live…",
-        "listening": "Listening and writing…",
-        "idle": "Waiting for speech…",
-        "paused": "Recording paused",
-        "rotating": "Starting a fresh session at the next pause…",
-        "retrying": "Connection lost; reconnecting…",
-        "retryingN": "Connection lost; reconnect try {{n}}…",
-        "failed": "Live writing stopped; still recording",
-        "finishing": "Writing the last sentences…"
+        "connecting": "Connecting to {{model}}…",
+        "listening": "{{model}} is writing… {{percent}}%",
+        "rotating": "{{model}}: starting a fresh session at the next pause…",
+        "retrying": "{{model}}: connection lost; reconnecting…",
+        "retryingN": "{{model}}: connection lost; reconnect try {{n}}…",
+        "finishing": "{{model}}: writing the last sentences…"
       }
     },
     "errors": {
@@ -1244,10 +1262,10 @@
       "audio_missing": "The audio file wasn't found.",
       "audio_read": "The audio file couldn't be read.",
       "no_keys": "No key is added for this service yet. Add one in Settings › Speech to text.",
-      "no_models": "All Gemini models are turned off.",
+      "no_models": "The chosen Gemini model is unknown; pick another one in the message box.",
       "location_blocked": "Google doesn't offer this service in your current location.",
       "api_error": "The service rejected the request.",
-      "quota_exhausted": "Every key's allowance for the enabled models is used up or briefly at its limit.",
+      "quota_exhausted": "Every key's allowance for this model is used up or briefly at its limit.",
       "overloaded": "The service is busy and several attempts got no answer. Try again a little later.",
       "no_usable_keys": "None of the keys could be used. Test them in Settings.",
       "local_unsupported": "The local engine isn't available on this system.",
@@ -1260,9 +1278,8 @@
     },
     "record": {
       "title": "Recording",
-      "hint": "The microphone button in the message box records audio and saves it in the folder below. With Gemini the text is written as you speak; with the other engines, after you stop.",
+      "hint": "The microphone button in the message box records audio and saves it in the folder below. When you stop, the file is attached to the message like an uploaded one, and Send transcribes it with the engine and model you picked.",
       "start": "Record audio",
-      "startLive": "Record and write as you speak",
       "starting": "Starting the microphone…",
       "stopping": "Saving the file…",
       "paused": "Paused",
@@ -1272,24 +1289,10 @@
       "resume": "Resume recording",
       "discard": "Discard recording",
       "stop": "Stop recording",
-      "stopAndTranscribe": "Stop and transcribe",
-      "noLiveKeys": "No Gemini key is ready for live writing, so this is only recorded and transcribed after you stop.",
       "autoStoppedSilence": "Recording stopped after a long silence.",
       "autoStoppedMax": "Recording reached its time limit and stopped.",
-      "liveFailed": "Live writing stopped ({{reason}}). The full recording is saved and can be transcribed again.",
       "markersNote": "Markers: {{list}}",
       "listSeparator": ", ",
-      "liveToggle": "Live writing while recording",
-      "liveToggleHint": "text as you speak",
-      "liveHint": "With the Gemini engine, recordings are written as you speak by {{model}}. A session lasts at most 10 minutes; near 9 minutes a fresh one starts at the next pause, and after a drop or an overload the audio not yet written is sent again.",
-      "liveLanguage": "Live writing language",
-      "liveLanguageHint": "Pick the spoken language when you know it, for better accuracy.",
-      "languages": {
-        "auto": "Detect automatically",
-        "fa": "Persian",
-        "ar": "Arabic",
-        "en": "English"
-      },
       "device": "Microphone",
       "deviceMissing": "This microphone is not connected now; recording will fail.",
       "defaultDevice": "System default",
@@ -1316,8 +1319,7 @@
       "groups": {
         "input": "Microphone and save folder",
         "sound": "Sound clean-up",
-        "autoStop": "Automatic stop",
-        "live": "Live transcription"
+        "autoStop": "Automatic stop"
       }
     },
     "panes": {

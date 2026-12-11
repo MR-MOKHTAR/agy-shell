@@ -1,9 +1,8 @@
 /**
  * The speech-to-text engines the app can use besides agy, and their models.
  *
- * The Gemini list and its order follow the speech bot (src/utils/models.ts):
- * the first group is tried first, the next model takes over when a model's day
- * is spent on every key, and Lite is the last resort.
+ * The user picks one Gemini model and the run stays on it: keys take turns and
+ * busy moments are retried, but another model never takes over on its own.
  */
 import type { SttPromptStyle } from "./prompts";
 
@@ -11,7 +10,7 @@ export type SttEngine = "agy" | "gemini" | "groq" | "local";
 
 export const STT_ENGINES: SttEngine[] = ["agy", "gemini", "groq", "local"];
 
-export type GeminiGroup = "primary" | "transcribe" | "lite";
+export type GeminiGroup = "primary" | "transcribe" | "live" | "lite";
 
 export interface GeminiModelDef {
   id: string;
@@ -21,8 +20,11 @@ export interface GeminiModelDef {
   dailyLimit: number;
   /** Requests per key per minute the app keeps under, below Google's own limit. */
   perMinute: number;
-  /** `generate` = generateContent with a prompt; `interactions` = the transcription model's API. */
-  api: "generate" | "interactions";
+  /**
+   * `generate` = generateContent with a prompt; `interactions` = the transcription model's API;
+   * `live` = the Live API, fed the file over a WebSocket (src-tauri/src/stt/live.rs).
+   */
+  api: "generate" | "interactions" | "live";
 }
 
 export const GEMINI_MODELS: GeminiModelDef[] = [
@@ -45,15 +47,17 @@ export const GEMINI_MODELS: GeminiModelDef[] = [
     perMinute: 10,
     api: "interactions",
   },
+  {
+    // Google publishes no daily limit for the Live API; this cap only keeps the counter useful.
+    id: "gemini-transcribe-live-1",
+    label: "Gemini Transcribe Live 1",
+    group: "live",
+    dailyLimit: 1000,
+    perMinute: 10,
+    api: "live",
+  },
   { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite", group: "lite", dailyLimit: 500, perMinute: 10, api: "generate" },
 ];
-
-/**
- * Gemini's live transcription model, used only while recording from the microphone: it hears
- * the audio as it is spoken over a WebSocket session (see src-tauri/src/stt/live.rs) and is
- * never asked to transcribe a file, so it is not in GEMINI_MODELS.
- */
-export const GEMINI_LIVE_MODEL = { id: "gemini-transcribe-live-1", label: "Gemini Transcribe Live 1" } as const;
 
 export function geminiModel(id: string): GeminiModelDef | undefined {
   return GEMINI_MODELS.find((m) => m.id === id);
@@ -91,16 +95,21 @@ export type LocalDevice = "auto" | "cpu" | "gpu";
 export type TranscribeMode = "verbatim" | "smart";
 export type LiveLanguage = "auto" | "fa" | "ar" | "en";
 export const LIVE_LANGUAGES: LiveLanguage[] = ["auto", "fa", "ar", "en"];
-
-export interface GeminiModelPref {
-  id: string;
-  enabled: boolean;
-}
+/** BCP-47 codes the Live API takes for each choice (it lists only Egyptian Arabic). */
+export const LIVE_LANGUAGE_CODES: Record<LiveLanguage, string[]> = {
+  auto: [],
+  fa: ["fa-IR"],
+  ar: ["ar-EG"],
+  en: ["en-US"],
+};
+/** How fast a file is fed to the Live model: 1 = as fast as it was spoken. */
+export const LIVE_PACES = [1, 2, 4] as const;
+export type LivePace = (typeof LIVE_PACES)[number];
 
 export interface SttSettings {
   engine: SttEngine;
-  /** Order and on/off of the Gemini models; the run walks them top to bottom. */
-  geminiModels: GeminiModelPref[];
+  /** The Gemini model that transcribes; the run never switches to another one. */
+  geminiModel: string;
   /** Long-audio prompt of the strong Gemini models, as in the speech bot: tidy, or the classic correction prompt. */
   geminiStyle: SttPromptStyle;
   transcribeMode: TranscribeMode;
@@ -112,9 +121,10 @@ export interface SttSettings {
   localLanguage: string;
   /** 0 = let the engine decide. */
   localThreads: number;
-  /** With Gemini, a microphone recording is transcribed live by Gemini Transcribe Live. */
-  liveRecording: boolean;
+  /** Language for Gemini Transcribe Live. */
   liveLanguage: LiveLanguage;
+  /** Feeding speed for Gemini Transcribe Live. */
+  livePace: LivePace;
   /** Microphone name; "" = the system default. */
   recordDevice: string;
   /** Folder for recordings; "" = the app's default folder. */
@@ -129,7 +139,7 @@ export interface SttSettings {
 
 export const DEFAULT_STT_SETTINGS: SttSettings = {
   engine: "agy",
-  geminiModels: GEMINI_MODELS.map((m) => ({ id: m.id, enabled: true })),
+  geminiModel: "gemini-transcribe-1",
   geminiStyle: "tidy",
   transcribeMode: "verbatim",
   groqModel: "whisper-large-v3-turbo",
@@ -139,8 +149,8 @@ export const DEFAULT_STT_SETTINGS: SttSettings = {
   localDevice: "auto",
   localLanguage: "auto",
   localThreads: 0,
-  liveRecording: true,
   liveLanguage: "auto",
+  livePace: 1,
   recordDevice: "",
   recordFolder: "",
   recordDenoise: true,
@@ -153,25 +163,23 @@ export const DEFAULT_STT_SETTINGS: SttSettings = {
 export function normalizeSttSettings(raw: Partial<SttSettings> | undefined): SttSettings {
   const merged: SttSettings = { ...DEFAULT_STT_SETTINGS, ...(raw ?? {}) };
   if (!STT_ENGINES.includes(merged.engine)) merged.engine = "agy";
-  const known = new Set(GEMINI_MODELS.map((m) => m.id));
-  const seen = new Set<string>();
-  const prefs: GeminiModelPref[] = [];
-  for (const p of Array.isArray(merged.geminiModels) ? merged.geminiModels : []) {
-    if (p && known.has(p.id) && !seen.has(p.id)) {
-      seen.add(p.id);
-      prefs.push({ id: p.id, enabled: p.enabled !== false });
-    }
+  // Older settings kept an ordered list; its first model that was on becomes the choice.
+  const old = (raw as { geminiModels?: { id: string; enabled?: boolean }[] } | undefined)?.geminiModels;
+  if (!raw?.geminiModel && Array.isArray(old)) {
+    const first = old.find((p) => p && p.enabled !== false && geminiModel(p.id));
+    if (first) merged.geminiModel = first.id;
   }
-  for (const m of GEMINI_MODELS) if (!seen.has(m.id)) prefs.push({ id: m.id, enabled: true });
-  merged.geminiModels = prefs;
+  if (!geminiModel(merged.geminiModel)) merged.geminiModel = DEFAULT_STT_SETTINGS.geminiModel;
+  delete (merged as { geminiModels?: unknown }).geminiModels;
   if (!GROQ_MODELS.some((m) => m.id === merged.groqModel)) merged.groqModel = DEFAULT_STT_SETTINGS.groqModel;
   if (!["auto", "fa", "ar"].includes(merged.groqLanguage)) merged.groqLanguage = "auto";
   if (!["auto", "cpu", "gpu"].includes(merged.localDevice)) merged.localDevice = "auto";
   if (merged.transcribeMode !== "smart") merged.transcribeMode = "verbatim";
   if (!Number.isFinite(merged.localThreads) || merged.localThreads < 0) merged.localThreads = 0;
   if (merged.geminiStyle !== "classic") merged.geminiStyle = "tidy";
-  merged.liveRecording = merged.liveRecording !== false;
   if (!LIVE_LANGUAGES.includes(merged.liveLanguage)) merged.liveLanguage = "auto";
+  if (!LIVE_PACES.includes(merged.livePace)) merged.livePace = 1;
+  delete (merged as { liveRecording?: unknown }).liveRecording;
   if (typeof merged.recordDevice !== "string") merged.recordDevice = "";
   if (typeof merged.recordFolder !== "string") merged.recordFolder = "";
   merged.recordDenoise = merged.recordDenoise !== false;
