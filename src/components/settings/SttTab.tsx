@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Check,
@@ -25,6 +26,8 @@ import { fa, formatSize } from "@/lib/rtl";
 import { updateSttSettings, useApp } from "@/lib/store";
 import {
   addKey,
+  type CudaProblem,
+  cudaProblem,
   listKeys,
   type KeyList,
   type KeyMeta,
@@ -398,19 +401,33 @@ function GroqOptions() {
   );
 }
 
-function DownloadButton({ kind, id, installed }: { kind: "engine" | "model"; id: string; installed: boolean }) {
+function DownloadButton({
+  kind,
+  id,
+  installed,
+  warn = false,
+}: {
+  kind: "engine" | "model";
+  id: string;
+  installed: boolean;
+  /** Ask once more before downloading (the row already says why). */
+  warn?: boolean;
+}) {
   const { t } = useTranslation();
   const download = useLocalStt((s) => s.download);
   const start = useLocalStt((s) => s.start);
   const cancel = useLocalStt((s) => s.cancel);
   const remove = useLocalStt((s) => s.remove);
   const [confirm, setConfirm] = useState(false);
+  const [confirmDownload, setConfirmDownload] = useState(false);
   const mine = download?.kind === kind && download.id === id;
 
   if (mine && download) {
     const pct = download.total ? Math.min(100, Math.floor((download.downloaded / download.total) * 100)) : null;
+    const extracting = download.stage === "extract";
     return (
       <div className="flex items-center gap-2">
+        {extracting && <span className="text-xs text-muted-foreground">{t("stt.local.extracting")}</span>}
         <div className="h-1.5 w-28 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-valuenow={pct ?? undefined}>
           <div
             className={cn("h-full rounded-full bg-primary transition-[width]", pct === null && "w-1/3 animate-pulse")}
@@ -418,7 +435,7 @@ function DownloadButton({ kind, id, installed }: { kind: "engine" | "model"; id:
           />
         </div>
         <span className="w-10 text-xs text-muted-foreground tabular-nums">
-          {download.stage === "extract" ? "…" : pct !== null ? t("common.percent", { value: fa(pct) }) : ""}
+          {pct !== null ? t("common.percent", { value: fa(pct) }) : extracting ? "…" : ""}
         </span>
         <Button type="button" variant="ghost" size="icon-xs" aria-label={t("common.cancel")} onClick={cancel}>
           <X />
@@ -459,10 +476,52 @@ function DownloadButton({ kind, id, installed }: { kind: "engine" | "model"; id:
     );
   }
   return (
-    <Button type="button" variant="outline" size="xs" disabled={!!download} onClick={() => void start(kind, id)}>
+    <Button
+      type="button"
+      variant="outline"
+      size="xs"
+      disabled={!!download}
+      className={cn(confirmDownload && "border-warning/50 text-warning")}
+      onClick={() => {
+        if (warn && !confirmDownload) {
+          setConfirmDownload(true);
+          window.setTimeout(() => setConfirmDownload(false), 5000);
+          return;
+        }
+        setConfirmDownload(false);
+        void start(kind, id);
+      }}
+    >
       <Download />
-      {t("stt.local.download")}
+      {confirmDownload ? t("stt.local.cuda.downloadAnyway") : t("stt.local.download")}
     </Button>
+  );
+}
+
+/** Under the CUDA row: the card that was found, and why CUDA can't use it when it can't. */
+function CudaNote({ problem, gpus }: { problem: CudaProblem | null; gpus: { name: string; memoryMb: number | null }[] }) {
+  const { t } = useTranslation();
+  if (problem?.kind === "noNvidia" || !gpus.length) return null;
+  const gpu = gpus[0];
+  const gpuText = gpu.memoryMb
+    ? t("stt.local.cuda.gpu", { name: gpu.name, memory: formatSize(gpu.memoryMb * 1024 * 1024) })
+    : gpu.name;
+  return (
+    <span className="mt-1 flex flex-col gap-1 text-xs leading-5">
+      <span className="text-muted-foreground">
+        <bdi dir="ltr">{gpuText}</bdi>
+      </span>
+      {problem && (
+        <span className="flex items-start gap-1.5 text-warning">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            {problem.kind === "tooOld"
+              ? t("stt.local.cuda.tooOld", { name: problem.gpu.name })
+              : t("stt.local.cuda.missingLibs", { libs: problem.libs.join(" · ") })}
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -487,6 +546,10 @@ function LocalOptions() {
   }
 
   const installedEngines = catalog.engines.filter((e) => e.installed);
+  const hasCudaEngine = catalog.engines.some((e) => e.gpu === "cuda");
+  const cuda = hasCudaEngine ? cudaProblem(catalog) : null;
+  // An NVIDIA card that the CUDA build can't use: point to the Vulkan build instead.
+  const suggestVulkan = !!cuda && cuda.kind !== "noNvidia";
   const installedModels = catalog.models.filter((m) => m.installed);
   const chosenModel = catalog.models.find((m) => m.id === stt.localModel);
 
@@ -504,11 +567,17 @@ function LocalOptions() {
               <span className="ms-2 text-xs text-muted-foreground">
                 {formatSize(e.installed && e.diskBytes ? e.diskBytes : e.sizeBytes)}
               </span>
-              {e.id === "cuda" && !catalog.hasNvidia && (
+              {e.gpu === "vulkan" && suggestVulkan && (
+                <span className="ms-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.7rem] text-primary">
+                  {t("stt.local.recommended")}
+                </span>
+              )}
+              {e.gpu === "cuda" && cuda?.kind === "noNvidia" && (
                 <span className="ms-2 text-xs text-muted-foreground">· {t("stt.local.noNvidia")}</span>
               )}
+              {e.gpu === "cuda" && <CudaNote problem={cuda} gpus={catalog.cuda.gpus} />}
             </span>
-            <DownloadButton kind="engine" id={e.id} installed={e.installed} />
+            <DownloadButton kind="engine" id={e.id} installed={e.installed} warn={e.gpu === "cuda" && suggestVulkan} />
           </div>
         ))}
       </div>

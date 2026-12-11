@@ -79,13 +79,46 @@ export interface LocalModelInfo {
   languages: string[];
 }
 
+export interface NvidiaGpu {
+  name: string;
+  /** e.g. 6.1; null when the driver is too old to report it. */
+  computeCap: number | null;
+  memoryMb: number | null;
+}
+
+/** What the CUDA engine build needs from this computer, checked before it is downloaded. */
+export interface CudaCheck {
+  gpus: NvidiaGpu[];
+  minComputeCap: number;
+  /** CUDA 12 libraries that were not found; null where the build ships its own (Windows). */
+  missingLibs: string[] | null;
+}
+
 export interface LocalCatalog {
   supported: boolean;
   version: string;
   engines: LocalEngineInfo[];
   models: LocalModelInfo[];
   hasNvidia: boolean;
+  cuda: CudaCheck;
   folder: string;
+}
+
+export type CudaProblem =
+  | { kind: "noNvidia" }
+  | { kind: "tooOld"; gpu: NvidiaGpu }
+  | { kind: "missingLibs"; libs: string[] };
+
+/** Why the CUDA build would not use the graphics card here, or null when it should. */
+export function cudaProblem(catalog: LocalCatalog): CudaProblem | null {
+  const { gpus, minComputeCap, missingLibs } = catalog.cuda;
+  if (!catalog.hasNvidia) return { kind: "noNvidia" };
+  const known = gpus.filter((g) => g.computeCap !== null);
+  if (known.length && known.every((g) => (g.computeCap ?? 0) < minComputeCap)) {
+    return { kind: "tooOld", gpu: known[0] };
+  }
+  if (missingLibs?.length) return { kind: "missingLibs", libs: missingLibs };
+  return null;
 }
 
 export type LocalEvent = { type: "progress"; percent: number } | { type: "log"; line: string };
