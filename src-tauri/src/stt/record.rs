@@ -9,9 +9,9 @@
 //! 3. optionally levelled by a slow automatic gain with a limiter,
 //! 4. low-passed at 7 kHz and decimated by three to 16 kHz.
 //!
-//! Every 100 ms the worker reports the level to the webview and, when live transcription is on,
-//! passes the block to the live thread (see [`super::live`]). The WAV header is rewritten every
-//! few seconds, so a crash still leaves a playable file.
+//! Every 100 ms the worker reports the level to the webview. The WAV header is rewritten every
+//! few seconds, so a crash still leaves a playable file. A finished recording is an ordinary
+//! audio file: the webview attaches it like an upload and any model can transcribe it.
 
 use std::fs::File;
 use std::io::{BufWriter, Seek, SeekFrom, Write};
@@ -28,9 +28,7 @@ use nnnoiseless::DenoiseState;
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
-use super::live::{self, LiveConfig, LiveMsg};
-
-/// Sample rate of the saved file and of the audio sent to Gemini Live.
+/// Sample rate of the saved file.
 pub const OUT_RATE: u32 = 16_000;
 const WORK_RATE: u32 = 48_000;
 /// One processing frame: 10 ms at 48 kHz (RNNoise's frame size).
@@ -44,24 +42,8 @@ const BLOCK: usize = 1_600;
 pub enum RecEvent {
     /// Every 100 ms: the block's RMS and peak (0..1) and whether it sounds like speech.
     Level { rms: f32, peak: f32, speech: bool },
-    /// Live: the turn being spoken, replacing the previous interim text.
-    Interim { text: String },
-    /// Live: a finished turn.
-    Final { text: String },
-    /// Live: the connection's state (`connecting`, `open`, `rotating`, `rotated`, `idle`,
-    /// `retrying`, `failed`).
-    Live {
-        state: String,
-        key_id: Option<String>,
-        attempt: Option<u32>,
-        detail: Option<String>,
-    },
-    /// Live: Google refused a key (`invalid` or `quota`); the next key takes over.
-    KeyProblem { key_id: String, kind: String, detail: String },
     /// The microphone failed.
     Error { message: String },
-    /// Live: nothing more will come.
-    LiveEnded,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -90,19 +72,6 @@ pub fn devices() -> Result<Vec<InputDevice>, String> {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct LiveRequest {
-    /// Gemini key ids in the order to try them.
-    pub key_ids: Vec<String>,
-    pub model: String,
-    #[serde(default)]
-    pub language_codes: Vec<String>,
-    /// `VERBATIM` or `SMART`.
-    #[serde(default)]
-    pub mode: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct RecordOptions {
     /// Microphone name; empty or missing means the system default.
     #[serde(default)]
@@ -116,8 +85,6 @@ pub struct RecordOptions {
     pub denoise: bool,
     #[serde(default)]
     pub auto_gain: bool,
-    #[serde(default)]
-    pub live: Option<LiveRequest>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -142,7 +109,6 @@ pub struct Recording {
     paused: Arc<AtomicBool>,
     stop_capture: mpsc::Sender<()>,
     worker: Option<JoinHandle<Result<Summary, String>>>,
-    live_cancel: Option<Arc<AtomicBool>>,
 }
 
 impl Recording {
@@ -150,15 +116,7 @@ impl Recording {
         self.paused.store(paused, Ordering::SeqCst);
     }
 
-    /// Stops the live transcription at once, without waiting for its last words.
-    pub fn cancel_live(&self) {
-        if let Some(c) = &self.live_cancel {
-            c.store(true, Ordering::SeqCst);
-        }
-    }
-
-    /// Stops the microphone and finishes the file. The live thread, if any, sends what is
-    /// left and then reports `LiveEnded` on its own.
+    /// Stops the microphone and finishes the file.
     pub fn stop(mut self) -> Result<Summary, String> {
         let _ = self.stop_capture.send(());
         match self.worker.take() {
@@ -172,7 +130,6 @@ impl Recording {
 pub fn start(
     path: PathBuf,
     opts: &RecordOptions,
-    live: Option<LiveConfig>,
     events: Channel<RecEvent>,
 ) -> Result<(Recording, Started), String> {
     if let Some(dir) = path.parent() {
@@ -218,23 +175,13 @@ pub fn start(
         }
     };
 
-    let (live_tx, live_cancel) = match live {
-        Some(cfg) => {
-            let cancel = Arc::new(AtomicBool::new(false));
-            let (tx, rx) = mpsc::channel::<LiveMsg>();
-            live::spawn(cfg, rx, cancel.clone(), events.clone());
-            (Some(tx), Some(cancel))
-        }
-        None => (None, None),
-    };
-
     let paused = Arc::new(AtomicBool::new(false));
     let worker_paused = paused.clone();
     let worker_path = path.clone();
     let dsp = DspOptions { denoise: opts.denoise, auto_gain: opts.auto_gain };
     let worker = std::thread::Builder::new()
         .name("agyshell-rec-worker".into())
-        .spawn(move || run_worker(file, worker_path, audio_rx, rate, worker_paused, dsp, live_tx, events))
+        .spawn(move || run_worker(file, worker_path, audio_rx, rate, worker_paused, dsp, events))
         .map_err(|e| {
             let _ = stop_tx.send(());
             e.to_string()
@@ -242,7 +189,7 @@ pub fn start(
 
     let started = Started { path: path.to_string_lossy().into_owned(), device, sample_rate: rate };
     Ok((
-        Recording { path, paused, stop_capture: stop_tx, worker: Some(worker), live_cancel },
+        Recording { path, paused, stop_capture: stop_tx, worker: Some(worker) },
         started,
     ))
 }
@@ -561,7 +508,6 @@ impl Wav {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn run_worker(
     file: File,
     path: PathBuf,
@@ -569,7 +515,6 @@ fn run_worker(
     in_rate: u32,
     paused: Arc<AtomicBool>,
     dsp: DspOptions,
-    live: Option<mpsc::Sender<LiveMsg>>,
     events: Channel<RecEvent>,
 ) -> Result<Summary, String> {
     let mut wav = Wav::new(file).map_err(|e| e.to_string())?;
@@ -591,9 +536,6 @@ fn run_worker(
             was_paused = p;
             if p {
                 block.clear();
-            }
-            if let Some(tx) = &live {
-                let _ = tx.send(if p { LiveMsg::Pause } else { LiveMsg::Resume });
             }
         }
         let Some(chunk) = chunk else { continue };
@@ -620,22 +562,10 @@ fn run_worker(
                 }
                 let speech = rms > (floor * 2.5).max(0.006);
                 let _ = events.send(RecEvent::Level { rms, peak, speech });
-                if let Some(tx) = &live {
-                    let _ = tx.send(LiveMsg::Audio { pcm: std::mem::take(&mut block), quiet: !speech });
-                    block.reserve(BLOCK);
-                } else {
-                    block.clear();
-                }
+                block.clear();
             }
         }
     }
-    if let Some(tx) = &live
-        && !block.is_empty()
-    {
-        let _ = tx.send(LiveMsg::Audio { pcm: std::mem::take(&mut block), quiet: false });
-    }
-    // Closing the channel tells the live thread that the recording is over.
-    drop(live);
     let samples = wav.finish().map_err(|e| e.to_string())?;
     if let Some(e) = write_err {
         return Err(e);

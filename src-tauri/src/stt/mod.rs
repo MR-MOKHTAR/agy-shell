@@ -68,7 +68,6 @@ impl SttState {
         }
         // Finish the file so a recording in progress stays playable.
         if let Some(rec) = self.recording.lock().ok().and_then(|mut g| g.take()) {
-            rec.cancel_live();
             let _ = rec.stop();
         }
     }
@@ -225,6 +224,48 @@ pub async fn stt_gemini_stream(
     result?
 }
 
+/// Transcribes an audio file with Gemini Transcribe Live: the keys in `key_ids` are tried in
+/// order, with retries and a new session before the 10-minute limit (see [`live`]). Cancel with
+/// `local_stt_cancel(run_id)`.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn stt_gemini_live(
+    state: State<'_, SttState>,
+    key_ids: Vec<String>,
+    run_id: String,
+    path: String,
+    model: String,
+    language_codes: Vec<String>,
+    mode: String,
+    pace: Option<f64>,
+    on_event: Channel<live::LiveEvent>,
+) -> Result<live::LiveResult, String> {
+    let keys: Vec<live::LiveKey> = key_ids
+        .iter()
+        .filter_map(|id| {
+            state.keys.secret(Provider::Gemini, id).ok().map(|secret| live::LiveKey { id: id.clone(), secret })
+        })
+        .collect();
+    if keys.is_empty() {
+        return Err("no_keys".into());
+    }
+    let cfg = live::LiveConfig { keys, model, language_codes, mode };
+    let cancel = Arc::new(AtomicBool::new(false));
+    if let Ok(mut g) = state.runs.lock() {
+        g.push((run_id.clone(), cancel.clone()));
+    }
+    let flag = cancel.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        live::transcribe_file(cfg, std::path::Path::new(&path), pace.unwrap_or(1.0), flag, on_event)
+    })
+    .await
+    .map_err(|e| e.to_string());
+    if let Ok(mut g) = state.runs.lock() {
+        g.retain(|(id, _)| id != &run_id);
+    }
+    result?
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn stt_groq_transcribe(
@@ -303,7 +344,7 @@ pub fn record_default_folder(app: tauri::AppHandle) -> Option<String> {
     default_recordings_dir(&app).map(|p| p.to_string_lossy().into_owned())
 }
 
-/// Starts recording from the microphone; events (level, live text) go to `on_event`.
+/// Starts recording from the microphone; the level goes to `on_event` every 100 ms.
 #[tauri::command]
 pub async fn record_start(
     app: tauri::AppHandle,
@@ -319,38 +360,12 @@ pub async fn record_start(
         None => default_recordings_dir(&app).ok_or("no folder for recordings")?,
     };
     let path = record::unique_path(&dir, &record::safe_file_name(&options.name));
-    let live = match &options.live {
-        Some(req) => {
-            let keys: Vec<live::LiveKey> = req
-                .key_ids
-                .iter()
-                .filter_map(|id| {
-                    state
-                        .keys
-                        .secret(Provider::Gemini, id)
-                        .ok()
-                        .map(|secret| live::LiveKey { id: id.clone(), secret })
-                })
-                .collect();
-            if keys.is_empty() {
-                return Err("no_keys".into());
-            }
-            Some(live::LiveConfig {
-                keys,
-                model: req.model.clone(),
-                language_codes: req.language_codes.clone(),
-                mode: req.mode.clone(),
-            })
-        }
-        None => None,
-    };
     let (rec, started) =
-        tauri::async_runtime::spawn_blocking(move || record::start(path, &options, live, on_event))
+        tauri::async_runtime::spawn_blocking(move || record::start(path, &options, on_event))
             .await
             .map_err(|e| e.to_string())??;
     let mut g = state.recording.lock().map_err(|e| e.to_string())?;
     if g.is_some() {
-        rec.cancel_live();
         let _ = rec.stop();
         return Err("busy".into());
     }
@@ -389,7 +404,6 @@ pub async fn record_discard(state: State<'_, SttState>) -> Result<(), String> {
     let Some(rec) = state.recording.lock().map_err(|e| e.to_string())?.take() else {
         return Ok(());
     };
-    rec.cancel_live();
     let path = rec.path.clone();
     let _ = tauri::async_runtime::spawn_blocking(move || rec.stop()).await;
     let _ = std::fs::remove_file(path);

@@ -17,7 +17,6 @@ import {
 } from "./store";
 import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset, usesBookishSkill } from "./tasks";
 import {
-  GEMINI_LIVE_MODEL,
   geminiModel,
   GROQ_MODELS,
   LOCAL_MODEL_LABELS,
@@ -25,17 +24,7 @@ import {
   transcribe,
   type SttRunControl,
 } from "./stt";
-import { listKeys } from "./stt/api";
-import {
-  clock,
-  type LiveRequest,
-  type LiveTranscript,
-  recordingFileName,
-  startRecording,
-  stopRecording,
-  useRecorder,
-} from "./stt/recorder";
-import { availability } from "./stt/usage";
+import { clock, recordingFileName, startRecording, stopRecording, useRecorder } from "./stt/recorder";
 
 export type { QuotaBucket, QuotaGroup, QuotaInfo };
 
@@ -431,10 +420,7 @@ function makeTitle(task: TaskPreset, text: string, file?: FileAttachment | null)
 }
 
 function sttModelLabel(engine: "gemini" | "groq" | "local", stt: ReturnType<typeof useApp.getState>["settings"]["stt"]) {
-  if (engine === "gemini") {
-    const first = stt.geminiModels.find((m) => m.enabled);
-    return (first && geminiModel(first.id)?.label) || "Gemini";
-  }
+  if (engine === "gemini") return geminiModel(stt.geminiModel)?.label ?? "Gemini";
   if (engine === "groq") return GROQ_MODELS.find((m) => m.id === stt.groqModel)?.label ?? "Groq";
   return LOCAL_MODEL_LABELS[stt.localModel] ?? stt.localModel;
 }
@@ -459,8 +445,6 @@ interface ExecuteOptions {
   quickAction?: QuickActionMeta;
   /** Text the prompt carries ahead of the user's own (an earlier transcript agy never saw). */
   context?: string;
-  /** A microphone recording that Gemini Transcribe Live is transcribing as it is spoken. */
-  live?: LiveTranscript;
 }
 
 async function executeTurn({
@@ -473,7 +457,6 @@ async function executeTurn({
   fresh,
   quickAction,
   context,
-  live,
 }: ExecuteOptions) {
   const st = useApp.getState();
   if (st.running) {
@@ -517,16 +500,9 @@ async function executeTurn({
 
   const resolved = resolveTaskModel(task, st.settings, cachedModels);
   // An audio task can be sent to Gemini, Groq or the local engine instead of agy.
-  const sttEngine = live
-    ? "gemini"
-    : task.input === "audio" && file && !quickAction && st.settings.stt.engine !== "agy"
-      ? st.settings.stt.engine
-      : null;
-  const model = live
-    ? GEMINI_LIVE_MODEL.label
-    : sttEngine
-      ? sttModelLabel(sttEngine, st.settings.stt)
-      : resolved.cliModel;
+  const sttEngine =
+    task.input === "audio" && file && !quickAction && st.settings.stt.engine !== "agy" ? st.settings.stt.engine : null;
+  const model = sttEngine ? sttModelLabel(sttEngine, st.settings.stt) : resolved.cliModel;
   const effort = sttEngine ? undefined : resolved.cliEffort;
 
   const userMsg: ChatMessage = {
@@ -634,40 +610,6 @@ async function executeTurn({
       }
     }
   };
-
-  if (live) {
-    // Stop in the chat ends the recording; the words said so far are kept.
-    const control: SttRunControl = { cancelled: false, onCancel: () => void stopRecordingFromComposer() };
-    sttRuns.set(runId, control);
-    const show = () => patchMsg(() => ({ text: live.text(), sttProgress: live.progress() }));
-    const off = live.subscribe(show);
-    show();
-    try {
-      await live.done;
-    } finally {
-      off();
-      sttRuns.delete(runId);
-    }
-    const summary = live.summary;
-    if (summary) {
-      useApp.getState().patchMessage(targetSessionId, userMsg.id, (m) => ({
-        file: m.file ? { ...m.file, size: summary.size } : m.file,
-      }));
-    }
-    const finalText = live.text(false);
-    const failed = live.failure ? i18n.t("stt.record.liveFailed", { reason: live.failure }) : undefined;
-    if (!finalText) {
-      finish("error", { text: "", sttProgress: undefined, error: failed ?? i18n.t("stt.errors.empty") });
-    } else {
-      finish("done", {
-        text: finalText,
-        sttProgress: undefined,
-        duration: summary?.durationSecs ?? (Date.now() - now) / 1000,
-        ...(failed ? { notice: failed } : {}),
-      });
-    }
-    return;
-  }
 
   if (sttEngine && file) {
     const control: SttRunControl = { cancelled: false };
@@ -897,45 +839,23 @@ function recordErrorText(e: unknown): string {
 }
 
 /**
- * The record button of an audio task. With Gemini and live transcription on, the turn starts at
- * once and the text arrives while the user speaks; otherwise the file is transcribed after Stop.
+ * The record button of an audio task. Recording is only a way to get an audio file: when it
+ * stops, the file is attached to the message like an uploaded one, and Send transcribes it with
+ * whichever engine and model are picked.
  */
 export async function startRecordingFromComposer() {
   const st = useApp.getState();
   const task = st.tasks.find((t) => t.id === st.taskId) ?? st.tasks[0];
   if (!task || task.input !== "audio" || useRecorder.getState().status !== "idle") return;
   const stt = st.settings.stt;
-
-  let liveReq: LiveRequest | null = null;
-  if (stt.engine === "gemini" && stt.liveRecording) {
-    if (st.running) {
-      toast.info(i18n.t("agy.toasts.alreadyRunning"));
-      return;
-    }
-    const keyList = await listKeys().catch(() => null);
-    const keys = (keyList?.gemini ?? []).filter((k) => availability(k.id, GEMINI_LIVE_MODEL.id, 0, 0).ok);
-    if (keys.length) {
-      liveReq = {
-        keyIds: keys.map((k) => k.id),
-        model: GEMINI_LIVE_MODEL.id,
-        languageCodes: stt.liveLanguage === "auto" ? [] : [stt.liveLanguage],
-        mode: stt.transcribeMode === "smart" ? "SMART" : "VERBATIM",
-      };
-    } else {
-      toast.info(i18n.t("stt.record.noLiveKeys"));
-    }
-  }
-
-  let started: Awaited<ReturnType<typeof startRecording>>;
   try {
-    started = await startRecording(
+    await startRecording(
       {
         device: stt.recordDevice || undefined,
         folder: stt.recordFolder || undefined,
         name: recordingFileName(),
         denoise: stt.recordDenoise,
         autoGain: stt.recordAutoGain,
-        live: liveReq,
       },
       () => void stopRecordingFromComposer(),
       {
@@ -949,20 +869,10 @@ export async function startRecordingFromComposer() {
     );
   } catch (e) {
     toast.error(recordErrorText(e));
-    return;
-  }
-
-  if (started.live) {
-    const cur = useApp.getState();
-    const text = cur.text;
-    const language = task.useLanguage ? cur.languages[task.id] || task.defaultLanguage || LANGUAGES[0] : undefined;
-    const file: FileAttachment = { path: started.path, name: nameOf(started.path), ext: "wav", size: 0 };
-    cur.clearInput();
-    await executeTurn({ task, text, file, language, sessionId: cur.activeSessionId, live: started.live });
   }
 }
 
-/** Stop on the record bar (or an automatic stop): finishes the file, then transcribes it. */
+/** Stop on the record bar (or an automatic stop): finishes the file and attaches it to the message. */
 export async function stopRecordingFromComposer() {
   const status = useRecorder.getState().status;
   if (status !== "recording" && status !== "paused") return;
@@ -973,8 +883,6 @@ export async function stopRecordingFromComposer() {
     toast.error(recordErrorText(e));
     return;
   }
-  // A live recording's turn is already running and ends with the last words.
-  if (result.live) return;
   const { summary, markers } = result;
   const st = useApp.getState();
   if (markers.length) {
@@ -983,8 +891,7 @@ export async function stopRecordingFromComposer() {
     st.setText(st.text.trim() ? `${st.text.trim()}\n${note}` : note);
   }
   st.setFile({ path: summary.path, name: nameOf(summary.path), ext: "wav", size: summary.size });
-  if (!summary.durationSecs) return;
-  await runFromComposer();
+  focusInput();
 }
 
 export async function sendFollowUp(promptText: string) {

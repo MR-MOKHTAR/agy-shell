@@ -1,45 +1,60 @@
-//! Live transcription with Gemini Transcribe Live over the Live API WebSocket.
+//! Gemini Transcribe Live as an ordinary transcription model: an audio file is decoded to
+//! 16 kHz mono PCM and streamed to the Live API WebSocket in 100 ms blocks, like a microphone
+//! would, and the finished turns are joined into the transcript.
 //!
-//! The recorder hands this thread 100 ms blocks of 16 kHz mono PCM. The thread keeps every block
-//! that no finished turn has covered yet (`pending`), so when the connection drops, Google is
-//! busy or a key is refused, the next connection is sent that audio again and no words are lost.
+//! Every block that no finished turn has covered yet stays in `pending`, so when the connection
+//! drops, Google is busy or a key is refused, the next connection is sent that audio again and
+//! no words are lost. Failures wait 1, 2, 4, 8 and 15 seconds; after four failures (or at once
+//! when a key is refused) the next key takes over.
 //!
-//! A Live session ends after 10 minutes, so after 9 minutes the thread waits for a quiet moment
-//! (or at most 9¾ minutes), tells Google the audio has ended, waits for the last words and opens
-//! a new session. While a session is being replaced the recorder keeps queuing audio, which the
-//! new session gets first. A pause in the recording closes the session the same way, so a long
-//! pause does not run down the session's ten minutes.
+//! A Live session ends after 10 minutes, so after 9 minutes (of time or of audio sent, whichever
+//! is more) the session waits for a quiet moment, or at most 9¾ minutes, tells Google the audio
+//! has ended, waits for the last words and a new session takes over with what is left.
+//!
+//! The model is made for live speech, so the file is fed at the pace the user chose (real time
+//! by default); the feeder waits whenever more than a few seconds are queued and unsent, so a
+//! reconnect never builds up a large backlog.
 //!
 //! The key never leaves Rust; it is only put on the WebSocket address here.
 
 use std::collections::VecDeque;
 use std::io::ErrorKind;
 use std::net::{TcpStream, ToSocketAddrs};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, TryRecvError};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::ipc::Channel;
 use tungstenite::protocol::CloseFrame;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
-use super::record::{OUT_RATE, RecEvent};
-
 const HOST: &str = "generativelanguage.googleapis.com";
 const PATH: &str = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+/// Sample rate of the audio sent.
+const RATE: usize = 16_000;
+/// One block: 100 ms.
+const BLOCK: usize = RATE / 10;
 /// After this long a session is replaced at the next quiet moment.
 const ROTATE_AFTER: Duration = Duration::from_secs(540);
 /// ...and at this point whatever is being said.
 const ROTATE_HARD: Duration = Duration::from_secs(585);
 /// 300 ms of quiet counts as a pause between words.
 const QUIET_BLOCKS: u32 = 3;
-/// At most 90 s of audio is kept for sending again.
-const PENDING_MAX: usize = 900;
+/// A pause this long before a turn starts a new paragraph (1.5 s).
+const PARAGRAPH_BLOCKS: usize = 15;
+/// Blocks kept for sending again; ten minutes.
+const PENDING_MAX: usize = 6_000;
+/// Quiet blocks kept before the first speech.
+const LEAD_IN: usize = 30;
+/// The feeder waits while this many blocks (3 s) are queued and unsent.
+const BACKLOG_MAX: usize = 30;
 /// How long a closing session may take to send its last words.
 const FLUSH_WAIT: Duration = Duration::from_secs(6);
 /// With no words on the way, a closing session ends after this much quiet.
@@ -48,8 +63,30 @@ const FLUSH_GRACE: Duration = Duration::from_millis(900);
 const BACKOFF: [u64; 5] = [1, 2, 4, 8, 15];
 /// Failures on one key before the next key is tried.
 const FAILS_PER_KEY: u32 = 4;
-/// Tries left to send the last words after the recording stopped.
+/// Tries left to send the last words after the file has been fed.
 const FINAL_TRIES: u32 = 3;
+
+/// What the webview hears about a run, in order.
+#[derive(Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum LiveEvent {
+    /// The turn being spoken, replacing the previous interim text.
+    Interim { text: String },
+    /// A finished turn; `paragraph` when a long pause came before it.
+    Final { text: String, paragraph: bool },
+    /// The connection's state (`connecting`, `open`, `rotating`, `rotated`, `idle`,
+    /// `retrying`, `failed`).
+    State {
+        state: String,
+        key_id: Option<String>,
+        attempt: Option<u32>,
+        detail: Option<String>,
+    },
+    /// Google refused a key (`invalid` or `quota`); the next key takes over.
+    KeyProblem { key_id: String, kind: String, detail: String },
+    /// How much of the file has been sent.
+    Progress { sent_secs: f64, total_secs: f64 },
+}
 
 pub struct LiveKey {
     pub id: String,
@@ -63,10 +100,19 @@ pub struct LiveConfig {
     pub mode: String,
 }
 
-pub enum LiveMsg {
-    Audio { pcm: Vec<i16>, quiet: bool },
-    Pause,
-    Resume,
+/// The transcript, and why it stopped early when it did.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveResult {
+    pub text: String,
+    /// Set when the run ended before every word was written.
+    pub failure: Option<String>,
+    pub duration_secs: f64,
+}
+
+struct Block {
+    pcm: Vec<i16>,
+    quiet: bool,
 }
 
 type Ws = WebSocket<MaybeTlsStream<TcpStream>>;
@@ -186,7 +232,7 @@ fn audio_message(pcm: &[i16]) -> String {
     }
     json!({
         "realtimeInput": {
-            "audio": { "data": STANDARD.encode(&bytes), "mimeType": format!("audio/pcm;rate={OUT_RATE}") }
+            "audio": { "data": STANDARD.encode(&bytes), "mimeType": format!("audio/pcm;rate={RATE}") }
         }
     })
     .to_string()
@@ -261,7 +307,6 @@ fn close(mut ws: Ws) {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum EndKind {
-    Pause,
     Rotate,
     Finish,
 }
@@ -269,6 +314,8 @@ enum EndKind {
 struct Session {
     ws: Ws,
     opened: Instant,
+    /// Blocks sent in this session.
+    sent_blocks: usize,
     /// Set once `audioStreamEnd` is sent: when, and why.
     ending: Option<(Instant, EndKind)>,
     last_message: Instant,
@@ -280,29 +327,39 @@ struct Session {
     had_final: bool,
 }
 
+impl Session {
+    /// The session's age: its time or its audio, whichever is longer.
+    fn age(&self) -> Duration {
+        self.opened.elapsed().max(Duration::from_millis(self.sent_blocks as u64 * 100))
+    }
+}
+
 struct Live {
     cfg: LiveConfig,
-    events: Channel<RecEvent>,
+    events: Channel<LiveEvent>,
     tls: Arc<rustls::ClientConfig>,
-    /// Blocks not yet covered by a finished turn, and whether each one is quiet.
-    pending: VecDeque<(Vec<i16>, bool)>,
+    /// Blocks not yet covered by a finished turn.
+    pending: VecDeque<Block>,
     /// How many of `pending` the current session has been sent.
     sent: usize,
     loud: usize,
     quiet_run: u32,
+    /// Unsent speech, shared with the feeder so it can wait.
+    backlog: Arc<AtomicUsize>,
     dead: Vec<bool>,
     key: usize,
     fails: u32,
     attempts: u32,
     next_try: Instant,
-    paused: bool,
     input_done: bool,
     final_tries: u32,
+    text: String,
+    last_failure: Option<String>,
 }
 
 impl Live {
     fn emit_state(&self, state: &str, attempt: Option<u32>, detail: Option<String>) {
-        let _ = self.events.send(RecEvent::Live {
+        let _ = self.events.send(LiveEvent::State {
             state: state.into(),
             key_id: Some(self.cfg.keys[self.key].id.clone()),
             attempt,
@@ -310,15 +367,19 @@ impl Live {
         });
     }
 
-    fn push(&mut self, pcm: Vec<i16>, quiet: bool) {
-        self.quiet_run = if quiet { self.quiet_run + 1 } else { 0 };
-        if !quiet {
+    fn push(&mut self, b: Block) {
+        self.quiet_run = if b.quiet { self.quiet_run + 1 } else { 0 };
+        if !b.quiet {
             self.loud += 1;
         }
-        self.pending.push_back((pcm, quiet));
+        self.pending.push_back(b);
+        // Before any speech only a short lead-in is worth sending.
+        while self.loud == 0 && self.sent == 0 && self.pending.len() > LEAD_IN {
+            self.pending.pop_front();
+        }
         while self.pending.len() > PENDING_MAX {
-            if let Some((_, q)) = self.pending.pop_front()
-                && !q
+            if let Some(b) = self.pending.pop_front()
+                && !b.quiet
             {
                 self.loud -= 1;
             }
@@ -326,14 +387,32 @@ impl Live {
         }
     }
 
-    /// A finished turn covers everything sent so far.
-    fn confirm_sent(&mut self) {
-        for (_, q) in self.pending.drain(..self.sent) {
-            if !q {
+    fn publish_backlog(&self) {
+        let unsent = if self.loud == 0 { 0 } else { self.pending.len() - self.sent };
+        self.backlog.store(unsent, Ordering::SeqCst);
+    }
+
+    /// A finished turn covers everything sent so far. Returns whether a long pause led it.
+    fn confirm_sent(&mut self) -> bool {
+        let lead = self.pending.iter().take(self.sent).take_while(|b| b.quiet).count();
+        for b in self.pending.drain(..self.sent) {
+            if !b.quiet {
                 self.loud -= 1;
             }
         }
         self.sent = 0;
+        lead >= PARAGRAPH_BLOCKS
+    }
+
+    fn add_text(&mut self, t: &str, paragraph: bool) {
+        let t = t.trim();
+        if t.is_empty() {
+            return;
+        }
+        if !self.text.is_empty() {
+            self.text.push_str(if paragraph { "\n\n" } else { " " });
+        }
+        self.text.push_str(t);
     }
 
     fn next_key(&mut self) -> bool {
@@ -348,20 +427,22 @@ impl Live {
         false
     }
 
-    /// Handles a failed connection. Returns false when live transcription has to stop.
+    /// Handles a failed connection. Returns false when the run has to stop.
     fn on_failure(&mut self, f: Failure) -> bool {
-        let _ = self.events.send(RecEvent::Interim { text: String::new() });
+        let _ = self.events.send(LiveEvent::Interim { text: String::new() });
         self.sent = 0;
         match f {
             Failure::Key { kind, detail } => {
-                let _ = self.events.send(RecEvent::KeyProblem {
+                let _ = self.events.send(LiveEvent::KeyProblem {
                     key_id: self.cfg.keys[self.key].id.clone(),
                     kind: kind.into(),
                     detail: detail.clone(),
                 });
                 self.dead[self.key] = true;
                 if !self.next_key() {
-                    self.emit_state("failed", None, Some(format!("no_keys: {detail}")));
+                    let why = format!("{kind}: {detail}");
+                    self.emit_state("failed", None, Some(why.clone()));
+                    self.last_failure = Some(why);
                     return false;
                 }
                 self.fails = 0;
@@ -369,7 +450,8 @@ impl Live {
                 self.emit_state("retrying", Some(self.attempts), None);
             }
             Failure::Fatal(detail) => {
-                self.emit_state("failed", None, Some(detail));
+                self.emit_state("failed", None, Some(detail.clone()));
+                self.last_failure = Some(detail);
                 return false;
             }
             Failure::Retry(detail) => {
@@ -380,7 +462,8 @@ impl Live {
                 }
                 let wait = BACKOFF[(self.fails.saturating_sub(1) as usize).min(BACKOFF.len() - 1)];
                 self.next_try = Instant::now() + Duration::from_secs(wait);
-                self.emit_state("retrying", Some(self.attempts), Some(detail));
+                self.emit_state("retrying", Some(self.attempts), Some(detail.clone()));
+                self.last_failure = Some(detail);
             }
         }
         if self.input_done {
@@ -389,13 +472,13 @@ impl Live {
         true
     }
 
-    /// Takes everything the recorder has queued; with `block`, waits up to 20 ms for it.
-    fn drain_input(&mut self, rx: &Receiver<LiveMsg>, block: bool) {
+    /// Takes everything the feeder has queued; with `block`, waits up to 20 ms for it.
+    fn drain_input(&mut self, rx: &Receiver<Block>, block: bool) {
         if block && !self.input_done {
             match rx.recv_timeout(Duration::from_millis(20)) {
-                Ok(m) => self.take(m),
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return,
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                Ok(b) => self.push(b),
+                Err(mpsc::RecvTimeoutError::Timeout) => return,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
                     self.input_done = true;
                     return;
                 }
@@ -403,18 +486,10 @@ impl Live {
         }
         while !self.input_done {
             match rx.try_recv() {
-                Ok(m) => self.take(m),
+                Ok(b) => self.push(b),
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => self.input_done = true,
             }
-        }
-    }
-
-    fn take(&mut self, m: LiveMsg) {
-        match m {
-            LiveMsg::Audio { pcm, quiet } => self.push(pcm, quiet),
-            LiveMsg::Pause => self.paused = true,
-            LiveMsg::Resume => self.paused = false,
         }
     }
 
@@ -446,16 +521,17 @@ impl Live {
         if let Some(sc) = v.get("serverContent") {
             if let Some(t) = sc.pointer("/interimInputTranscription/text").and_then(Value::as_str) {
                 s.open_turn = !t.trim().is_empty();
-                let _ = self.events.send(RecEvent::Interim { text: t.to_string() });
+                let _ = self.events.send(LiveEvent::Interim { text: t.to_string() });
             }
             if let Some(t) = sc.pointer("/inputTranscription/text").and_then(Value::as_str) {
                 s.open_turn = false;
                 s.had_final = true;
                 self.fails = 0;
-                self.confirm_sent();
-                let _ = self.events.send(RecEvent::Interim { text: String::new() });
+                let paragraph = self.confirm_sent();
+                let _ = self.events.send(LiveEvent::Interim { text: String::new() });
                 if !t.trim().is_empty() {
-                    let _ = self.events.send(RecEvent::Final { text: t.to_string() });
+                    self.add_text(t, paragraph);
+                    let _ = self.events.send(LiveEvent::Final { text: t.to_string(), paragraph });
                 }
             }
         }
@@ -469,17 +545,16 @@ impl Live {
             // without starving the reads.
             let mut n = 0;
             while self.sent < self.pending.len() && n < 5 {
-                let msg = audio_message(&self.pending[self.sent].0);
+                let msg = audio_message(&self.pending[self.sent].pcm);
                 s.ws.send(Message::Text(msg)).map_err(|e| Failure::Retry(e.to_string()))?;
                 self.sent += 1;
+                s.sent_blocks += 1;
                 n += 1;
             }
             let all_sent = self.sent == self.pending.len();
-            let age = s.opened.elapsed();
+            let age = s.age();
             if all_sent && self.input_done {
                 self.begin_end(&mut s, EndKind::Finish)?;
-            } else if all_sent && self.paused {
-                self.begin_end(&mut s, EndKind::Pause)?;
             } else if age >= ROTATE_HARD || ((age >= ROTATE_AFTER || s.go_away) && self.quiet_run >= QUIET_BLOCKS) {
                 self.emit_state("rotating", None, None);
                 self.begin_end(&mut s, EndKind::Rotate)?;
@@ -492,19 +567,16 @@ impl Live {
             if done {
                 let had_final = s.had_final;
                 close(s.ws);
+                // Audio not covered by a finished turn goes to the next session.
+                self.sent = 0;
                 match kind {
                     EndKind::Rotate => {
-                        // Audio queued while the session was closing goes to the next one.
-                        self.sent = 0;
                         self.next_try = Instant::now();
                         if had_final {
                             self.emit_state("rotated", None, None);
                         }
                     }
-                    EndKind::Pause | EndKind::Finish => {
-                        self.sent = 0;
-                        self.emit_state("idle", None, None);
-                    }
+                    EndKind::Finish => self.emit_state("idle", None, None),
                 }
                 return Ok(None);
             }
@@ -513,22 +585,104 @@ impl Live {
     }
 }
 
-pub fn spawn(cfg: LiveConfig, rx: Receiver<LiveMsg>, cancel: Arc<AtomicBool>, events: Channel<RecEvent>) {
-    let fallback = events.clone();
-    let started = std::thread::Builder::new()
-        .name("agyshell-live".into())
-        .spawn(move || run(cfg, rx, cancel, events));
-    if started.is_err() {
-        let _ = fallback.send(RecEvent::LiveEnded);
-    }
+/// Whether each 100 ms block sounds like speech, against a slowly rising noise floor.
+fn speech_flags(samples: &[i16]) -> Vec<bool> {
+    let mut floor = 0.0f32;
+    samples
+        .chunks(BLOCK)
+        .map(|block| {
+            let sum: f64 = block.iter().map(|&s| (s as f64) * (s as f64)).sum();
+            let rms = ((sum / block.len().max(1) as f64).sqrt() / 32768.0) as f32;
+            if floor == 0.0 || rms < floor {
+                floor = rms;
+            } else {
+                floor += (rms - floor) * 0.01;
+            }
+            rms > (floor * 2.5).max(0.006)
+        })
+        .collect()
 }
 
-fn run(cfg: LiveConfig, rx: Receiver<LiveMsg>, cancel: Arc<AtomicBool>, events: Channel<RecEvent>) {
-    if cfg.keys.is_empty() {
-        let _ = events.send(RecEvent::Live { state: "failed".into(), key_id: None, attempt: None, detail: Some("no_keys".into()) });
-        let _ = events.send(RecEvent::LiveEnded);
-        return;
+/// Feeds the blocks at `pace` times real time, waiting while too much is queued and unsent.
+fn feed(
+    samples: Vec<i16>,
+    pace: f64,
+    tx: mpsc::Sender<Block>,
+    backlog: Arc<AtomicUsize>,
+    cancel: Arc<AtomicBool>,
+    events: Channel<LiveEvent>,
+) {
+    let total_secs = samples.len() as f64 / RATE as f64;
+    let flags = speech_flags(&samples);
+    let step = Duration::from_secs_f64(0.1 / pace.clamp(0.5, 8.0));
+    let mut due = Instant::now();
+    let mut heard = false;
+    let mut reported = Instant::now();
+    for (i, block) in samples.chunks(BLOCK).enumerate() {
+        if cancel.load(Ordering::SeqCst) {
+            return;
+        }
+        while backlog.load(Ordering::SeqCst) > BACKLOG_MAX {
+            if cancel.load(Ordering::SeqCst) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+            due = Instant::now();
+        }
+        let loud = flags[i];
+        heard |= loud;
+        // Silence before the first words is skipped through.
+        if heard {
+            let now = Instant::now();
+            if due > now {
+                std::thread::sleep(due - now);
+            }
+            // Never bank more than a second of lateness, so a slow moment is not
+            // followed by a burst.
+            due += step;
+            let floor = Instant::now().checked_sub(Duration::from_secs(1)).unwrap_or_else(Instant::now);
+            if due < floor {
+                due = floor;
+            }
+        }
+        if tx.send(Block { pcm: block.to_vec(), quiet: !loud }).is_err() {
+            return;
+        }
+        if reported.elapsed() >= Duration::from_millis(500) {
+            reported = Instant::now();
+            let sent_secs = ((i + 1) * BLOCK) as f64 / RATE as f64;
+            let _ = events.send(LiveEvent::Progress { sent_secs: sent_secs.min(total_secs), total_secs });
+        }
     }
+    let _ = events.send(LiveEvent::Progress { sent_secs: total_secs, total_secs });
+}
+
+/// Transcribes the audio file at `path`. Returns when the last words are written, the run
+/// failed for good or `cancel` was set.
+pub fn transcribe_file(
+    cfg: LiveConfig,
+    path: &Path,
+    pace: f64,
+    cancel: Arc<AtomicBool>,
+    events: Channel<LiveEvent>,
+) -> Result<LiveResult, String> {
+    if cfg.keys.is_empty() {
+        return Err("no_keys".into());
+    }
+    let samples = super::audio::decode_mono_16k(path)?;
+    let duration_secs = samples.len() as f64 / RATE as f64;
+    let backlog = Arc::new(AtomicUsize::new(0));
+    let (tx, rx) = mpsc::channel::<Block>();
+    {
+        let backlog = backlog.clone();
+        let cancel = cancel.clone();
+        let events = events.clone();
+        std::thread::Builder::new()
+            .name("agyshell-live-feed".into())
+            .spawn(move || feed(samples, pace, tx, backlog, cancel, events))
+            .map_err(|e| e.to_string())?;
+    }
+
     let n = cfg.keys.len();
     let mut live = Live {
         cfg,
@@ -538,23 +692,27 @@ fn run(cfg: LiveConfig, rx: Receiver<LiveMsg>, cancel: Arc<AtomicBool>, events: 
         sent: 0,
         loud: 0,
         quiet_run: 0,
+        backlog,
         dead: vec![false; n],
         key: 0,
         fails: 0,
         attempts: 0,
         next_try: Instant::now(),
-        paused: false,
         input_done: false,
         final_tries: FINAL_TRIES,
+        text: String::new(),
+        last_failure: None,
     };
     let mut session: Option<Session> = None;
     let mut announced_idle = true;
+    let mut stopped: Option<String> = None;
 
     loop {
         if cancel.load(Ordering::SeqCst) {
             if let Some(s) = session.take() {
                 close(s.ws);
             }
+            stopped = Some("cancelled".into());
             break;
         }
         live.drain_input(&rx, session.is_none());
@@ -575,15 +733,18 @@ fn run(cfg: LiveConfig, rx: Receiver<LiveMsg>, cancel: Arc<AtomicBool>, events: 
                 Err(f) => {
                     announced_idle = false;
                     if !live.on_failure(f) {
+                        stopped = live.last_failure.clone().or(Some("failed".into()));
                         break;
                     }
                 }
             },
             None => {
-                // Open a session only when there is speech to send, so silence and pauses
-                // do not spend the session's minutes.
-                let want = live.loud > 0 && (!live.paused || live.input_done);
+                // Open a session only when there is speech to send.
+                let want = live.loud > 0;
                 if live.input_done && (!want || live.final_tries == 0) {
+                    if want {
+                        stopped = Some(live.last_failure.clone().unwrap_or_else(|| "last words missing".into()));
+                    }
                     break;
                 }
                 if want && Instant::now() >= live.next_try {
@@ -598,6 +759,7 @@ fn run(cfg: LiveConfig, rx: Receiver<LiveMsg>, cancel: Arc<AtomicBool>, events: 
                             session = Some(Session {
                                 ws,
                                 opened: now,
+                                sent_blocks: 0,
                                 ending: None,
                                 last_message: now,
                                 go_away: false,
@@ -608,6 +770,7 @@ fn run(cfg: LiveConfig, rx: Receiver<LiveMsg>, cancel: Arc<AtomicBool>, events: 
                         Err(f) => {
                             announced_idle = false;
                             if !live.on_failure(f) {
+                                stopped = live.last_failure.clone().or(Some("failed".into()));
                                 break;
                             }
                         }
@@ -617,9 +780,15 @@ fn run(cfg: LiveConfig, rx: Receiver<LiveMsg>, cancel: Arc<AtomicBool>, events: 
                 }
             }
         }
+        live.publish_backlog();
     }
-    let _ = events.send(RecEvent::Interim { text: String::new() });
-    let _ = events.send(RecEvent::LiveEnded);
+    // Lets a waiting feeder see the end.
+    cancel.store(true, Ordering::SeqCst);
+    let _ = events.send(LiveEvent::Interim { text: String::new() });
+    if stopped.as_deref() == Some("cancelled") {
+        return Err("cancelled".into());
+    }
+    Ok(LiveResult { text: live.text, failure: stopped, duration_secs })
 }
 
 #[cfg(test)]
@@ -637,10 +806,10 @@ mod tests {
 
     #[test]
     fn setup_names_the_model() {
-        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec!["fa".into()], mode: "VERBATIM".into() };
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec!["fa-IR".into()], mode: "VERBATIM".into() };
         let v = setup_message(&cfg);
         assert_eq!(v["setup"]["model"], "models/gemini-transcribe-live-1");
-        assert_eq!(v["setup"]["inputAudioTranscription"]["languageCodes"][0], "fa");
+        assert_eq!(v["setup"]["inputAudioTranscription"]["languageCodes"][0], "fa-IR");
     }
 
     #[test]
@@ -648,5 +817,15 @@ mod tests {
         let msg: Value = serde_json::from_str(&audio_message(&[1, -1])).unwrap();
         assert_eq!(msg["realtimeInput"]["audio"]["data"], "AQD//w==");
         assert_eq!(msg["realtimeInput"]["audio"]["mimeType"], "audio/pcm;rate=16000");
+    }
+
+    #[test]
+    fn hears_speech_over_quiet() {
+        let mut s = vec![10i16; BLOCK * 5];
+        s.extend(std::iter::repeat_n(8000i16, BLOCK * 2));
+        let f = speech_flags(&s);
+        assert_eq!(f.len(), 7);
+        assert!(!f[0] && !f[4]);
+        assert!(f[5] && f[6]);
     }
 }

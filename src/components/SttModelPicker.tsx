@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -16,7 +15,7 @@ import {
 import { fa } from "@/lib/rtl";
 import { focusInput, updateSttSettings, useApp } from "@/lib/store";
 import { pickLocalEngine } from "@/lib/stt/local";
-import { GEMINI_LIVE_MODEL, GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
+import { GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +42,7 @@ export const SttModelPicker = memo(function SttModelPicker() {
 
   if (engine === "agy") return null;
 
-  // Gemini walks the enabled models top to bottom, so the first enabled one is "the" model.
-  const geminiFirst = stt.geminiModels.find((p) => p.enabled)?.id;
+  const geminiChoice = GEMINI_MODELS.find((m) => m.id === stt.geminiModel);
   const installedModels = catalog?.models.filter((m) => m.installed) ?? [];
   const installedEngines = catalog?.engines.filter((e) => e.installed) ?? [];
   const localModel = (installedModels.find((m) => m.id === stt.localModel) ?? installedModels[0])?.id;
@@ -54,17 +52,11 @@ export const SttModelPicker = memo(function SttModelPicker() {
     engine === "groq"
       ? (GROQ_MODELS.find((m) => m.id === stt.groqModel)?.label ?? stt.groqModel)
       : engine === "gemini"
-        ? (GEMINI_MODELS.find((m) => m.id === geminiFirst)?.label ?? t("stt.modelPicker.noneOn"))
+        ? (geminiChoice?.label ?? t("stt.modelPicker.noneOn"))
         : localModel
           ? (LOCAL_MODEL_LABELS[localModel] ?? localModel)
           : t("stt.modelPicker.noModel");
-  const ready = engine === "groq" || (engine === "gemini" ? !!geminiFirst : !!localModel);
-
-  /** Picking a Gemini model makes it the first one tried (and turns it on); the rest keep their order. */
-  const pickGemini = (id: string) => {
-    const rest = stt.geminiModels.filter((p) => p.id !== id);
-    updateSttSettings({ geminiModels: [{ id, enabled: true }, ...rest] });
-  };
+  const ready = engine === "groq" || (engine === "gemini" ? !!geminiChoice : !!localModel);
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -110,37 +102,17 @@ export const SttModelPicker = memo(function SttModelPicker() {
 
         {engine === "gemini" && (
           <>
-            <DropdownMenuRadioGroup value={geminiFirst ?? ""} onValueChange={pickGemini}>
-              {stt.geminiModels.map((p) => {
-                const def = GEMINI_MODELS.find((m) => m.id === p.id);
-                if (!def) return null;
-                return (
-                  <DropdownMenuRadioItem key={p.id} value={p.id} className="flex-col items-start gap-0">
-                    <bdi dir="ltr" className={cn(!p.enabled && "text-muted-foreground")}>
-                      {def.label}
-                    </bdi>
-                    <span className="text-xs text-muted-foreground">
-                      {p.enabled
-                        ? t("stt.gemini.perDay", { n: fa(def.dailyLimit) })
-                        : t("stt.modelPicker.geminiOff")}
-                    </span>
-                  </DropdownMenuRadioItem>
-                );
-              })}
+            <DropdownMenuRadioGroup value={stt.geminiModel} onValueChange={(v) => updateSttSettings({ geminiModel: v })}>
+              {GEMINI_MODELS.map((def) => (
+                <DropdownMenuRadioItem key={def.id} value={def.id} className="flex-col items-start gap-0">
+                  <bdi dir="ltr">{def.label}</bdi>
+                  <span className="text-xs text-muted-foreground">
+                    {def.api === "live" ? t("stt.gemini.liveNote") : t("stt.gemini.perDay", { n: fa(def.dailyLimit) })}
+                  </span>
+                </DropdownMenuRadioItem>
+              ))}
             </DropdownMenuRadioGroup>
             <p className="px-2 pt-1 pb-1.5 text-xs leading-5 text-muted-foreground">{t("stt.modelPicker.geminiNote")}</p>
-            <DropdownMenuSeparator />
-            <DropdownMenuCheckboxItem
-              checked={stt.liveRecording}
-              onCheckedChange={(v) => updateSttSettings({ liveRecording: !!v })}
-              onSelect={(e) => e.preventDefault()}
-              className="flex-col items-start gap-0"
-            >
-              <span>{t("stt.record.liveToggle")}</span>
-              <span className="text-xs text-muted-foreground">
-                <bdi dir="ltr">{GEMINI_LIVE_MODEL.label}</bdi> · {t("stt.record.liveToggleHint")}
-              </span>
-            </DropdownMenuCheckboxItem>
           </>
         )}
 

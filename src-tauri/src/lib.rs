@@ -72,6 +72,7 @@ pub fn run() {
             stt::stt_gemini_upload,
             stt::stt_gemini_request,
             stt::stt_gemini_stream,
+            stt::stt_gemini_live,
             stt::stt_groq_transcribe,
             stt::record_devices,
             stt::record_default_folder,

@@ -1,18 +1,23 @@
 /**
  * Transcription with the user's Google AI Studio keys.
  *
- * The run walks the enabled models in order, and for each model every key in
- * the user's order, skipping keys whose day or minute is spent. On a spent day
- * (429 PerDay) the next key takes over, and when no key has that model's day
- * left, the next model does. A per-minute 429 rests the key briefly. An
- * overloaded model (503, "high demand", a timeout) is tried again twice on the
- * same key, then left for the next one. An answer that stopped early or fell
- * into a loop is kept as the best so far and the next model is asked; it is
- * delivered, marked incomplete, only if nothing does better.
+ * The run stays on the one model the user picked and walks every key in the
+ * user's order, skipping keys whose day or minute is spent. On a spent day
+ * (429 PerDay) the next key takes over. A per-minute 429 rests the key
+ * briefly. An overloaded model (503, "high demand", a timeout) is tried again
+ * twice on the same key, then left for the next one; when every key was busy
+ * or resting, the run waits and walks the keys again, a few times. An answer
+ * that stopped early or fell into a loop is kept as the best so far and asked
+ * once more on another key; it is delivered, marked incomplete, only if
+ * nothing does better. Another model never takes over on its own.
+ *
+ * Gemini Transcribe Live is fed the file over the Live API in Rust
+ * (src-tauri/src/stt/live.rs), which handles its keys, retries and sessions.
  */
 import {
   type GeminiModelDef,
   geminiModel,
+  LIVE_LANGUAGE_CODES,
   type SttSettings,
 } from "./catalog";
 import { classifyGeminiReply, errorMessage, type GeminiFailure } from "./geminiErrors";
@@ -27,6 +32,7 @@ import {
   type SttGenerationPolicy,
 } from "./geminiPolicy";
 import {
+  geminiLive,
   geminiRequest,
   geminiStream,
   geminiStreamCancel,
@@ -51,6 +57,10 @@ import { SttError, type SttProgress, type SttResult, type SttRunControl } from "
 
 const OVERLOAD_RETRY_MS = [5_000, 10_000];
 const OVERLOAD_COOLDOWN_MS = 20_000;
+/** Waits before walking the keys again when every key was busy or resting. */
+const ROUND_WAIT_MS = [15_000, 30_000, 60_000];
+/** Attempts that may end incomplete before the best of them is delivered. */
+const INCOMPLETE_TRIES = 2;
 const MAX_OUTPUT_TOKENS = 65_000;
 
 const SAFETY_OFF = [
@@ -309,27 +319,29 @@ export interface GeminiRunArgs {
   onText: (text: string) => void;
 }
 
-export async function runGemini({ prepared, promptFor, settings, control, runId, onProgress, onText }: GeminiRunArgs): Promise<SttResult> {
+export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
+  const { prepared, promptFor, settings, control, runId, onProgress, onText } = args;
   const part = prepared.parts[0];
   if (!part) throw new SttError("audio_missing");
   const keys = (await listKeys()).gemini;
   if (!keys.length) throw new SttError("no_keys", "gemini");
 
-  const chain = settings.geminiModels
-    .filter((p) => p.enabled)
-    .map((p) => geminiModel(p.id))
-    .filter((m): m is GeminiModelDef => !!m);
-  if (!chain.length) throw new SttError("no_models");
+  const model = geminiModel(settings.geminiModel);
+  if (!model) throw new SttError("no_models");
+  if (model.api === "live") return runLive(args, model, keys);
 
   const uploads = new Map<string, UploadedFile>();
   let best: PartialTranscript | null = null;
+  let incompleteTries = 0;
   let sawOverload = false;
   let sawQuota = false;
   let lastFatal = "";
   let streams = 0;
 
   try {
-    for (const model of chain) {
+    rounds: for (let round = 0; ; round++) {
+      // Set when a key was busy or resting: waiting and walking the keys again may help.
+      let mayRecover = false;
       for (const key of keys) {
         if (control.cancelled) throw new SttError("cancelled");
         const avail = availability(key.id, model.id, model.dailyLimit, model.perMinute);
@@ -337,6 +349,7 @@ export async function runGemini({ prepared, promptFor, settings, control, runId,
           if (avail.why === "spent" || avail.why === "limit" || avail.why === "minute" || avail.why === "cooldown") {
             sawQuota = true;
           }
+          if (avail.why === "minute" || avail.why === "cooldown") mayRecover = true;
           continue;
         }
 
@@ -358,12 +371,14 @@ export async function runGemini({ prepared, promptFor, settings, control, runId,
                 : { kind: "overload" };
             if (failure.kind === "invalid_key") markInvalid(key.id, failure.reason);
             else if (failure.kind === "location") throw new SttError("location_blocked");
-            else if (failure.kind === "overload") sawOverload = true;
-            else if (failure.kind === "daily" || failure.kind === "rate_limit") {
+            else if (failure.kind === "overload") {
+              sawOverload = true;
+              mayRecover = true;
+            } else if (failure.kind === "daily" || failure.kind === "rate_limit") {
               sawQuota = true;
+              mayRecover = true;
               coolDown(key.id, model.id, failure.kind === "rate_limit" ? failure.retryMs : 60_000);
-            }
-            else if (failure.kind === "fatal") lastFatal = failure.message;
+            } else if (failure.kind === "fatal") lastFatal = failure.message;
             continue;
           }
         }
@@ -401,7 +416,9 @@ export async function runGemini({ prepared, promptFor, settings, control, runId,
           if ("incomplete" in result) {
             const inc = result.incomplete;
             if (inc.text.trim() && (!best || inc.text.length > best.text.length)) best = inc;
-            break; // a different model may do better; this key is healthy
+            incompleteTries++;
+            if (incompleteTries >= INCOMPLETE_TRIES) break rounds;
+            break; // asked once more on the next key
           }
           const f = result.failure;
           if (f.kind === "overload" && attempt < OVERLOAD_RETRY_MS.length) {
@@ -412,6 +429,7 @@ export async function runGemini({ prepared, promptFor, settings, control, runId,
           }
           switch (f.kind) {
             case "overload":
+              mayRecover = true;
               coolDown(key.id, model.id, OVERLOAD_COOLDOWN_MS);
               break;
             case "daily":
@@ -420,6 +438,7 @@ export async function runGemini({ prepared, promptFor, settings, control, runId,
               break;
             case "rate_limit":
               sawQuota = true;
+              mayRecover = true;
               coolDown(key.id, model.id, f.retryMs);
               break;
             case "invalid_key":
@@ -431,6 +450,7 @@ export async function runGemini({ prepared, promptFor, settings, control, runId,
               break;
             case "unavailable":
               refundRequest(key.id, model.id);
+              mayRecover = true;
               coolDown(key.id, model.id, OVERLOAD_COOLDOWN_MS);
               break;
             case "location":
@@ -442,9 +462,12 @@ export async function runGemini({ prepared, promptFor, settings, control, runId,
           }
           break;
         }
-        // A model whose answer was incomplete is not asked again on the next key.
-        if (best && best.model === model.id) break;
       }
+      if (!mayRecover || round >= ROUND_WAIT_MS.length) break;
+      const wait = ROUND_WAIT_MS[round];
+      onProgress({ stage: "wait", model: model.label, seconds: Math.round(wait / 1000) });
+      await sleep(wait, control);
+      if (control.cancelled) throw new SttError("cancelled");
     }
   } finally {
     for (const [keyId, f] of uploads) {
@@ -452,19 +475,121 @@ export async function runGemini({ prepared, promptFor, settings, control, runId,
     }
   }
 
-  const reasonText = best ? best.reason : undefined;
   if (best) {
-    const def = geminiModel(best.model);
     return {
       text: best.text,
       engine: "gemini",
       model: best.model,
-      modelLabel: def?.label ?? best.model,
-      incomplete: reasonText,
+      modelLabel: model.label,
+      incomplete: best.reason,
     };
   }
   if (lastFatal) throw new SttError("api_error", lastFatal);
   if (sawQuota) throw new SttError("quota_exhausted");
   if (sawOverload) throw new SttError("overloaded");
   throw new SttError("no_usable_keys");
+}
+
+/**
+ * Gemini Transcribe Live: the file is fed to the Live API at the chosen pace. Rust tries the
+ * keys in order, reconnects after a drop or a busy moment, resends what was not written yet and
+ * starts a new session at a pause before the 10-minute limit; this side shows its progress,
+ * keeps the key counters and returns the text.
+ */
+async function runLive(
+  { prepared, settings, control, runId, onProgress, onText }: GeminiRunArgs,
+  model: GeminiModelDef,
+  keys: KeyMeta[],
+): Promise<SttResult> {
+  const part = prepared.parts[0];
+  const usable = keys.filter((k) => availability(k.id, model.id, model.dailyLimit, model.perMinute).ok);
+  if (!usable.length) throw new SttError("quota_exhausted");
+  const label = (id?: string | null) => keys.find((k) => k.id === id)?.label;
+
+  const liveId = `${runId}-live`;
+  let finals = "";
+  let interim = "";
+  let percent = 0;
+  let state: "connecting" | "listening" | "rotating" | "retrying" | "finishing" = "connecting";
+  let attempt = 0;
+  let keyLabel: string | undefined;
+  const show = () => onText([finals, interim].filter(Boolean).join(finals && interim ? " " : ""));
+  const report = () =>
+    onProgress({ stage: "live", model: model.label, state, percent, ...(attempt ? { attempt } : {}) });
+
+  report();
+  control.onCancel = () => void geminiStreamCancel(liveId).catch(() => {});
+  let result;
+  try {
+    result = await geminiLive(
+      {
+        keyIds: usable.map((k) => k.id),
+        runId: liveId,
+        path: part.path,
+        model: model.id,
+        languageCodes: LIVE_LANGUAGE_CODES[settings.liveLanguage] ?? [],
+        mode: settings.transcribeMode === "smart" ? "SMART" : "VERBATIM",
+        pace: settings.livePace,
+      },
+      (ev) => {
+        switch (ev.type) {
+          case "interim":
+            interim = ev.text.trim();
+            show();
+            return;
+          case "final":
+            if (ev.text.trim()) finals += (finals ? (ev.paragraph ? "\n\n" : " ") : "") + ev.text.trim();
+            interim = "";
+            show();
+            return;
+          case "progress":
+            percent = ev.totalSecs > 0 ? Math.min(100, Math.round((ev.sentSecs / ev.totalSecs) * 100)) : 0;
+            if (percent >= 100 && state === "listening") state = "finishing";
+            report();
+            return;
+          case "keyProblem":
+            if (ev.kind === "invalid") markInvalid(ev.keyId, ev.detail);
+            else coolDown(ev.keyId, model.id, 10 * 60_000);
+            return;
+          case "state":
+            if (ev.state === "open") {
+              if (ev.keyId) {
+                recordRequest(ev.keyId, model.id);
+                keyLabel = label(ev.keyId) ?? keyLabel;
+              }
+              attempt = 0;
+              state = percent >= 100 ? "finishing" : "listening";
+            } else if (ev.state === "connecting") state = "connecting";
+            else if (ev.state === "rotating") state = "rotating";
+            else if (ev.state === "retrying") {
+              state = "retrying";
+              attempt = ev.attempt ?? attempt;
+            }
+            report();
+            return;
+        }
+      },
+    );
+  } catch (e) {
+    if (control.cancelled || String(e) === "cancelled") throw new SttError("cancelled");
+    if (String(e) === "no_keys") throw new SttError("no_usable_keys");
+    throw new SttError("audio_read", String(e));
+  } finally {
+    control.onCancel = undefined;
+  }
+  if (control.cancelled) throw new SttError("cancelled");
+
+  const text = (result.text || finals).trim();
+  if (!text) {
+    if (result.failure) throw new SttError("api_error", result.failure);
+    throw new SttError("empty");
+  }
+  return {
+    text,
+    engine: "gemini",
+    model: model.id,
+    modelLabel: model.label,
+    keyLabel,
+    ...(result.failure ? { incomplete: result.failure } : {}),
+  };
 }
