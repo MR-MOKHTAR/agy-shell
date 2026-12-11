@@ -23,7 +23,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{FromSample, Sample, SizedSample};
+use cpal::{FromSample, SizedSample};
 use nnnoiseless::DenoiseState;
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
@@ -482,7 +482,8 @@ impl Chain {
             self.track_floor(rms);
         }
         for &x in &self.frame {
-            let y = self.lowpass[1].run(self.lowpass[0].run(x));
+            let first = self.lowpass[0].run(x);
+            let y = self.lowpass[1].run(first);
             if self.decimate_phase == 0 {
                 out.push((y.clamp(-1.0, 1.0) * 32767.0) as i16);
             }
