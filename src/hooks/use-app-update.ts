@@ -15,6 +15,55 @@ export const APP_RELEASES_URL = "https://github.com/MR-MOKHTAR/agy-shell/release
 const INITIAL_CHECK_DELAY_MS = 15_000;
 const PERIODIC_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
+/**
+ * The automatic update notice (toast + header button) shows at most once a calendar day:
+ * not on a day the app was already updated, and not for a second new version on the same day.
+ * Settings and manual checks always show and can install the latest version.
+ */
+const NOTICE_STORAGE_KEY = "agyshell.appUpdate.notice";
+
+interface NoticeRecord {
+  /** App version seen at the last launch, to spot that an update was installed. */
+  knownVersion?: string;
+  /** Local day (YYYY-MM-DD) on which the app was last updated. */
+  updatedDay?: string;
+  /** Local day of the last automatic notice, and the version it was for. */
+  notifiedDay?: string;
+  notifiedVersion?: string;
+}
+
+function today(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function readNotice(): NoticeRecord {
+  try {
+    const raw = localStorage.getItem(NOTICE_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? (parsed as NoticeRecord) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeNotice(patch: Partial<NoticeRecord>) {
+  try {
+    localStorage.setItem(NOTICE_STORAGE_KEY, JSON.stringify({ ...readNotice(), ...patch }));
+  } catch {
+    /* storage unavailable: the notice just isn't limited */
+  }
+}
+
+/** Whether an automatic notice for `version` should wait until another day. */
+function noticeMutedToday(version: string): boolean {
+  const rec = readNotice();
+  const day = today();
+  if (rec.updatedDay === day) return true;
+  return rec.notifiedDay === day && rec.notifiedVersion !== version;
+}
+
 interface AppUpdateState {
   currentVersion: string | null;
   checking: boolean;
@@ -27,6 +76,8 @@ interface AppUpdateState {
   downloaded: number;
   error: string | null;
   lastCheckedAt: number | null;
+  /** An update exists but its automatic notice waits for tomorrow (see `noticeMutedToday`). */
+  noticeMuted: boolean;
 
   loadCurrentVersion: () => Promise<void>;
   checkForUpdate: (opts?: { manual?: boolean }) => Promise<void>;
@@ -52,12 +103,18 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
   downloaded: 0,
   error: null,
   lastCheckedAt: null,
+  noticeMuted: false,
 
   loadCurrentVersion: async () => {
     if (!inTauri) return;
     try {
       const version = await getVersion();
       set({ currentVersion: version });
+      const rec = readNotice();
+      if (rec.knownVersion !== version) {
+        // First launch on a new version: it was updated today (unless this is the first run).
+        writeNotice(rec.knownVersion ? { knownVersion: version, updatedDay: today() } : { knownVersion: version });
+      }
     } catch {
       /* ignore */
     }
@@ -69,8 +126,9 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
 
     if (!manual) {
       if (!useApp.getState().settings.appUpdateAutoCheck) return Promise.resolve();
-      // Once an update is found, stop automatic re-checks for the rest of the session.
-      if (get().update) return Promise.resolve();
+      // Once an update has been announced, stop automatic re-checks for the rest of the session.
+      // A muted one keeps being checked, so the notice can show on the next day.
+      if (get().update && !get().noticeMuted) return Promise.resolve();
     }
 
     if (inflightCheck) return inflightCheck;
@@ -97,11 +155,17 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
           });
 
           if (manual) {
-            set({ dialogOpen: true });
+            set({ dialogOpen: true, noticeMuted: false });
+          } else if (noticeMutedToday(result.version) && !get().installing && !get().installed) {
+            set({ noticeMuted: true });
           } else {
+            set({ noticeMuted: false });
             const skipped = useApp.getState().settings.appUpdateSkippedVersion;
-            if (skipped !== result.version && notifiedVersion !== result.version) {
+            const rec = readNotice();
+            const shownToday = rec.notifiedDay === today() && rec.notifiedVersion === result.version;
+            if (skipped !== result.version && notifiedVersion !== result.version && !shownToday) {
               notifiedVersion = result.version;
+              writeNotice({ notifiedDay: today(), notifiedVersion: result.version });
               toast.info(i18n.t("appUpdate.toastAvailable", { version: result.version }), {
                 id: `app-update-${result.version}`,
                 duration: Infinity,
@@ -125,6 +189,7 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
             update: null,
             availableVersion: null,
             lastCheckedAt: now,
+            noticeMuted: false,
           });
           if (manual) {
             toast.success(i18n.t("appUpdate.upToDate"));
@@ -148,11 +213,22 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
 
   openDialog: () => {
     if (!get().update) return;
-    set({ dialogOpen: true, error: null });
+    // Keep a failure from a background download visible so it can be retried from here.
+    set({ dialogOpen: true });
   },
 
   closeDialog: () => {
-    if (get().installing) return;
+    // Closing never stops a running download: it keeps going in the background and the
+    // header button turns into "view download" until it finishes.
+    if (get().installing) {
+      toast.info(i18n.t("appUpdate.continuesToast"), {
+        id: "app-update-background",
+        action: {
+          label: i18n.t("appUpdate.viewAction"),
+          onClick: () => useAppUpdate.getState().openDialog(),
+        },
+      });
+    }
     set({ dialogOpen: false });
   },
 
@@ -201,12 +277,35 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
       // On Windows the passive installer exits the app on its own.
       // On Linux/macOS we stay running and prompt the user to restart.
       set({ installing: false, installed: true });
+      if (!get().dialogOpen) {
+        toast.success(i18n.t("appUpdate.installedToast"), {
+          id: "app-update-installed",
+          duration: Infinity,
+          action: {
+            label: i18n.t("appUpdate.dialog.restartNow"),
+            onClick: () => void useAppUpdate.getState().restartApp(),
+          },
+          cancel: {
+            label: i18n.t("appUpdate.later"),
+            onClick: () => {},
+          },
+        });
+      }
     } catch (err) {
       set({
         installing: false,
         installed: false,
         error: String(err),
       });
+      if (!get().dialogOpen) {
+        toast.error(i18n.t("appUpdate.dialog.failed"), {
+          id: "app-update-failed",
+          action: {
+            label: i18n.t("appUpdate.viewAction"),
+            onClick: () => useAppUpdate.getState().openDialog(),
+          },
+        });
+      }
     }
   },
 
@@ -218,12 +317,13 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
 
 /**
  * Schedules background AgyShell update checks (15 s after launch, then every 6 hours while no
- * update is cached) and wires up manual checks from the tray menu / settings button.
+ * update has been announced; see `noticeMutedToday` for the once-a-day rule) and wires up manual checks from the tray menu / settings button.
  * Does nothing in browser preview mode.
  */
 export function useAppUpdateScheduler() {
   const autoCheck = useApp((s) => s.settings.appUpdateAutoCheck);
-  const hasUpdate = useAppUpdate((s) => !!s.update);
+  // A muted update keeps the periodic checks running, so tomorrow's check can announce it.
+  const hasUpdate = useAppUpdate((s) => !!s.update && !s.noticeMuted);
 
   useEffect(() => {
     if (!inTauri) return;

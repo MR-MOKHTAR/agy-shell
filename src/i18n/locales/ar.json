@@ -915,9 +915,10 @@
         "speed": "السرعة: {{speed}}/ث",
         "eta": "يتبقى نحو {{time}}",
         "from": "من <host>{{host}}</host>",
-        "slow": "الاتصال بطيء والملف كبير؛ التنزيل مستمر، يُرجى عدم إغلاق النافذة.",
+        "slow": "الاتصال بطيء والملف كبير؛ التنزيل مستمر. إذا أغلقت هذه النافذة فسيستمر التنزيل في الخلفية.",
         "retrying": "انقطع الاتصال؛ إعادة المحاولة ({{attempt}} من {{max}}) والمتابعة من حيث توقف…",
-        "resumed": "تمت متابعة التنزيل من حيث توقف سابقًا."
+        "resumed": "تمت متابعة التنزيل من حيث توقف سابقًا.",
+        "downloaded": "اكتمل التنزيل"
       },
       "errors": {
         "network": "تعذّر الاتصال بـ {{host}}. تحقّق من الإنترنت أو الـVPN أو إعدادات الوكيل ثم أعد المحاولة.",
@@ -1001,7 +1002,21 @@
       "steps": {
         "download": "تنزيل حزمة التحديث",
         "replace": "استبدال <agy>agy</agy> والتحقق منه"
-      }
+      },
+      "confirmBody": "تبقى محادثاتك وإعداداتك كما هي. بعد البدء يمكنك إغلاق هذه النافذة؛ سيستمر التنزيل في الخلفية."
+    },
+    "background": {
+      "continueInBackground": "متابعة في الخلفية",
+      "continuesToast": "يستمر التنزيل في الخلفية",
+      "viewAction": "عرض",
+      "viewDownload": "عرض التنزيل",
+      "stop": "إيقاف التنزيل",
+      "headerPill": "عرض تنزيل <agy>agy</agy>",
+      "updateTooltip": "تحديث <agy>agy</agy> جارٍ في الخلفية؛ انقر لعرض التفاصيل",
+      "installTooltip": "تثبيت <agy>agy</agy> جارٍ في الخلفية؛ انقر لعرض التفاصيل",
+      "updateFailedToast": "فشل تحديث agy",
+      "installFailedToast": "فشل تثبيت agy",
+      "installSuccessToast": "تم تثبيت agy"
     }
   },
   "export": {
@@ -1078,8 +1093,16 @@
       "downloadAndInstall": "تنزيل وتثبيت",
       "skipVersion": "تجاهل هذا الإصدار",
       "restartNow": "إعادة التشغيل الآن",
-      "downloadFromGithub": "التنزيل من GitHub"
-    }
+      "downloadFromGithub": "التنزيل من GitHub",
+      "backgroundHint": "يمكنك إغلاق هذه النافذة؛ سيستمر التنزيل في الخلفية."
+    },
+    "viewDownload": "عرض التنزيل",
+    "viewAction": "عرض",
+    "continueInBackground": "متابعة في الخلفية",
+    "continuesToast": "يستمر تنزيل التحديث في الخلفية",
+    "installedToast": "تم تثبيت تحديث AgyShell. أعد تشغيل البرنامج لتطبيق التغييرات.",
+    "headerReady": "إعادة التشغيل",
+    "headerDownloadingTooltip": "يجري تنزيل الإصدار <ver>{{version}}</ver> من <brand>AgyShell</brand>؛ انقر لعرض التفاصيل"
   },
   "stt": {
     "title": "تحويل الصوت إلى نص",
@@ -1220,6 +1243,7 @@
       "folder": "مكان الحفظ:",
       "download": "تنزيل",
       "remove": "حذف",
+      "installedBadge": "تم التنزيل",
       "downloaded": "اكتمل التنزيل.",
       "downloadFailed": "تعذّر التنزيل.",
       "removeFailed": "تعذّر الحذف."

@@ -27,6 +27,7 @@ export function AdvancedTab() {
   const checkingAppUpdate = useAppUpdate((s) => s.checking);
   const availableAppVersion = useAppUpdate((s) => s.availableVersion);
   const openAppUpdateDialog = useAppUpdate((s) => s.openDialog);
+  const appUpdateInstalling = useAppUpdate((s) => s.installing);
 
   return (
     <div className="flex flex-col gap-4">
@@ -227,11 +228,15 @@ export function AdvancedTab() {
             {availableAppVersion && (
               <Button type="button" size="sm" variant="default" onClick={openAppUpdateDialog}>
                 <ArrowUpCircle data-icon="inline-start" />
-                <Trans
-                  i18nKey="settings.advanced.appUpdates.updateTo"
-                  values={{ version: availableAppVersion }}
-                  components={{ ver: <bdi dir="ltr" className="font-mono" /> }}
-                />
+                {appUpdateInstalling ? (
+                  t("appUpdate.viewDownload")
+                ) : (
+                  <Trans
+                    i18nKey="settings.advanced.appUpdates.updateTo"
+                    values={{ version: availableAppVersion }}
+                    components={{ ver: <bdi dir="ltr" className="font-mono" /> }}
+                  />
+                )}
               </Button>
             )}
             <Button

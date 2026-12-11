@@ -24,9 +24,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { DownloadMeter, UpdateIconTile, VersionChange } from "@/components/update/UpdateParts";
 import { APP_RELEASES_URL, useAppUpdate } from "@/hooks/use-app-update";
 import { inTauri } from "@/lib/agy";
-import { fa, formatSize } from "@/lib/rtl";
+import { formatSize } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -105,31 +106,17 @@ export function AppUpdateDialog() {
         showCloseButton={false}
       >
         <DialogHeader className="flex-row items-start justify-between gap-3 space-y-0">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12">
-              <ArrowUpCircle className="size-4.5 text-primary" />
-            </div>
-            <div className="space-y-1">
-              <DialogTitle className="text-base font-semibold">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <UpdateIconTile>
+              <ArrowUpCircle />
+            </UpdateIconTile>
+            <div className="min-w-0 space-y-2 pt-0.5">
+              <DialogTitle className="text-base leading-6 font-semibold">
                 <Trans i18nKey="appUpdate.dialog.title" components={{ brand: <bdi dir="ltr" /> }} />
               </DialogTitle>
-              <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-5 text-muted-foreground">
-                <span>
-                  <Trans
-                    i18nKey="appUpdate.dialog.versions"
-                    values={{ current: fromVersion, latest: toVersion }}
-                    components={{
-                      cur: <bdi dir="ltr" className="font-mono font-medium text-foreground/85" />,
-                      lat: <bdi dir="ltr" className="font-mono font-semibold text-primary" />,
-                    }}
-                  />
-                </span>
-                {formattedDate && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{t("appUpdate.dialog.releasedOn", { date: formattedDate })}</span>
-                  </>
-                )}
+              <DialogDescription className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs leading-5 text-muted-foreground">
+                <VersionChange from={fromVersion} to={toVersion} />
+                {formattedDate && <span>{t("appUpdate.dialog.releasedOn", { date: formattedDate })}</span>}
               </DialogDescription>
             </div>
           </div>
@@ -138,7 +125,6 @@ export function AppUpdateDialog() {
             type="button"
             size="icon-sm"
             variant="ghost"
-            disabled={installing}
             className="shrink-0 rounded-lg text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
             aria-label={t("settings.close")}
             onClick={closeDialog}
@@ -155,13 +141,13 @@ export function AppUpdateDialog() {
           </div>
         )}
 
-        {/* Release notes */}
-        {update.body?.trim() ? (
+        {/* Release notes (hidden while downloading so the progress stays in focus) */}
+        {!installing && !installed && update.body?.trim() ? (
           <div className="flex flex-col gap-1.5">
             <div className="text-xs font-medium text-muted-foreground">{t("appUpdate.dialog.releaseNotes")}</div>
             <div
               dir="auto"
-              className="doc max-h-64 overflow-y-auto rounded-xl border border-border/65 bg-muted/25 p-3.5 text-xs leading-6"
+              className="doc max-h-64 overflow-y-auto rounded-2xl border border-border/60 bg-muted/20 px-4 py-3.5 text-xs leading-6"
             >
               <Markdown text={update.body} />
             </div>
@@ -170,55 +156,36 @@ export function AppUpdateDialog() {
 
         {/* Download & install progress */}
         {installing && (
-          <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-muted/35 p-3.5 text-xs">
-            <div className="flex items-center gap-2 font-medium text-foreground">
-              <Spinner className="size-4 shrink-0 text-primary" />
-              <span>
-                {pct === 100 ? t("appUpdate.dialog.installing") : t("appUpdate.dialog.downloading")}
-              </span>
-            </div>
-            <div
-              className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/10"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={pct ?? undefined}
-            >
-              <div
-                className={cn(
-                  "h-full rounded-full bg-primary transition-[width] duration-200",
-                  pct === null && "w-1/3 animate-pulse",
-                )}
-                style={pct !== null ? { width: `${pct}%` } : undefined}
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[0.7rem] text-muted-foreground tabular-nums">
-              <span>
-                {downloadTotal
-                  ? t("setup.install.progress.sizeOf", {
-                      done: formatSize(downloaded),
-                      total: formatSize(downloadTotal),
-                    })
-                  : downloaded > 0
-                    ? formatSize(downloaded)
-                    : ""}
-              </span>
-              {pct !== null && <span>{t("common.percent", { value: fa(pct) })}</span>}
-            </div>
-          </div>
+          <DownloadMeter
+            label={pct === 100 ? t("appUpdate.dialog.installing") : t("appUpdate.dialog.downloading")}
+            percent={pct}
+            sizeText={
+              downloadTotal
+                ? t("setup.install.progress.sizeOf", {
+                    done: formatSize(downloaded),
+                    total: formatSize(downloadTotal),
+                  })
+                : downloaded > 0
+                  ? formatSize(downloaded)
+                  : null
+            }
+            note={t("appUpdate.dialog.backgroundHint")}
+          />
         )}
 
         {/* Installed -> prompt restart */}
         {installed && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-success/35 bg-success/10 px-3.5 py-2.5 text-xs leading-5 text-success">
-            <CheckCircle2 className="size-4 shrink-0" />
-            <span className="font-medium">{t("appUpdate.dialog.readyToRestart")}</span>
+          <div className="flex items-center gap-3 rounded-2xl border border-success/30 bg-success/8 p-4 text-xs leading-5">
+            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-success/15 text-success">
+              <CheckCircle2 className="size-4.5" />
+            </div>
+            <span className="font-medium text-foreground">{t("appUpdate.dialog.readyToRestart")}</span>
           </div>
         )}
 
         {/* Error banner */}
         {error && !installing && (
-          <div className="flex flex-col gap-2 rounded-xl border border-destructive/35 bg-destructive/10 px-3.5 py-3 text-xs leading-5">
+          <div className="flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/8 p-4 text-xs leading-5">
             <div className="flex items-start gap-2.5 text-destructive">
               <XCircle className="mt-0.5 size-4 shrink-0" />
               <div className="min-w-0 flex-1 space-y-1.5">
@@ -306,8 +273,8 @@ export function AppUpdateDialog() {
                   {t("appUpdate.dialog.skipVersion")}
                 </Button>
               )}
-              <Button type="button" variant="outline" size="sm" disabled={installing} onClick={closeDialog}>
-                {t("appUpdate.later")}
+              <Button type="button" variant="outline" size="sm" onClick={closeDialog}>
+                {installing ? t("appUpdate.continueInBackground") : t("appUpdate.later")}
               </Button>
               <Button
                 type="button"

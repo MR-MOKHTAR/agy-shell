@@ -15,6 +15,7 @@ import {
   type PtyKind,
   type SkillsInfo,
 } from "@/lib/agy";
+import { isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { isApiKeyModeError, isNotSignedInError, markGroupExhausted, type QuotaInfo } from "@/lib/quota";
 import { useApp } from "@/lib/store";
 
@@ -485,6 +486,12 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
     });
   },
   requestUpdate: () => {
+    // An update already downloading in the background: just show its progress again.
+    const run = useAgyInstall.getState();
+    if (run.mode === "update" && isAgyInstallActive(run)) {
+      set({ setupDialogKind: "update" });
+      return;
+    }
     if (useApp.getState().running) {
       toast.warning(i18n.t("setup.update.waitForRun"));
       return;
@@ -499,6 +506,9 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
       toast.warning(i18n.t("setup.update.waitForRun"));
       return;
     }
+    // A fresh request starts a fresh run instead of showing an earlier failure.
+    const run = useAgyInstall.getState();
+    if (!isAgyInstallActive(run)) run.reset();
     set({
       updateConfirmOpen: false,
       setupDialogKind: "update",

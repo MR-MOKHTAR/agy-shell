@@ -25,7 +25,7 @@ import {
   stripAnsi,
   type AgyTerminalHandle,
 } from "@/components/AgyTerminal";
-import { AgyInstallPanel, installFailureText } from "@/components/AgyInstallPanel";
+import { AgyInstallPanel } from "@/components/AgyInstallPanel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,8 +37,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { UpdateIconTile, VersionChange } from "@/components/update/UpdateParts";
+import { isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { useAgyStatus } from "@/hooks/use-agy-status";
-import { getQuota, inTauri, type InstallFailure, type InstallResult, type PtyKind } from "@/lib/agy";
+import { getQuota, inTauri, type PtyKind } from "@/lib/agy";
 import { copyText, readClipboardText } from "@/lib/io";
 import { isApiKeyModeError, isNotSignedInError } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
@@ -104,14 +106,18 @@ export function AgySetupDialog() {
   const loadModels = useAgyStatus((s) => s.loadModels);
   const loadQuota = useAgyStatus((s) => s.loadQuota);
   const probeAccountPlan = useAgyStatus((s) => s.probeAccountPlan);
-  const ensureSkills = useAgyStatus((s) => s.ensureSkills);
-  const checkUpdate = useAgyStatus((s) => s.checkUpdate);
   const clearUpdate = useAgyStatus((s) => s.clearUpdate);
   const applyQuotaSuccess = useAgyStatus((s) => s.applyQuotaSuccess);
   const applyQuotaError = useAgyStatus((s) => s.applyQuotaError);
   const markSignedOut = useAgyStatus((s) => s.markSignedOut);
 
-  const [phase, setPhase] = useState<FlowPhase>("running");
+  const nativeMode = useAgyInstall((s) => s.mode);
+  const nativeStatus = useAgyInstall((s) => s.status);
+  const nativeErrorDetail = useAgyInstall((s) => s.errorDetail);
+  const nativeCancelling = useAgyInstall((s) => s.cancelling);
+  const cancelNative = useAgyInstall((s) => s.cancel);
+
+  const [flowPhase, setPhase] = useState<FlowPhase>("running");
   const [attempt, setAttempt] = useState(0);
   const [authUrl, setAuthUrl] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -122,7 +128,7 @@ export function AgySetupDialog() {
   const [logoutPollingActive, setLogoutPollingActive] = useState(false);
   const [terminalExpanded, setTerminalExpanded] = useState(false);
   const [usePtyFallbackForUpdate, setUsePtyFallbackForUpdate] = useState(false);
-  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [flowErrorDetail, setFlowErrorDetail] = useState<string | null>(null);
 
   const terminalRef = useRef<AgyTerminalHandle>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
@@ -192,15 +198,15 @@ export function AgySetupDialog() {
     setLogoutPollingActive(false);
     setUsePtyFallbackForUpdate(false);
     setTerminalExpanded(false);
-    setErrorDetail(null);
+    setFlowErrorDetail(null);
   }, [kind, attempt, clearAllTimers]);
 
   // Autofocus the code paste input once the CLI prints "paste the authorization code".
   useEffect(() => {
-    if (kind === "login" && codePromptReady && !codeSubmitted && phase === "running") {
+    if (kind === "login" && codePromptReady && !codeSubmitted && flowPhase === "running") {
       codeInputRef.current?.focus();
     }
-  }, [kind, codePromptReady, codeSubmitted, phase]);
+  }, [kind, codePromptReady, codeSubmitted, flowPhase]);
 
   const stopTuiGracefullyThenKill = useCallback(async () => {
     await terminalRef.current?.write("\x03");
@@ -304,7 +310,7 @@ export function AgySetupDialog() {
 
   // Max 25 s wait for the interactive TUI to reach ready state during logout.
   useEffect(() => {
-    if (kind !== "logout" || phase !== "running") return;
+    if (kind !== "logout" || flowPhase !== "running") return;
     readyMaxTimerRef.current = addTimer(() => {
       readyMaxTimerRef.current = undefined;
       if (!mountedRef.current || logoutSucceededRef.current) return;
@@ -316,27 +322,27 @@ export function AgySetupDialog() {
       clearTimer(readyMaxTimerRef.current);
       readyMaxTimerRef.current = undefined;
     };
-  }, [kind, phase, attempt, addTimer, clearTimer, startDismissAndTypeLogout]);
+  }, [kind, flowPhase, attempt, addTimer, clearTimer, startDismissAndTypeLogout]);
 
   // 60 s overall timeout for the logout flow -> fail + auto-expand terminal.
   useEffect(() => {
-    if (kind !== "logout" || phase !== "running") return;
+    if (kind !== "logout" || flowPhase !== "running") return;
     const id = addTimer(() => {
       if (!mountedRef.current || logoutSucceededRef.current) return;
       logoutMachineRef.current.stage = "done";
       clearAllTimers();
       setLogoutPollingActive(false);
       void stopTuiGracefullyThenKill();
-      setErrorDetail(t("setup.logout.timeout"));
+      setFlowErrorDetail(t("setup.logout.timeout"));
       setTerminalExpanded(true);
       setPhase("failed");
     }, LOGOUT_TIMEOUT_MS);
     return () => clearTimer(id);
-  }, [kind, phase, attempt, addTimer, clearTimer, clearAllTimers, stopTuiGracefullyThenKill, t]);
+  }, [kind, flowPhase, attempt, addTimer, clearTimer, clearAllTimers, stopTuiGracefullyThenKill, t]);
 
   // Poll `get_quota` every 2 s ONLY after `/logout` has been sent.
   useEffect(() => {
-    if (kind !== "logout" || phase !== "running" || !logoutPollingActive) return;
+    if (kind !== "logout" || flowPhase !== "running" || !logoutPollingActive) return;
     let alive = true;
     let timer: number | undefined;
 
@@ -366,11 +372,11 @@ export function AgySetupDialog() {
       alive = false;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [kind, phase, logoutPollingActive, bin, completeLogoutSuccess]);
+  }, [kind, flowPhase, logoutPollingActive, bin, completeLogoutSuccess]);
 
   // Poll `get_quota` every 3 s ONLY while the login dialog is open and running (in Tauri).
   useEffect(() => {
-    if (kind !== "login" || phase !== "running" || !inTauri) return;
+    if (kind !== "login" || flowPhase !== "running" || !inTauri) return;
     let alive = true;
     let timer: number | undefined;
 
@@ -404,12 +410,12 @@ export function AgySetupDialog() {
       alive = false;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [kind, phase, bin, completeLoginSuccess]);
+  }, [kind, flowPhase, bin, completeLoginSuccess]);
 
   // Process live ANSI-stripped PTY output for logout state machine & login prompt/error detection.
   const handleTerminalData = useCallback(
     (chunk: string) => {
-      if (phase !== "running" || !chunk) return;
+      if (flowPhase !== "running" || !chunk) return;
       const clean = stripAnsi(chunk);
       if (!clean) return;
 
@@ -422,7 +428,7 @@ export function AgySetupDialog() {
         if (codeSubmittedRef.current) {
           afterCodeOutputRef.current = (afterCodeOutputRef.current + clean).slice(-4096);
           if (LOGIN_CODE_ERROR_RE.test(afterCodeOutputRef.current)) {
-            setErrorDetail(t("setup.login.codeRejected"));
+            setFlowErrorDetail(t("setup.login.codeRejected"));
             setPhase("failed");
             void terminalRef.current?.kill();
           }
@@ -504,7 +510,7 @@ export function AgySetupDialog() {
       }
     },
     [
-      phase,
+      flowPhase,
       kind,
       codePromptReady,
       t,
@@ -562,15 +568,15 @@ export function AgySetupDialog() {
 
   const handleSubmitCode = useCallback(() => {
     const trimmed = codeInput.trim();
-    if (!trimmed || codeSubmittedRef.current || phase !== "running") return;
+    if (!trimmed || codeSubmittedRef.current || flowPhase !== "running") return;
     codeSubmittedRef.current = true;
     afterCodeOutputRef.current = "";
     setCodeSubmitted(true);
     void terminalRef.current?.write(`${trimmed}\r`);
-  }, [codeInput, phase]);
+  }, [codeInput, flowPhase]);
 
   const handleStartError = useCallback((err: string) => {
-    setErrorDetail(err);
+    setFlowErrorDetail(err);
     setTerminalExpanded(true);
     setPhase("failed");
   }, []);
@@ -593,7 +599,7 @@ export function AgySetupDialog() {
             await completeLoginSuccess(undefined, msg);
           } else {
             applyQuotaError(msg);
-            setErrorDetail(
+            setFlowErrorDetail(
               codeSubmittedRef.current || (code !== null && code !== 0)
                 ? t("setup.login.codeRejected")
                 : t("setup.login.notVerifiedAfterExit"),
@@ -612,7 +618,7 @@ export function AgySetupDialog() {
         try {
           await getQuota(bin);
           if (!mountedRef.current) return;
-          setErrorDetail(t("setup.logout.notVerifiedAfterExit"));
+          setFlowErrorDetail(t("setup.logout.notVerifiedAfterExit"));
           setTerminalExpanded(true);
           setPhase("failed");
         } catch (e) {
@@ -620,7 +626,7 @@ export function AgySetupDialog() {
           if (isNotSignedInError(String(e))) {
             await completeLogoutSuccess();
           } else {
-            setErrorDetail(t("setup.logout.notVerifiedAfterExit"));
+            setFlowErrorDetail(t("setup.logout.notVerifiedAfterExit"));
             setTerminalExpanded(true);
             setPhase("failed");
           }
@@ -660,62 +666,48 @@ export function AgySetupDialog() {
     ],
   );
 
-  // The native installer finished placing the binary: confirm the app can now run it.
-  const handleInstallSuccess = useCallback(async () => {
-    if (!mountedRef.current) return;
-    setPhase("verifying");
-    await check(bin);
-    if (!mountedRef.current) return;
-    const nextInfo = useAgyStatus.getState().info;
-    if (nextInfo?.version && !nextInfo.error) {
-      void ensureSkills();
-      void loadModels(bin);
-      void checkUpdate(bin);
-      await loadQuota(bin);
-      if (!mountedRef.current) return;
-      setPhase("success");
-    } else {
-      setErrorDetail(nextInfo?.error || t("setup.install.notDetectedAfterInstall"));
-      setPhase("failed");
-    }
-  }, [bin, check, checkUpdate, ensureSkills, loadModels, loadQuota, t]);
-
-  const handleUpdateSuccess = useCallback(
-    async (res: InstallResult) => {
-      if (!mountedRef.current) return;
-      setPhase("verifying");
-      await check(bin);
-      if (!mountedRef.current) return;
-      const nextInfo = useAgyStatus.getState().info;
-      clearUpdate();
-      void loadModels(bin);
-      void loadQuota(bin);
-      setPhase("success");
-      const finalVersion = nextInfo?.version || res.version;
-      toast.success(t("setup.update.successToast", { version: finalVersion }));
-    },
-    [bin, check, clearUpdate, loadModels, loadQuota, t],
-  );
-
-  const handleInstallFailure = useCallback(
-    (f: InstallFailure) => {
-      if (!mountedRef.current || f.code === "cancelled") return;
-      setErrorDetail(installFailureText(f));
-      setPhase("failed");
-    },
-    [],
-  );
+  // Install / update use the native run in `useAgyInstall`, which outlives this dialog:
+  // opening the dialog joins a run that is already going (or shows its failure) instead of
+  // starting a new one.
+  useEffect(() => {
+    if (kind !== "install" && kind !== "update") return;
+    const run = useAgyInstall.getState();
+    if (run.mode === kind && (isAgyInstallActive(run) || run.status === "failed")) return;
+    run.start(kind, bin);
+    // `bin` is read once when the flow starts.
+  }, [kind]);
 
   const handleClose = useCallback(() => {
     clearAllTimers();
     setLogoutPollingActive(false);
     void terminalRef.current?.kill();
+    if (kind === "install" || kind === "update") {
+      const run = useAgyInstall.getState();
+      if (run.mode === kind && isAgyInstallActive(run)) {
+        // Closing only hides the progress; the download keeps going in the background.
+        const mode = kind;
+        toast.info(t("setup.background.continuesToast"), {
+          id: "agy-install-background",
+          action: {
+            label: t("setup.background.viewAction"),
+            onClick: () => useAgyStatus.getState().openSetupDialog(mode),
+          },
+        });
+      } else if (run.mode === kind) {
+        run.reset();
+      }
+    }
     closeSetupDialog();
-  }, [clearAllTimers, closeSetupDialog]);
+  }, [clearAllTimers, closeSetupDialog, kind, t]);
 
   const handleRetry = useCallback(() => {
+    const native = kind === "install" || (kind === "update" && !usePtyFallbackForUpdate);
+    if (native && !isAgyInstallActive(useAgyInstall.getState())) {
+      useAgyInstall.getState().start(kind, bin);
+      return;
+    }
     setAttempt((n) => n + 1);
-  }, []);
+  }, [kind, usePtyFallbackForUpdate, bin]);
 
   const handleSwitchToLogin = useCallback(() => {
     setAttempt(0);
@@ -724,15 +716,24 @@ export function AgySetupDialog() {
 
   if (!kind) return null;
 
-  const isRunning = phase === "running" || phase === "verifying";
   const isNativePanel = kind === "install" || (kind === "update" && !usePtyFallbackForUpdate);
+  // Native install/update: the phase comes from the background run; other flows keep their own.
+  const nativeOwnsRun = isNativePanel && nativeMode === kind;
+  const phase: FlowPhase = isNativePanel
+    ? nativeOwnsRun && nativeStatus !== "idle"
+      ? nativeStatus
+      : "running"
+    : flowPhase;
+  const errorDetail = isNativePanel ? (nativeOwnsRun ? nativeErrorDetail : null) : flowErrorDetail;
+  const isRunning = phase === "running" || phase === "verifying";
+  const nativeActive = nativeOwnsRun && isRunning;
   const collapsibleTerminal = kind === "login" || kind === "logout";
 
   const flowIcon = (k: PtyKind) => {
-    if (k === "install") return <Download className="size-4 text-primary" />;
-    if (k === "login") return <LogIn className="size-4 text-primary" />;
-    if (k === "logout") return <LogOut className="size-4 text-primary" />;
-    return <ArrowUpCircle className="size-4 text-primary" />;
+    if (k === "install") return <Download className="size-5 text-primary" />;
+    if (k === "login") return <LogIn className="size-5 text-primary" />;
+    if (k === "logout") return <LogOut className="size-5 text-primary" />;
+    return <ArrowUpCircle className="size-5 text-primary" />;
   };
 
   const logoutSteps: { num: 1 | 2 | 3; label: React.ReactNode }[] = [
@@ -759,12 +760,10 @@ export function AgySetupDialog() {
         }}
       >
         <DialogHeader className="flex-row items-start justify-between gap-3 space-y-0">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12">
-              {flowIcon(kind)}
-            </div>
-            <div className="space-y-1">
-              <DialogTitle className="text-base font-semibold">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <UpdateIconTile>{flowIcon(kind)}</UpdateIconTile>
+            <div className="min-w-0 space-y-1.5 pt-0.5">
+              <DialogTitle className="text-base leading-6 font-semibold">
                 {kind === "install" ? (
                   <Trans i18nKey="setup.install.title" components={{ agy: <bdi dir="ltr" /> }} />
                 ) : kind === "login" ? (
@@ -789,15 +788,10 @@ export function AgySetupDialog() {
                     components={{ agy: <bdi dir="ltr" />, google: <bdi dir="ltr" /> }}
                   />
                 ) : update?.current && update?.latest ? (
-                  <Trans
-                    i18nKey="setup.update.descriptionWithVersions"
-                    values={{ current: update.current, latest: update.latest }}
-                    components={{
-                      agy: <bdi dir="ltr" />,
-                      cur: <bdi dir="ltr" className="font-mono font-medium text-foreground/85" />,
-                      lat: <bdi dir="ltr" className="font-mono font-medium text-primary" />,
-                    }}
-                  />
+                  <span className="flex flex-col items-start gap-2">
+                    <VersionChange from={update.current} to={update.latest} />
+                    <Trans i18nKey="setup.update.description" components={{ agy: <bdi dir="ltr" /> }} />
+                  </span>
                 ) : (
                   <Trans i18nKey="setup.update.description" components={{ agy: <bdi dir="ltr" /> }} />
                 )}
@@ -1028,18 +1022,11 @@ export function AgySetupDialog() {
         {/* Native installer / updater: steps, live download progress and readable errors */}
         {isNativePanel && (
           <AgyInstallPanel
-            key={`${kind}-${attempt}`}
             mode={kind === "update" ? "update" : "install"}
-            bin={bin}
-            failed={phase === "failed"}
-            onSuccess={(res) =>
-              void (kind === "update" ? handleUpdateSuccess(res) : handleInstallSuccess())
-            }
-            onFailure={handleInstallFailure}
             onFallbackPty={
               kind === "update"
                 ? () => {
-                    setErrorDetail(null);
+                    setFlowErrorDetail(null);
                     setPhase("running");
                     setUsePtyFallbackForUpdate(true);
                     setTerminalExpanded(true);
@@ -1075,6 +1062,20 @@ export function AgySetupDialog() {
         )}
 
         <DialogFooter className="-mx-5 -mb-5 px-5 py-3.5">
+          {nativeActive && phase === "running" && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={nativeCancelling}
+              onClick={() => void cancelNative()}
+              className="text-muted-foreground hover:text-destructive"
+            >
+              {nativeCancelling ? <Spinner className="size-3.5" /> : <XCircle data-icon="inline-start" />}
+              {t("setup.background.stop")}
+            </Button>
+          )}
+
           {phase === "failed" && (
             <Button type="button" variant="default" size="sm" onClick={handleRetry}>
               <RotateCw data-icon="inline-start" />
@@ -1108,7 +1109,7 @@ export function AgySetupDialog() {
             size="sm"
             onClick={handleClose}
           >
-            {t("settings.close")}
+            {nativeActive ? t("setup.background.continueInBackground") : t("settings.close")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,23 +1,17 @@
 import { Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Terminal, XCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import i18n from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  cancelInstallAgy,
-  installAgy,
-  toInstallFailure,
-  updateAgy,
-  type InstallEvent,
-  type InstallFailure,
-  type InstallResult,
-  type InstallStage,
-} from "@/lib/agy";
+import { DownloadMeter } from "@/components/update/UpdateParts";
+import { agyInstallPercent, useAgyInstall } from "@/hooks/use-agy-install";
+import type { InstallStage } from "@/lib/agy";
 import { copyText } from "@/lib/io";
 import { fa, formatSeconds, formatSize } from "@/lib/rtl";
 import { cn } from "@/lib/utils";
+
+export { installFailureText } from "@/hooks/use-agy-install";
 
 /** Visible steps; `extract` and `configure` are shown together as "install". */
 type StepKey = "manifest" | "download" | "verify" | "install";
@@ -35,124 +29,39 @@ export const MANUAL_INSTALL_COMMAND = IS_WINDOWS
 
 /** Above this estimated remaining time, reassure the user that the download is just slow. */
 const SLOW_ETA_SECONDS = 90;
-const MAX_LOG_LINES = 200;
-
-interface Progress {
-  downloaded: number;
-  total: number | null;
-  speed: number;
-  resumed: boolean;
-}
 
 export interface AgyInstallPanelProps {
-  /** Whether to run a fresh install (`install_agy`) or an in-place update (`update_agy`). */
+  /** Whether this is a fresh install (`install_agy`) or an in-place update (`update_agy`). */
   mode?: "install" | "update";
-  /** Configured `agy` binary path (used in `update` mode to resolve the binary to replace). */
-  bin?: string;
-  /** Finished: the binary is in place (the dialog then verifies it with `detect_agy`). */
-  onSuccess: (result: InstallResult) => void;
-  onFailure: (failure: InstallFailure) => void;
-  /** Whether the dialog considers the flow failed (shows the manual fallback). */
-  failed: boolean;
   /** Optional fallback for `update` mode: run the CLI's own `agy update` inside the PTY. */
   onFallbackPty?: () => void;
 }
 
-/** Localized one-line explanation of an install failure. */
-export function installFailureText(f: InstallFailure): string {
-  // Unicode isolates (FSI … PDI) keep the Latin host name intact inside right-to-left text.
-  const host = `⁨${f.host || "?"}⁩`;
-  return i18n.t(`setup.install.errors.${f.code}` as const, { host });
-}
-
-export function AgyInstallPanel({
-  mode = "install",
-  bin = "",
-  onSuccess,
-  onFailure,
-  failed,
-  onFallbackPty,
-}: AgyInstallPanelProps) {
+/**
+ * Steps, live download progress and readable errors of the native installer / updater.
+ * The run itself lives in `useAgyInstall`, so this panel can unmount (dialog closed) while
+ * the download keeps going.
+ */
+export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallPanelProps) {
   const { t } = useTranslation();
   const isUpdate = mode === "update";
-  const [stage, setStage] = useState<InstallStage | null>(null);
-  const [done, setDone] = useState(false);
-  const [version, setVersion] = useState<string | null>(null);
-  const [host, setHost] = useState<string | null>(null);
-  const [progress, setProgress] = useState<Progress | null>(null);
-  const [retry, setRetry] = useState<{ attempt: number; max: number } | null>(null);
-  const [logs, setLogs] = useState<string[]>([]);
+  const status = useAgyInstall((s) => s.status);
+  const stage = useAgyInstall((s) => s.stage);
+  const version = useAgyInstall((s) => s.version);
+  const host = useAgyInstall((s) => s.host);
+  const progress = useAgyInstall((s) => s.progress);
+  const retry = useAgyInstall((s) => s.retry);
+  const logs = useAgyInstall((s) => s.logs);
   const [showLog, setShowLog] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const onSuccessRef = useRef(onSuccess);
-  const onFailureRef = useRef(onFailure);
-  onSuccessRef.current = onSuccess;
-  onFailureRef.current = onFailure;
-
-  useEffect(() => {
-    let active = true;
-    let finished = false;
-    const pushLog = (line: string) =>
-      setLogs((prev) => {
-        const next = [...prev, line];
-        return next.length > MAX_LOG_LINES ? next.slice(-MAX_LOG_LINES) : next;
-      });
-
-    const handle = (ev: InstallEvent) => {
-      if (!active) return;
-      switch (ev.type) {
-        case "stage":
-          setStage(ev.stage);
-          if (ev.stage !== "download") setRetry(null);
-          break;
-        case "manifest":
-          setVersion(ev.version);
-          setHost(ev.host);
-          break;
-        case "progress":
-          setProgress({ downloaded: ev.downloaded, total: ev.total, speed: ev.speed, resumed: ev.resumed });
-          if (ev.downloaded > 0 && ev.speed > 0) setRetry(null);
-          break;
-        case "retry":
-          setRetry({ attempt: ev.attempt, max: ev.max });
-          pushLog(`Retry ${ev.attempt}/${ev.max}: ${ev.reason}`);
-          break;
-        case "log":
-          pushLog(ev.line);
-          break;
-      }
-    };
-
-    const run = isUpdate ? updateAgy(bin, handle) : installAgy(handle);
-    run
-      .then((res) => {
-        finished = true;
-        if (!active) return;
-        setDone(true);
-        onSuccessRef.current(res);
-      })
-      .catch((err) => {
-        finished = true;
-        if (!active) return;
-        const f = toInstallFailure(err);
-        pushLog(`Error (${f.code}): ${f.message}`);
-        onFailureRef.current(f);
-      });
-
-    return () => {
-      active = false;
-      if (!finished) void cancelInstallAgy();
-    };
-  }, [isUpdate, bin]);
+  const done = status === "verifying" || status === "success";
+  const failed = status === "failed";
 
   const currentStep = stage ? stepOf(stage) : "manifest";
   const currentIdx = STEP_ORDER.indexOf(currentStep);
 
-  const pct =
-    progress?.total && progress.total > 0
-      ? Math.min(100, Math.floor((progress.downloaded / progress.total) * 100))
-      : null;
+  const pct = agyInstallPercent({ progress });
   const rawEta =
     progress?.total && progress.speed > 1024
       ? (progress.total - progress.downloaded) / progress.speed
@@ -193,15 +102,57 @@ export function AgyInstallPanel({
     window.setTimeout(() => setCopied(false), 1500);
   };
 
+  const downloadIdx = STEP_ORDER.indexOf("download");
+  const downloadDone = done || currentIdx > downloadIdx;
+  const downloadFailed = failed && currentIdx === downloadIdx;
+  const meterNote =
+    downloading && retry ? (
+      t("setup.install.progress.retrying", { attempt: fa(retry.attempt), max: fa(retry.max) })
+    ) : downloading && eta !== null && eta > SLOW_ETA_SECONDS ? (
+      t("setup.install.progress.slow")
+    ) : downloading && progress?.resumed ? (
+      t("setup.install.progress.resumed")
+    ) : host ? (
+      <Trans
+        i18nKey="setup.install.progress.from"
+        values={{ host }}
+        components={{ host: <bdi dir="ltr" className="font-mono" /> }}
+      />
+    ) : null;
+
   return (
     <div className="flex flex-col gap-3">
-      <ol className="flex flex-col gap-2 rounded-xl border border-border/65 bg-muted/25 p-4 text-xs">
+      {progress && (
+        <DownloadMeter
+          label={downloadDone ? t("setup.install.progress.downloaded") : stepLabel("download")}
+          percent={pct}
+          state={downloadFailed ? "error" : downloadDone ? "done" : failed ? "error" : "active"}
+          sizeText={
+            progress.total
+              ? t("setup.install.progress.sizeOf", {
+                  done: formatSize(downloadDone ? progress.total : progress.downloaded),
+                  total: formatSize(progress.total),
+                })
+              : formatSize(progress.downloaded)
+          }
+          speedText={
+            downloading && progress.speed > 0
+              ? t("setup.install.progress.speed", { speed: formatSize(progress.speed) })
+              : null
+          }
+          etaText={downloading && eta !== null ? t("setup.install.progress.eta", { time: formatSeconds(eta) }) : null}
+          note={meterNote}
+          noteTone={downloading && retry ? "warning" : "muted"}
+        />
+      )}
+
+      <ol className="flex flex-col gap-2.5 rounded-2xl border border-border/60 bg-muted/20 p-4 text-xs">
         {STEP_ORDER.map((key, idx) => {
           const completed = done || idx < currentIdx;
           const active = !done && !failed && idx === currentIdx;
           const failedHere = failed && idx === currentIdx;
           return (
-            <li key={key} className="flex flex-col gap-2">
+            <li key={key}>
               <div
                 className={cn(
                   "flex items-center gap-2.5 leading-5 transition-colors",
@@ -226,64 +177,6 @@ export function AgyInstallPanel({
                 </span>
                 <span>{stepLabel(key)}</span>
               </div>
-
-              {key === "download" && progress && (idx === currentIdx || completed) && (
-                <div className="flex flex-col gap-1.5 ps-7.5">
-                  <div
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/10"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={completed ? 100 : (pct ?? undefined)}
-                  >
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-[width] duration-300",
-                        failedHere ? "bg-destructive/70" : "bg-primary",
-                        pct === null && !completed && "w-1/3 animate-pulse",
-                      )}
-                      style={completed ? { width: "100%" } : pct !== null ? { width: `${pct}%` } : undefined}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.7rem] leading-4 text-muted-foreground tabular-nums">
-                    <span>
-                      {progress.total
-                        ? t("setup.install.progress.sizeOf", {
-                            done: formatSize(progress.downloaded),
-                            total: formatSize(progress.total),
-                          })
-                        : formatSize(progress.downloaded)}
-                      {pct !== null && !completed && ` (${t("common.percent", { value: fa(pct) })})`}
-                    </span>
-                    {downloading && progress.speed > 0 && (
-                      <span>{t("setup.install.progress.speed", { speed: formatSize(progress.speed) })}</span>
-                    )}
-                    {downloading && eta !== null && (
-                      <span>{t("setup.install.progress.eta", { time: formatSeconds(eta) })}</span>
-                    )}
-                    {host && (
-                      <span>
-                        <Trans
-                          i18nKey="setup.install.progress.from"
-                          values={{ host }}
-                          components={{ host: <bdi dir="ltr" className="font-mono" /> }}
-                        />
-                      </span>
-                    )}
-                  </div>
-                  {downloading && retry && (
-                    <p className="text-[0.7rem] leading-4 text-warning">
-                      {t("setup.install.progress.retrying", { attempt: fa(retry.attempt), max: fa(retry.max) })}
-                    </p>
-                  )}
-                  {downloading && !retry && eta !== null && eta > SLOW_ETA_SECONDS && (
-                    <p className="text-[0.7rem] leading-4 text-muted-foreground">{t("setup.install.progress.slow")}</p>
-                  )}
-                  {downloading && progress.resumed && !retry && (
-                    <p className="text-[0.7rem] leading-4 text-muted-foreground">{t("setup.install.progress.resumed")}</p>
-                  )}
-                </div>
-              )}
             </li>
           );
         })}
