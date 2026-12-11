@@ -845,7 +845,8 @@
         "from": "from <host>{{host}}</host>",
         "slow": "The connection is slow and the file is large; the download is still running. If you close this window, it keeps downloading in the background.",
         "retrying": "Connection dropped; retrying ({{attempt}} of {{max}}) and resuming where it stopped…",
-        "resumed": "Resumed the download where it previously stopped."
+        "resumed": "Resumed the download where it previously stopped.",
+        "downloaded": "Download complete"
       },
       "errors": {
         "network": "Could not connect to {{host}}. Check your internet, VPN or proxy settings and try again.",
@@ -929,7 +930,8 @@
       "steps": {
         "download": "Downloading the update",
         "replace": "Replacing and verifying <agy>agy</agy>"
-      }
+      },
+      "confirmBody": "Your conversations and settings stay as they are. Once it starts you can close this window; the download keeps going in the background."
     },
     "background": {
       "continueInBackground": "Continue in background",
@@ -1019,7 +1021,8 @@
       "downloadAndInstall": "Download and install",
       "skipVersion": "Skip this version",
       "restartNow": "Restart now",
-      "downloadFromGithub": "Download from GitHub"
+      "downloadFromGithub": "Download from GitHub",
+      "backgroundHint": "You can close this window; the download keeps going in the background."
     },
     "viewDownload": "View download",
     "viewAction": "View",
@@ -1168,6 +1171,7 @@
       "folder": "Stored in:",
       "download": "Download",
       "remove": "Remove",
+      "installedBadge": "Downloaded",
       "downloaded": "Download complete.",
       "downloadFailed": "The download failed.",
       "removeFailed": "Couldn't remove it."

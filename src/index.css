@@ -437,6 +437,21 @@ html[lang="ar"] .doc ol[dir="rtl"], html[lang="ar"] .doc [dir="rtl"] > ol:not([d
   to { inset-inline-start: 100%; }
 }
 
+/* download meter (update cards): a soft sheen moves over the filled part while downloading */
+.meter-fill { position: relative; overflow: hidden; }
+.meter-fill.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 38%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: meter-sheen 1.8s ease-in-out infinite;
+}
+@keyframes meter-sheen { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .meter-fill.is-active::after { animation: none; opacity: 0; }
+}
+
 /* thin modern scrollbars */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--th-fg-muted) 40%, transparent) transparent; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }

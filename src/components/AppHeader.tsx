@@ -296,7 +296,10 @@ export function AppHeader() {
   const updateSettings = useApp((s) => s.updateSettings);
   const openSettings = useApp((s) => s.openSettings);
   const { info, checking, update, check, checkUpdate, loadModels, loadQuota } = useAgyStatus();
-  const appUpdateVersion = useAppUpdate((s) => s.availableVersion);
+  // The header button is the daily notice; Settings always shows the available version.
+  const appUpdateVersion = useAppUpdate((s) =>
+    s.noticeMuted && !s.installing && !s.installed ? null : s.availableVersion,
+  );
   const openAppUpdateDialog = useAppUpdate((s) => s.openDialog);
   const appInstalling = useAppUpdate((s) => s.installing);
   const appInstalled = useAppUpdate((s) => s.installed);

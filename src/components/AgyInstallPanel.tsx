@@ -4,6 +4,7 @@ import { Trans, useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { DownloadMeter } from "@/components/update/UpdateParts";
 import { agyInstallPercent, useAgyInstall } from "@/hooks/use-agy-install";
 import type { InstallStage } from "@/lib/agy";
 import { copyText } from "@/lib/io";
@@ -101,15 +102,57 @@ export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallP
     window.setTimeout(() => setCopied(false), 1500);
   };
 
+  const downloadIdx = STEP_ORDER.indexOf("download");
+  const downloadDone = done || currentIdx > downloadIdx;
+  const downloadFailed = failed && currentIdx === downloadIdx;
+  const meterNote =
+    downloading && retry ? (
+      t("setup.install.progress.retrying", { attempt: fa(retry.attempt), max: fa(retry.max) })
+    ) : downloading && eta !== null && eta > SLOW_ETA_SECONDS ? (
+      t("setup.install.progress.slow")
+    ) : downloading && progress?.resumed ? (
+      t("setup.install.progress.resumed")
+    ) : host ? (
+      <Trans
+        i18nKey="setup.install.progress.from"
+        values={{ host }}
+        components={{ host: <bdi dir="ltr" className="font-mono" /> }}
+      />
+    ) : null;
+
   return (
     <div className="flex flex-col gap-3">
-      <ol className="flex flex-col gap-2 rounded-xl border border-border/65 bg-muted/25 p-4 text-xs">
+      {progress && (
+        <DownloadMeter
+          label={downloadDone ? t("setup.install.progress.downloaded") : stepLabel("download")}
+          percent={pct}
+          state={downloadFailed ? "error" : downloadDone ? "done" : failed ? "error" : "active"}
+          sizeText={
+            progress.total
+              ? t("setup.install.progress.sizeOf", {
+                  done: formatSize(downloadDone ? progress.total : progress.downloaded),
+                  total: formatSize(progress.total),
+                })
+              : formatSize(progress.downloaded)
+          }
+          speedText={
+            downloading && progress.speed > 0
+              ? t("setup.install.progress.speed", { speed: formatSize(progress.speed) })
+              : null
+          }
+          etaText={downloading && eta !== null ? t("setup.install.progress.eta", { time: formatSeconds(eta) }) : null}
+          note={meterNote}
+          noteTone={downloading && retry ? "warning" : "muted"}
+        />
+      )}
+
+      <ol className="flex flex-col gap-2.5 rounded-2xl border border-border/60 bg-muted/20 p-4 text-xs">
         {STEP_ORDER.map((key, idx) => {
           const completed = done || idx < currentIdx;
           const active = !done && !failed && idx === currentIdx;
           const failedHere = failed && idx === currentIdx;
           return (
-            <li key={key} className="flex flex-col gap-2">
+            <li key={key}>
               <div
                 className={cn(
                   "flex items-center gap-2.5 leading-5 transition-colors",
@@ -134,64 +177,6 @@ export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallP
                 </span>
                 <span>{stepLabel(key)}</span>
               </div>
-
-              {key === "download" && progress && (idx === currentIdx || completed) && (
-                <div className="flex flex-col gap-1.5 ps-7.5">
-                  <div
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/10"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={completed ? 100 : (pct ?? undefined)}
-                  >
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-[width] duration-300",
-                        failedHere ? "bg-destructive/70" : "bg-primary",
-                        pct === null && !completed && "w-1/3 animate-pulse",
-                      )}
-                      style={completed ? { width: "100%" } : pct !== null ? { width: `${pct}%` } : undefined}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.7rem] leading-4 text-muted-foreground tabular-nums">
-                    <span>
-                      {progress.total
-                        ? t("setup.install.progress.sizeOf", {
-                            done: formatSize(progress.downloaded),
-                            total: formatSize(progress.total),
-                          })
-                        : formatSize(progress.downloaded)}
-                      {pct !== null && !completed && ` (${t("common.percent", { value: fa(pct) })})`}
-                    </span>
-                    {downloading && progress.speed > 0 && (
-                      <span>{t("setup.install.progress.speed", { speed: formatSize(progress.speed) })}</span>
-                    )}
-                    {downloading && eta !== null && (
-                      <span>{t("setup.install.progress.eta", { time: formatSeconds(eta) })}</span>
-                    )}
-                    {host && (
-                      <span>
-                        <Trans
-                          i18nKey="setup.install.progress.from"
-                          values={{ host }}
-                          components={{ host: <bdi dir="ltr" className="font-mono" /> }}
-                        />
-                      </span>
-                    )}
-                  </div>
-                  {downloading && retry && (
-                    <p className="text-[0.7rem] leading-4 text-warning">
-                      {t("setup.install.progress.retrying", { attempt: fa(retry.attempt), max: fa(retry.max) })}
-                    </p>
-                  )}
-                  {downloading && !retry && eta !== null && eta > SLOW_ETA_SECONDS && (
-                    <p className="text-[0.7rem] leading-4 text-muted-foreground">{t("setup.install.progress.slow")}</p>
-                  )}
-                  {downloading && progress.resumed && !retry && (
-                    <p className="text-[0.7rem] leading-4 text-muted-foreground">{t("setup.install.progress.resumed")}</p>
-                  )}
-                </div>
-              )}
             </li>
           );
         })}

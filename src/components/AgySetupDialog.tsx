@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { UpdateIconTile, VersionChange } from "@/components/update/UpdateParts";
 import { isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { getQuota, inTauri, type PtyKind } from "@/lib/agy";
@@ -729,10 +730,10 @@ export function AgySetupDialog() {
   const collapsibleTerminal = kind === "login" || kind === "logout";
 
   const flowIcon = (k: PtyKind) => {
-    if (k === "install") return <Download className="size-4 text-primary" />;
-    if (k === "login") return <LogIn className="size-4 text-primary" />;
-    if (k === "logout") return <LogOut className="size-4 text-primary" />;
-    return <ArrowUpCircle className="size-4 text-primary" />;
+    if (k === "install") return <Download className="size-5 text-primary" />;
+    if (k === "login") return <LogIn className="size-5 text-primary" />;
+    if (k === "logout") return <LogOut className="size-5 text-primary" />;
+    return <ArrowUpCircle className="size-5 text-primary" />;
   };
 
   const logoutSteps: { num: 1 | 2 | 3; label: React.ReactNode }[] = [
@@ -759,12 +760,10 @@ export function AgySetupDialog() {
         }}
       >
         <DialogHeader className="flex-row items-start justify-between gap-3 space-y-0">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12">
-              {flowIcon(kind)}
-            </div>
-            <div className="space-y-1">
-              <DialogTitle className="text-base font-semibold">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <UpdateIconTile>{flowIcon(kind)}</UpdateIconTile>
+            <div className="min-w-0 space-y-1.5 pt-0.5">
+              <DialogTitle className="text-base leading-6 font-semibold">
                 {kind === "install" ? (
                   <Trans i18nKey="setup.install.title" components={{ agy: <bdi dir="ltr" /> }} />
                 ) : kind === "login" ? (
@@ -789,15 +788,10 @@ export function AgySetupDialog() {
                     components={{ agy: <bdi dir="ltr" />, google: <bdi dir="ltr" /> }}
                   />
                 ) : update?.current && update?.latest ? (
-                  <Trans
-                    i18nKey="setup.update.descriptionWithVersions"
-                    values={{ current: update.current, latest: update.latest }}
-                    components={{
-                      agy: <bdi dir="ltr" />,
-                      cur: <bdi dir="ltr" className="font-mono font-medium text-foreground/85" />,
-                      lat: <bdi dir="ltr" className="font-mono font-medium text-primary" />,
-                    }}
-                  />
+                  <span className="flex flex-col items-start gap-2">
+                    <VersionChange from={update.current} to={update.latest} />
+                    <Trans i18nKey="setup.update.description" components={{ agy: <bdi dir="ltr" /> }} />
+                  </span>
                 ) : (
                   <Trans i18nKey="setup.update.description" components={{ agy: <bdi dir="ltr" /> }} />
                 )}

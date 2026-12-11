@@ -1,3 +1,4 @@
+import { ArrowUpCircle, HardDriveDownload } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
 import {
@@ -8,8 +9,10 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { VersionChange } from "@/components/update/UpdateParts";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { formatSize } from "@/lib/rtl";
 
@@ -27,42 +30,34 @@ export function AgyUpdateConfirmDialog() {
 
   return (
     <AlertDialog open={open} onOpenChange={(o) => !o && cancelUpdateRequest()}>
-      <AlertDialogContent>
+      <AlertDialogContent className="rounded-2xl p-5">
         <AlertDialogHeader>
+          <AlertDialogMedia className="size-11 rounded-2xl bg-primary/12 text-primary ring-1 ring-primary/20 ring-inset">
+            <ArrowUpCircle className="size-5" />
+          </AlertDialogMedia>
           <AlertDialogTitle>
             <Trans i18nKey="setup.update.confirmTitle" components={{ agy: <bdi dir="ltr" /> }} />
           </AlertDialogTitle>
-          <AlertDialogDescription>
-            {latest && current && sizeText ? (
-              <Trans
-                i18nKey="setup.update.confirmDescriptionWithSize"
-                values={{ latest, current, size: sizeText }}
-                components={{
-                  agy: <bdi dir="ltr" />,
-                  lat: <bdi dir="ltr" className="font-mono font-medium text-foreground" />,
-                  cur: <bdi dir="ltr" className="font-mono font-medium text-foreground" />,
-                }}
-              />
-            ) : latest && current ? (
-              <Trans
-                i18nKey="setup.update.confirmDescription"
-                values={{ latest, current }}
-                components={{
-                  agy: <bdi dir="ltr" />,
-                  lat: <bdi dir="ltr" className="font-mono font-medium text-foreground" />,
-                  cur: <bdi dir="ltr" className="font-mono font-medium text-foreground" />,
-                }}
-              />
-            ) : (
-              <Trans i18nKey="setup.update.confirmDescriptionFallback" components={{ agy: <bdi dir="ltr" /> }} />
+          <AlertDialogDescription className="flex flex-col gap-3 leading-6">
+            {(latest || sizeText) && (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {latest && <VersionChange from={current} to={latest} />}
+                {sizeText && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-foreground/7 px-1.5 py-1 text-[0.72rem] leading-none text-muted-foreground tabular-nums">
+                    <HardDriveDownload className="size-3.5" />
+                    <bdi dir="ltr">{sizeText}</bdi>
+                  </span>
+                )}
+              </span>
             )}
+            <span>
+              <Trans i18nKey="setup.update.confirmBody" components={{ agy: <bdi dir="ltr" /> }} />
+            </span>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction onClick={confirmUpdateRequest}>
-            {t("setup.update.confirmAction")}
-          </AlertDialogAction>
+          <AlertDialogAction onClick={confirmUpdateRequest}>{t("setup.update.confirmAction")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

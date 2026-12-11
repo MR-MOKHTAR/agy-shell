@@ -1,6 +1,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   CircleCheck,
   Download,
   FolderOpen,
@@ -427,24 +428,34 @@ function DownloadButton({ kind, id, installed }: { kind: "engine" | "model"; id:
   }
   if (installed) {
     return (
-      <Button
-        type="button"
-        variant={confirm ? "destructive" : "outline"}
-        size="xs"
-        disabled={!!download}
-        onClick={() => {
-          if (!confirm) {
-            setConfirm(true);
-            window.setTimeout(() => setConfirm(false), 4000);
-            return;
-          }
-          setConfirm(false);
-          void remove(kind, id);
-        }}
-      >
-        <Trash2 />
-        {confirm ? t("stt.keys.confirmRemove") : t("stt.local.remove")}
-      </Button>
+      <div className="flex items-center gap-2">
+        <span
+          role="img"
+          aria-label={t("stt.local.installedBadge")}
+          title={t("stt.local.installedBadge")}
+          className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-background shadow-sm ring-2 ring-success/25"
+        >
+          <Check className="size-3.5" strokeWidth={3} />
+        </span>
+        <Button
+          type="button"
+          variant={confirm ? "destructive" : "outline"}
+          size="xs"
+          disabled={!!download}
+          onClick={() => {
+            if (!confirm) {
+              setConfirm(true);
+              window.setTimeout(() => setConfirm(false), 4000);
+              return;
+            }
+            setConfirm(false);
+            void remove(kind, id);
+          }}
+        >
+          <Trash2 />
+          {confirm ? t("stt.keys.confirmRemove") : t("stt.local.remove")}
+        </Button>
+      </div>
     );
   }
   return (
