@@ -1,0 +1,40 @@
+import type { SttEngine } from "./catalog";
+
+/** Shared by every engine's run: the runner checks `cancelled` between steps. */
+export interface SttRunControl {
+  cancelled: boolean;
+  /** Stops work that runs outside this process (the local engine). */
+  onCancel?: () => void;
+}
+
+export type SttProgress =
+  | { stage: "prepare" }
+  | { stage: "upload"; model: string; key: string }
+  | { stage: "transcribe"; model: string; key?: string; attempt?: number; part?: number; parts?: number }
+  | { stage: "retry"; model: string; key: string; attempt: number }
+  | { stage: "wait"; model: string; seconds: number }
+  | { stage: "local"; model: string; percent: number };
+
+export interface SttResult {
+  text: string;
+  engine: Exclude<SttEngine, "agy">;
+  model: string;
+  modelLabel: string;
+  keyLabel?: string;
+  /** Set when no model gave a complete transcript and the best partial one is delivered: the reason it was judged incomplete. */
+  incomplete?: string;
+}
+
+/**
+ * A failure the chat shows in words. `code` picks the message (stt.errors.<code>);
+ * `detail` is extra text from the service, shown under it.
+ */
+export class SttError extends Error {
+  constructor(
+    public code: string,
+    public detail?: string,
+  ) {
+    super(detail ? `${code}: ${detail}` : code);
+    this.name = "SttError";
+  }
+}

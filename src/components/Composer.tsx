@@ -16,6 +16,7 @@ import { Chip } from "@/components/Chip";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
 import { QuotaRingButton } from "@/components/QuotaIndicator";
+import { SttEnginePicker } from "@/components/SttEnginePicker";
 import { TaskPicker } from "@/components/TaskPicker";
 import {
   DropdownMenu,
@@ -134,6 +135,7 @@ export function Composer({ large = false }: { large?: boolean }) {
   const busy = useApp((s) => !!s.running);
   const dragging = useApp((s) => s.dragging);
   const inChat = useApp((s) => !!s.activeSessionId);
+  const sttEngine = useApp((s) => s.settings.stt.engine);
   const setText = useApp((s) => s.setText);
   const setFile = useApp((s) => s.setFile);
   const clearInput = useApp((s) => s.clearInput);
@@ -150,6 +152,7 @@ export function Composer({ large = false }: { large?: boolean }) {
   if (!task) return null;
 
   const isAudio = task.input === "audio";
+  const usesOtherEngine = isAudio && sttEngine !== "agy";
   const needFile = isAudio && !file;
   const ready = isAudio ? !!file : !!trimmed;
 
@@ -314,6 +317,7 @@ export function Composer({ large = false }: { large?: boolean }) {
           </DropdownMenu>
 
           <TaskPicker />
+          {isAudio && <SttEnginePicker />}
           <LanguagePicker />
         </div>
 
@@ -330,8 +334,12 @@ export function Composer({ large = false }: { large?: boolean }) {
               </TooltipContent>
             </Tooltip>
           )}
-          <ModelPicker variant="plain" />
-          <QuotaRingButton />
+          {!usesOtherEngine && (
+            <>
+              <ModelPicker variant="plain" />
+              <QuotaRingButton />
+            </>
+          )}
         </div>
       </div>
     </div>

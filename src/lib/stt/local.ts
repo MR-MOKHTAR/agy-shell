@@ -1,0 +1,74 @@
+/**
+ * Transcription on this computer with a downloaded engine (CrispASR) and model.
+ * Nothing leaves the machine. The engine and the model are downloaded from the
+ * settings page, never bundled with the app.
+ */
+import { LOCAL_MODEL_LABELS, type SttSettings } from "./catalog";
+import { localCancel, localCatalog, localRun, type LocalCatalog, type Prepared } from "./api";
+import { SttError, type SttProgress, type SttResult, type SttRunControl } from "./types";
+
+/** The engine to run: the chosen one if installed, otherwise the best installed build for the device setting. */
+export function pickLocalEngine(catalog: LocalCatalog, settings: SttSettings): string | null {
+  const installed = catalog.engines.filter((e) => e.installed);
+  if (!installed.length) return null;
+  const chosen = installed.find((e) => e.id === settings.localEngine);
+  if (chosen) return chosen.id;
+  if (settings.localDevice === "cpu") return (installed.find((e) => e.gpu === "cpu") ?? installed[0]).id;
+  const gpu = installed.find((e) => e.gpu !== "cpu");
+  return (gpu ?? installed[0]).id;
+}
+
+export interface LocalRunArgs {
+  prepared: Prepared;
+  settings: SttSettings;
+  control: SttRunControl;
+  runId: string;
+  onProgress: (p: SttProgress) => void;
+}
+
+export async function runLocal({ prepared, settings, control, runId, onProgress }: LocalRunArgs): Promise<SttResult> {
+  const catalog = await localCatalog();
+  if (!catalog?.supported) throw new SttError("local_unsupported");
+  const engine = pickLocalEngine(catalog, settings);
+  if (!engine) throw new SttError("engine_missing");
+  const model = catalog.models.find((m) => m.id === settings.localModel && m.installed)
+    ?? catalog.models.find((m) => m.installed);
+  if (!model) throw new SttError("model_missing");
+  const label = LOCAL_MODEL_LABELS[model.id] ?? model.id;
+
+  const texts: string[] = [];
+  for (let i = 0; i < prepared.parts.length; i++) {
+    if (control.cancelled) throw new SttError("cancelled");
+    const part = prepared.parts[i];
+    const partRunId = prepared.parts.length > 1 ? `${runId}-${i}` : runId;
+    control.onCancel = () => void localCancel(partRunId).catch(() => {});
+    onProgress({ stage: "local", model: label, percent: 0 });
+    try {
+      const result = await localRun({
+        runId: partRunId,
+        engine,
+        model: model.id,
+        path: part.path,
+        language: settings.localLanguage === "auto" ? undefined : settings.localLanguage,
+        device: settings.localDevice,
+        threads: settings.localThreads > 0 ? settings.localThreads : undefined,
+        onEvent: (ev) => {
+          if (ev.type === "progress") {
+            const overall = ((i + ev.percent / 100) / prepared.parts.length) * 100;
+            onProgress({ stage: "local", model: label, percent: Math.round(overall) });
+          }
+        },
+      });
+      texts.push(result.text.trim());
+    } catch (e) {
+      const code = String(e);
+      if (control.cancelled || code === "cancelled") throw new SttError("cancelled");
+      const known = ["engine_unknown", "engine_missing", "model_unknown", "model_missing", "audio_missing", "engine_start_failed"];
+      const base = code.split(":")[0].trim();
+      const detail = code.slice(base.length).replace(/^:\s*/, "") || undefined;
+      if (known.includes(base)) throw new SttError(base, detail);
+      throw new SttError("engine_failed", base === "engine_failed" ? detail : code);
+    }
+  }
+  return { text: texts.filter(Boolean).join("\n\n"), engine: "local", model: model.id, modelLabel: label };
+}

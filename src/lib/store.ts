@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import i18n from "@/i18n";
 import type { FileAttachment } from "./io";
+import { DEFAULT_STT_SETTINGS, normalizeSttSettings, type SttSettings } from "./stt/catalog";
+import type { SttProgress } from "./stt/types";
 import {
   DEFAULT_PREAMBLE,
   DEFAULT_TASKS,
@@ -28,7 +30,7 @@ function coerceBackgroundId(id?: string): BackgroundId {
 }
 export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
-export type SettingsTab = "model" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
+export type SettingsTab = "model" | "stt" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
 export type ExportFormat = "docx" | "pdf" | "txt" | "md";
 export interface ChatGroup {
   id: string;
@@ -61,6 +63,8 @@ export interface Settings {
   appUpdateAutoCheck: boolean;
   appUpdateSkippedVersion: string;
   groups: ChatGroup[];
+  /** Speech-to-text engines other than agy (Gemini, Groq, local). */
+  stt: SttSettings;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -88,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   appUpdateAutoCheck: true,
   appUpdateSkippedVersion: "",
   groups: [],
+  stt: DEFAULT_STT_SETTINGS,
 };
 
 export type MessageStatus = "running" | "done" | "error" | "canceled";
@@ -140,6 +145,12 @@ export interface ChatMessage {
   showDiff?: boolean;
   sourceText?: string;
   quickAction?: QuickActionMeta;
+  /** Set when a speech engine other than agy wrote this answer. */
+  sttEngine?: "gemini" | "groq" | "local";
+  /** What that engine is doing now, while the answer runs. */
+  sttProgress?: SttProgress;
+  /** A caution shown under a finished answer (e.g. a transcript that may be incomplete). */
+  notice?: string;
 }
 
 export interface ChatSession {
@@ -547,6 +558,7 @@ export const useApp = create<AppState>()(
             ...stripRemovedSettings(p.settings ?? {}),
             ...(isLegacyPreamble(storedPreamble) ? { preamble: DEFAULT_PREAMBLE } : {}),
             background: coerceBackgroundId(p.settings?.background),
+            stt: normalizeSttSettings(p.settings?.stt),
           },
           tasks: mergedTasks,
           taskId: p.taskId && mergedTasks.some((t) => t.id === p.taskId) ? p.taskId : current.taskId,
@@ -570,4 +582,9 @@ export function useActiveSession(): ChatSession | undefined {
 
 export function useActiveTask(): TaskPreset | undefined {
   return useApp((s) => s.tasks.find((t) => t.id === s.taskId) ?? s.tasks[0]);
+}
+
+export function updateSttSettings(patch: Partial<SttSettings>) {
+  const st = useApp.getState();
+  st.updateSettings({ stt: { ...st.settings.stt, ...patch } });
 }

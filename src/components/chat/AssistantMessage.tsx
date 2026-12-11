@@ -21,6 +21,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -46,6 +47,7 @@ import { exportFormatLabel, openAnswerInWord, saveAnswer } from "@/lib/export/ex
 import { copyText } from "@/lib/io";
 import { fa, formatSeconds } from "@/lib/rtl";
 import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind } from "@/lib/store";
+import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +70,26 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 }
 
 /* ─── waiting for the first response chunks ─── */
-function Thinking({ tool, startedAt }: { tool?: string; startedAt: number }) {
+function sttProgressText(t: TFunction, p: SttProgress): string {
+  switch (p.stage) {
+    case "prepare":
+      return t("stt.progress.prepare");
+    case "upload":
+      return t("stt.progress.upload", { model: p.model, key: p.key });
+    case "transcribe":
+      return p.parts && p.parts > 1
+        ? t("stt.progress.part", { model: p.model, part: fa(p.part ?? 1), parts: fa(p.parts) })
+        : t("stt.progress.transcribe", { model: p.model });
+    case "retry":
+      return t("stt.progress.retry", { model: p.model, n: fa(p.attempt) });
+    case "wait":
+      return t("stt.progress.wait", { n: fa(p.seconds) });
+    case "local":
+      return t("stt.progress.local", { model: p.model, percent: fa(p.percent) });
+  }
+}
+
+function Thinking({ tool, startedAt, progress }: { tool?: string; startedAt: number; progress?: SttProgress }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-3 py-1.5 text-sm" role="status">
@@ -77,7 +98,9 @@ function Thinking({ tool, startedAt }: { tool?: string; startedAt: number }) {
         <i />
         <i />
       </span>
-      {tool ? (
+      {progress ? (
+        <bdi className="shimmer-text font-medium">{sttProgressText(t, progress)}</bdi>
+      ) : tool ? (
         <span className="flex items-center gap-1.5 font-medium">
           <span className="shimmer-text">{t("chat.assistant.usingToolPrefix")}</span>
           <code
@@ -368,7 +391,11 @@ function ErrorNote({
       <TriangleAlert className="mt-1 size-4 shrink-0 text-destructive" />
       <div className="min-w-0 flex-1">
         <p className="leading-7 font-medium text-destructive">
-          <Trans i18nKey="chat.assistant.errorTitle" components={{ agy: <bdi dir="ltr" /> }} />
+          {msg.sttEngine ? (
+            t("stt.errorTitle", { engine: t(`stt.engine.short.${msg.sttEngine}`) })
+          ) : (
+            <Trans i18nKey="chat.assistant.errorTitle" components={{ agy: <bdi dir="ltr" /> }} />
+          )}
         </p>
         {msg.error && (
           <p className="mt-1 text-xs leading-6 break-words whitespace-pre-wrap text-muted-foreground select-text" dir="auto">
@@ -659,7 +686,7 @@ export const AssistantMessage = memo(function AssistantMessage({
         )}
 
         <div className="answer-card">
-          {waiting && <Thinking tool={lastTool} startedAt={startedAt} />}
+          {waiting && <Thinking tool={lastTool} startedAt={startedAt} progress={msg.sttProgress} />}
 
           {hasContent && (
             <>
@@ -690,6 +717,13 @@ export const AssistantMessage = memo(function AssistantMessage({
                 </Suspense>
               </div>
             </>
+          )}
+
+          {msg.notice && !live && (
+            <div className="mt-3 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-xs leading-6 text-foreground/85">
+              <TriangleAlert className="mt-1 size-3.5 shrink-0 text-amber-500" />
+              <span dir="auto">{msg.notice}</span>
+            </div>
           )}
 
           {status === "error" && (

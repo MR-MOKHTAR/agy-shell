@@ -16,6 +16,7 @@ import {
   type StepInfo,
 } from "./store";
 import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset, usesBookishSkill } from "./tasks";
+import { geminiModel, GROQ_MODELS, LOCAL_MODEL_LABELS, SttError, transcribe, type SttRunControl } from "./stt";
 
 export type { QuotaBucket, QuotaGroup, QuotaInfo };
 
@@ -358,9 +359,18 @@ export async function ptyKill(id: string): Promise<void> {
   await invoke("pty_kill", { id });
 }
 
+/** Transcriptions running on Gemini, Groq or the local engine, by run id. */
+const sttRuns = new Map<string, SttRunControl>();
+
 export async function cancelActiveRun() {
   const running = useApp.getState().running;
   if (!running) return;
+  const stt = sttRuns.get(running.runId);
+  if (stt) {
+    stt.cancelled = true;
+    stt.onCancel?.();
+    return;
+  }
   if (!inTauri) {
     mockCancels.get(running.runId)?.();
     return;
@@ -401,6 +411,24 @@ function makeTitle(task: TaskPreset, text: string, file?: FileAttachment | null)
   return label;
 }
 
+function sttModelLabel(engine: "gemini" | "groq" | "local", stt: ReturnType<typeof useApp.getState>["settings"]["stt"]) {
+  if (engine === "gemini") {
+    const first = stt.geminiModels.find((m) => m.enabled);
+    return (first && geminiModel(first.id)?.label) || "Gemini";
+  }
+  if (engine === "groq") return GROQ_MODELS.find((m) => m.id === stt.groqModel)?.label ?? "Groq";
+  return LOCAL_MODEL_LABELS[stt.localModel] ?? stt.localModel;
+}
+
+function sttErrorText(e: unknown): string {
+  if (e instanceof SttError) {
+    const key = `stt.errors.${e.code}`;
+    const base = i18n.exists(key) ? i18n.t(key as never) : i18n.t("stt.errors.unknown");
+    return e.detail ? `${base}\n${e.detail}` : base;
+  }
+  return String(e);
+}
+
 interface ExecuteOptions {
   task: TaskPreset;
   text: string;
@@ -410,6 +438,8 @@ interface ExecuteOptions {
   reuseUserMsgId?: string;
   fresh?: boolean;
   quickAction?: QuickActionMeta;
+  /** Text the prompt carries ahead of the user's own (an earlier transcript agy never saw). */
+  context?: string;
 }
 
 async function executeTurn({
@@ -421,6 +451,7 @@ async function executeTurn({
   reuseUserMsgId,
   fresh,
   quickAction,
+  context,
 }: ExecuteOptions) {
   const st = useApp.getState();
   if (st.running) {
@@ -453,7 +484,9 @@ async function executeTurn({
   // For follow-up turns in an existing agy conversation under the free task, skip repeating the preamble.
   const preamble = existingConvId && task.id === FOLLOW_UP_TASK ? "" : st.settings.preamble;
   const prompt = buildPrompt(preamble, task.prompt, {
-    text,
+    text: context
+      ? `Transcript from earlier in this chat (made by another speech engine, for reference):\n"""\n${context}\n"""\n\n${text}`
+      : text,
     file: file?.path,
     language,
     transcribeStyle: task.transcribeStyle,
@@ -461,8 +494,13 @@ async function executeTurn({
   });
 
   const resolved = resolveTaskModel(task, st.settings, cachedModels);
-  const model = resolved.cliModel;
-  const effort = resolved.cliEffort;
+  // An audio task can be sent to Gemini, Groq or the local engine instead of agy.
+  const sttEngine =
+    task.input === "audio" && file && !quickAction && st.settings.stt.engine !== "agy"
+      ? st.settings.stt.engine
+      : null;
+  const model = sttEngine ? sttModelLabel(sttEngine, st.settings.stt) : resolved.cliModel;
+  const effort = sttEngine ? undefined : resolved.cliEffort;
 
   const userMsg: ChatMessage = {
     id: reuseUserMsgId ?? crypto.randomUUID(),
@@ -487,9 +525,10 @@ async function executeTurn({
     status: "running",
     stderr: [],
     steps: [],
-    prompt,
+    prompt: sttEngine ? undefined : prompt,
     model,
     effort,
+    ...(sttEngine ? { sttEngine } : {}),
     showDiff: !!task.showDiff && !!text.trim(),
     sourceText: task.showDiff ? text : undefined,
     ...(quickAction ? { quickAction } : {}),
@@ -534,7 +573,7 @@ async function executeTurn({
     if (cur?.runId === runId) {
       useApp.getState().setRunning(null);
     }
-    if (!quotaRefreshed) {
+    if (!quotaRefreshed && !sttEngine) {
       quotaRefreshed = true;
       const appState = useApp.getState();
       const sess = appState.sessions.find((x) => x.id === targetSessionId);
@@ -568,6 +607,43 @@ async function executeTurn({
       }
     }
   };
+
+  if (sttEngine && file) {
+    const control: SttRunControl = { cancelled: false };
+    sttRuns.set(runId, control);
+    try {
+      const res = await transcribe({
+        engine: sttEngine,
+        path: file.path,
+        note: text,
+        style: task.transcribeStyle,
+        settings: useApp.getState().settings.stt,
+        runId,
+        control,
+        onProgress: (p) => patchMsg(() => ({ sttProgress: p })),
+      });
+      if (control.cancelled) {
+        finish("canceled", { sttProgress: undefined });
+      } else if (!res.text.trim()) {
+        finish("error", { sttProgress: undefined, error: i18n.t("stt.errors.empty") });
+      } else {
+        patchMsg(() => ({ text: res.text.trim(), model: res.modelLabel, sttProgress: undefined }));
+        finish("done", {
+          duration: (Date.now() - now) / 1000,
+          ...(res.incomplete ? { notice: i18n.t("stt.incomplete", { reason: res.incomplete }) } : {}),
+        });
+      }
+    } catch (e) {
+      if (control.cancelled || (e instanceof SttError && e.code === "cancelled")) {
+        finish("canceled", { sttProgress: undefined });
+      } else {
+        finish("error", { sttProgress: undefined, error: sttErrorText(e) });
+      }
+    } finally {
+      sttRuns.delete(runId);
+    }
+    return;
+  }
 
   let seenJson = false;
 
@@ -755,10 +831,19 @@ export async function sendFollowUp(promptText: string) {
   const st = useApp.getState();
   const freeTask = st.tasks.find((t) => t.id === FOLLOW_UP_TASK) ?? st.tasks[0];
   if (!freeTask || !st.activeSessionId) return;
+  // A transcript written by Gemini, Groq or the local engine is not in agy's conversation:
+  // until agy has one for this chat, hand it the latest such transcript with the question.
+  const sess = st.sessions.find((x) => x.id === st.activeSessionId);
+  const sttAnswer = sess?.conversationId
+    ? undefined
+    : [...(sess?.messages ?? [])]
+        .reverse()
+        .find((m) => m.role === "assistant" && m.sttEngine && m.status === "done" && m.text.trim());
   await executeTurn({
     task: freeTask,
     text: promptText,
     sessionId: st.activeSessionId,
+    context: sttAnswer?.text.trim(),
   });
 }
 

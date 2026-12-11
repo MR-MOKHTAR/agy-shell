@@ -200,6 +200,21 @@ const DEFAULT_TRANSCRIBE_PROMPT = transcribeTemplateRaw
   .replace("{text}", "{{text}}")
   .replace("The recording is attached.", "The recording is the audio file at the path above.");
 
+/**
+ * The transcription prompt for a speech model that gets the audio itself in the request
+ * (Gemini), rather than a file path to open. {{transcribe_rules}} is the task's style and
+ * {{text}} the user's note about the recording.
+ */
+export const DIRECT_TRANSCRIBE_PROMPT = transcribeTemplateRaw
+  .trim()
+  .replace("{style}", "{{transcribe_rules}}")
+  .replace("{text}", "{{text}}")
+  .replace("The recording is attached.", "The recording follows this message.");
+
+export function buildDirectTranscribePrompt(template: string, style?: TranscribeStyle, note?: string): string {
+  return renderTemplate(template.trim() || DIRECT_TRANSCRIBE_PROMPT, { text: note, transcribeStyle: style }).trim();
+}
+
 const DEFAULT_TRANSLATE_PROMPT = translateTemplateRaw
   .trim()
   .replace("{language}", "{{translation_rules}}")

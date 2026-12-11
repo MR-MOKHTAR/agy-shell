@@ -1,4 +1,4 @@
-import { Archive, Paintbrush, ScrollText, SlidersHorizontal, Sparkles, Terminal, X } from "lucide-react";
+import { Archive, AudioLines, Paintbrush, ScrollText, SlidersHorizontal, Sparkles, Terminal, X } from "lucide-react";
 import { useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
@@ -8,6 +8,7 @@ import { AppearanceTab } from "@/components/settings/AppearanceTab";
 import { BackupTab } from "@/components/settings/BackupTab";
 import { ModelTab } from "@/components/settings/ModelTab";
 import { PromptsTab } from "@/components/settings/PromptsTab";
+import { SttTab } from "@/components/settings/SttTab";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
@@ -26,6 +27,7 @@ interface TabDef {
 
 const TABS: TabDef[] = [
   { id: "model", icon: <Sparkles className="size-4 shrink-0" /> },
+  { id: "stt", icon: <AudioLines className="size-4 shrink-0" /> },
   { id: "agy", icon: <Terminal className="size-4 shrink-0" />, trans: true },
   { id: "appearance", icon: <Paintbrush className="size-4 shrink-0" /> },
   { id: "prompts", icon: <ScrollText className="size-4 shrink-0" /> },
@@ -163,6 +165,7 @@ export function SettingsDialog() {
           ) : (
             <div className="flex-1 overflow-y-auto p-5">
               {activeTab === "model" && <ModelTab />}
+              {activeTab === "stt" && <SttTab />}
               {activeTab === "agy" && <AgyTab open={open} />}
               {activeTab === "appearance" && <AppearanceTab />}
               {activeTab === "backup" && <BackupTab />}

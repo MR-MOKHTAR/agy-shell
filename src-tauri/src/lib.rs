@@ -3,6 +3,7 @@ mod export;
 mod install;
 mod pty;
 mod skills;
+mod stt;
 mod tray;
 
 use tauri::Manager;
@@ -27,8 +28,10 @@ pub fn run() {
         .manage(pty::PtyState::default())
         .manage(install::InstallState::default())
         .manage(tray::TrayState::default())
+        .manage(stt::SttState::default())
         .setup(|app| {
             export::cleanup_temp_exports();
+            stt::cleanup_tmp();
             tray::setup(app)?;
             Ok(())
         })
@@ -58,6 +61,23 @@ pub fn run() {
             pty::pty_kill,
             pty::probe_account_tui,
             skills::ensure_skills,
+            stt::stt_keys_list,
+            stt::stt_key_add,
+            stt::stt_key_remove,
+            stt::stt_key_rename,
+            stt::stt_key_reorder,
+            stt::stt_key_test,
+            stt::stt_prepare_audio,
+            stt::stt_release_audio,
+            stt::stt_gemini_upload,
+            stt::stt_gemini_request,
+            stt::stt_groq_transcribe,
+            stt::local::local_stt_catalog,
+            stt::local::local_stt_download,
+            stt::local::local_stt_download_cancel,
+            stt::local::local_stt_remove,
+            stt::local::local_stt_run,
+            stt::local::local_stt_cancel,
             tray::set_tray_labels,
             tray::set_close_to_tray,
             tray::quit_app,
@@ -68,6 +88,7 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 app_handle.state::<pty::PtyState>().kill_all();
                 app_handle.state::<install::InstallState>().cancel();
+                app_handle.state::<stt::SttState>().cancel_all();
             }
         });
 }

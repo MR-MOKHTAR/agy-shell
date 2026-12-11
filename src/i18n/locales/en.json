@@ -495,6 +495,10 @@
         "label": "Model & responses",
         "hint": "Choose the default AI model and thinking effort"
       },
+      "stt": {
+        "label": "Speech to text",
+        "hint": "Gemini and Groq keys and the local engine"
+      },
       "agy": {
         "label": "Connect to <agy>agy</agy>",
         "hint": "Installation status and <agy>agy</agy> executable path"
@@ -1003,6 +1007,180 @@
       "skipVersion": "Skip this version",
       "restartNow": "Restart now",
       "downloadFromGithub": "Download from GitHub"
+    }
+  },
+  "stt": {
+    "title": "Speech to text",
+    "hint": "Besides agy, audio can be transcribed with your Gemini and Groq keys, or with an engine that runs on this computer.",
+    "desktopOnly": "This section works only in the desktop app.",
+    "errorTitle": "Transcription with {{engine}} failed",
+    "incomplete": "No model returned a complete transcript; this is the best result, and part of the audio may be missing. (Reason: {{reason}})",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "engine": {
+      "label": "Default transcription engine",
+      "hint": "Audio tasks run on this engine. You can also switch it in the composer.",
+      "agy": "agy (as before)",
+      "gemini": "Gemini with Google AI Studio keys",
+      "groq": "Whisper on Groq",
+      "local": "Local engine (offline)",
+      "short": {
+        "agy": "agy",
+        "gemini": "Gemini",
+        "groq": "Groq",
+        "local": "Local"
+      }
+    },
+    "picker": {
+      "aria": "Choose the transcription engine",
+      "heading": "Which engine writes the transcript?",
+      "settings": "Speech-to-text settings",
+      "missing": {
+        "no_keys": "No key added yet",
+        "engine_missing": "Engine not downloaded",
+        "model_missing": "No model downloaded",
+        "unsupported": "Not supported on this system"
+      },
+      "about": {
+        "agy": "Uses the task's model and prompt",
+        "gemini": "Several keys, automatic model switching",
+        "groq": "Whisper Large v3 and Turbo",
+        "local": "Cohere Transcribe or Whisper on this computer"
+      }
+    },
+    "keys": {
+      "none": "No keys yet.",
+      "duplicate": "This key is already added.",
+      "badFormat": "This doesn't look like a valid key.",
+      "works": "Key “{{label}}” works.",
+      "failed": "Key “{{label}}” was rejected (code {{status}}).",
+      "unreachable": "The service couldn't be reached.",
+      "rejected": "Rejected",
+      "test": "Test",
+      "remove": "Remove key",
+      "confirmRemove": "Sure?",
+      "labelPlaceholder": "Name (optional)",
+      "keyPlaceholder": "API key",
+      "add": "Add",
+      "whereFrom": "Get a key at:",
+      "storedLocally": "Keys are kept only on this computer."
+    },
+    "gemini": {
+      "title": "Gemini — Google AI Studio keys",
+      "hint": "You can add several keys. They are used in this order, and when one key's daily allowance runs out the next one takes over.",
+      "modelsTitle": "Gemini models",
+      "modelsHint": "Models are tried top to bottom. On a 429 (allowance used up) the next key or model takes over; on a 503 (busy) the request is retried.",
+      "promptTitle": "Gemini prompt",
+      "group": {
+        "primary": "First group",
+        "transcribe": "Transcription model",
+        "lite": "Light fallback"
+      },
+      "perDay": "{{n}} free requests a day per key",
+      "usedToday": "Today {{used}} of {{cap}}",
+      "resetNote": "Counts restart at midnight California time (day {{day}}).",
+      "resetCounts": "Reset counts",
+      "prompt": {
+        "label": "Prompt for the first group",
+        "hint": "For Hydrogen, 3.8, 3.6 and 3 Flash Preview. Empty uses the app's own transcription prompt. {{rules}} is the task's style and {{note}} your note about the file.",
+        "editDefault": "Edit the default prompt",
+        "useDefault": "Back to default",
+        "placeholder": "Empty = the app's default prompt"
+      },
+      "mode": {
+        "label": "Gemini Transcribe 1 style",
+        "hint": "This model takes no prompt. Verbatim writes everything said; Clean drops repetitions and fillers.",
+        "verbatim": "Verbatim",
+        "smart": "Clean"
+      }
+    },
+    "groq": {
+      "title": "Whisper on Groq",
+      "hint": "Files over 25 MB are split at quiet points into parts of about ten minutes and sent one after another.",
+      "model": "Model",
+      "language": {
+        "label": "Audio language",
+        "hint": "Whisper writes everything in the language it is told; keep Auto-detect for lessons that mix Persian and Arabic."
+      }
+    },
+    "language": {
+      "auto": "Auto-detect",
+      "fa": "Persian",
+      "ar": "Arabic",
+      "en": "English",
+      "ur": "Urdu",
+      "tr": "Turkish"
+    },
+    "local": {
+      "title": "Local engine",
+      "hint": "No Python and no internet; the audio never leaves this computer. The engine and models are not bundled with the app and can be downloaded or removed any time.",
+      "loading": "Loading…",
+      "unsupported": "The local engine isn't available for this operating system.",
+      "engines": "Engine (CrispASR)",
+      "enginesHint": "Download one for your hardware: CPU works everywhere, Vulkan on most graphics cards, CUDA on NVIDIA cards. Version {{version}}.",
+      "noNvidia": "No NVIDIA card found",
+      "models": "Models",
+      "modelsHint": "Cohere Transcribe has no Persian; for Persian audio download one of the Whisper models.",
+      "recommended": "Recommended",
+      "cohereLanguages": "14 languages incl. Arabic, no Persian",
+      "whisperLanguages": "About 100 languages incl. Persian",
+      "useModel": "Model to run",
+      "nothingInstalled": "Nothing downloaded yet",
+      "useEngine": "Engine build",
+      "useEngineHint": "On Auto, a downloaded GPU build is used when there is one.",
+      "autoEngine": "Auto",
+      "device": {
+        "label": "Processor",
+        "hint": "Without a usable GPU the engine falls back to the CPU on its own.",
+        "auto": "Auto",
+        "gpu": "Graphics card (GPU)",
+        "cpu": "CPU only"
+      },
+      "language": {
+        "label": "Audio language",
+        "hint": "Naming the language usually gives a better result.",
+        "cohereHint": "For languages it doesn't have, Cohere detects the language itself."
+      },
+      "threads": {
+        "label": "CPU threads",
+        "hint": "0 lets the engine decide."
+      },
+      "folder": "Stored in:",
+      "download": "Download",
+      "remove": "Remove",
+      "downloaded": "Download complete.",
+      "downloadFailed": "The download failed.",
+      "removeFailed": "Couldn't remove it."
+    },
+    "progress": {
+      "prepare": "Preparing the audio…",
+      "upload": "Sending the audio to {{model}} (key {{key}})…",
+      "transcribe": "{{model}} is writing the transcript…",
+      "part": "{{model}}: part {{part}} of {{parts}}…",
+      "retry": "{{model}} is busy; attempt {{n}}…",
+      "wait": "The keys are briefly at their limit; waiting {{n}} seconds…",
+      "local": "{{model}}: {{percent}}%"
+    },
+    "errors": {
+      "unknown": "Unknown error.",
+      "empty": "No text came back.",
+      "cancelled": "Stopped.",
+      "audio_missing": "The audio file wasn't found.",
+      "audio_read": "The audio file couldn't be read.",
+      "no_keys": "No key is added for this service yet. Add one in Settings › Speech to text.",
+      "no_models": "All Gemini models are turned off.",
+      "location_blocked": "Google doesn't offer this service in your current location.",
+      "api_error": "The service rejected the request.",
+      "quota_exhausted": "Every key's allowance for the enabled models is used up or briefly at its limit.",
+      "overloaded": "The service is busy and several attempts got no answer. Try again a little later.",
+      "no_usable_keys": "None of the keys could be used. Test them in Settings.",
+      "local_unsupported": "The local engine isn't available on this system.",
+      "engine_missing": "The local engine isn't downloaded. Download it in Settings › Speech to text.",
+      "model_missing": "No local model is downloaded. Download one in Settings › Speech to text.",
+      "engine_unknown": "The chosen engine build is unknown.",
+      "model_unknown": "The chosen model is unknown.",
+      "engine_start_failed": "The local engine couldn't start.",
+      "engine_failed": "The local engine stopped with an error."
     }
   }
 }
