@@ -22,10 +22,13 @@ export interface TranscribeArgs {
   runId: string;
   control: SttRunControl;
   onProgress: (p: SttProgress) => void;
+  /** The transcript so far, for engines that can show it while they work (Gemini, Groq). */
+  onText?: (text: string) => void;
 }
 
 export async function transcribe(args: TranscribeArgs): Promise<SttResult> {
   const { engine, settings, control, onProgress } = args;
+  const onText = args.onText ?? (() => {});
   let prepared: Prepared | null = null;
   try {
     onProgress({ stage: "prepare" });
@@ -45,13 +48,15 @@ export async function transcribe(args: TranscribeArgs): Promise<SttResult> {
           prepared,
           settings,
           control,
+          runId: args.runId,
           onProgress,
+          onText,
           promptFor: (model) =>
             geminiTranscriptionPrompt({ lite: model.group === "lite", durationSecs: durationSecs ?? undefined, style: settings.geminiStyle, labels }),
         });
       }
       case "groq":
-        return await runGroq({ prepared, settings, control, onProgress });
+        return await runGroq({ prepared, settings, control, onProgress, onText });
       case "local":
         return await runLocal({ prepared, settings, control, runId: args.runId, onProgress });
     }

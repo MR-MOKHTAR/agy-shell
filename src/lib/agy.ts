@@ -620,6 +620,9 @@ async function executeTurn({
         runId,
         control,
         onProgress: (p) => patchMsg(() => ({ sttProgress: p })),
+        onText: (partial) => {
+          if (!control.cancelled) patchMsg(() => ({ text: partial }));
+        },
       });
       if (control.cancelled) {
         finish("canceled", { sttProgress: undefined });

@@ -28,9 +28,12 @@ import {
 } from "./geminiPolicy";
 import {
   geminiRequest,
+  geminiStream,
+  geminiStreamCancel,
   geminiUpload,
   isRemoteError,
   listKeys,
+  type HttpReply,
   type KeyMeta,
   type Prepared,
   type UploadedFile,
@@ -108,6 +111,52 @@ function readCandidate(json: any): { text: string; finishReason?: string; usage?
   };
 }
 
+/**
+ * Folds the events of a streamed answer into the shape of one generateContent reply: the text
+ * parts joined, and the last finish reason, usage and block reason that any event carried.
+ * An event with an `error` (the service can fail mid-stream) is returned as that error.
+ */
+function mergeStreamEvents(events: any[]): { json: any } | { error: any } {
+  let text = "";
+  let finishReason: string | undefined;
+  let usage: any;
+  let blocked: string | undefined;
+  for (const ev of events) {
+    if (ev?.error) return { error: ev.error };
+    const c = readCandidate(ev);
+    text += c.text;
+    if (c.finishReason) finishReason = c.finishReason;
+    if (c.usage) usage = c.usage;
+    if (c.blocked) blocked = c.blocked;
+  }
+  return {
+    json: {
+      candidates: [{ content: { parts: [{ text }] }, ...(finishReason ? { finishReason } : {}) }],
+      ...(usage ? { usageMetadata: usage } : {}),
+      ...(blocked ? { promptFeedback: { blockReason: blocked } } : {}),
+    },
+  };
+}
+
+const MARKER_START = "[[STT_COMPLETE_";
+
+/**
+ * What the chat shows while an answer is still being written: the text without the end
+ * marker, also when only the marker's first characters have arrived.
+ */
+export function livePreview(raw: string): string {
+  let t = raw;
+  const at = t.indexOf("STT_COMPLETE");
+  if (at >= 0) t = t.slice(0, at);
+  for (let k = Math.min(t.length, MARKER_START.length); k > 0; k--) {
+    if (MARKER_START.startsWith(t.slice(-k))) {
+      t = t.slice(0, -k);
+      break;
+    }
+  }
+  return t.replace(/[\[`]+$/, "").trimEnd();
+}
+
 /** The text of an Interactions API reply. Its shape is read loosely: outputs or steps, each with text content. */
 function readInteraction(json: any): string {
   const out: string[] = [];
@@ -132,6 +181,8 @@ async function generateOnce(
   durationSecs: number | null,
   settings: SttSettings,
   control: SttRunControl,
+  streamId: string,
+  onText: (text: string) => void,
 ): Promise<AttemptResult> {
   if (model.api === "interactions") {
     recordRequest(key.id, model.id);
@@ -169,22 +220,45 @@ async function generateOnce(
   for (;;) {
     if (control.cancelled) throw new SttError("cancelled");
     recordRequest(key.id, model.id);
-    const reply = await geminiRequest(
-      key.id,
-      "POST",
-      `v1beta/models/${model.id}:generateContent`,
-      {
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: guarded }, { fileData: { mimeType: file.mimeType, fileUri: file.uri } }, { text: STT_CLOSING_REMINDER }],
-          },
-        ],
-        generationConfig: generationConfig(policy),
-        safetySettings: SAFETY_OFF,
-      },
-      1800,
-    );
+    // The answer is streamed so the chat can show it as it is written; it is judged as a
+    // whole only when the stream ends, exactly like a generateContent reply.
+    let streamed = "";
+    onText("");
+    control.onCancel = () => void geminiStreamCancel(streamId).catch(() => {});
+    let reply: HttpReply;
+    try {
+      reply = await geminiStream(
+        key.id,
+        streamId,
+        `v1beta/models/${model.id}:streamGenerateContent?alt=sse`,
+        {
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: guarded }, { fileData: { mimeType: file.mimeType, fileUri: file.uri } }, { text: STT_CLOSING_REMINDER }],
+            },
+          ],
+          generationConfig: generationConfig(policy),
+          safetySettings: SAFETY_OFF,
+        },
+        (chunk) => {
+          try {
+            const piece = readCandidate(JSON.parse(chunk)).text;
+            if (!piece) return;
+            streamed += piece;
+            onText(livePreview(streamed));
+          } catch {
+            // a malformed event is judged with the rest when the stream ends
+          }
+        },
+        1800,
+      );
+    } catch (e) {
+      if (control.cancelled || (isRemoteError(e) && e.kind === "cancelled")) throw new SttError("cancelled");
+      throw e;
+    } finally {
+      control.onCancel = undefined;
+    }
     if (reply.status < 200 || reply.status >= 300) {
       const failure = classifyGeminiReply(reply.status, reply.body, reply.retryAfter);
       const fallback = getSttThinkingFallbackPolicy(model.id);
@@ -195,13 +269,19 @@ async function generateOnce(
       }
       return { ok: false, failure: failure.kind === "thinking_rejected" ? { kind: "fatal", message: errorMessage(reply.body) } : failure };
     }
-    let json: any = null;
+    let events: any[] = [];
     try {
-      json = JSON.parse(reply.body);
+      const parsed = JSON.parse(reply.body);
+      events = Array.isArray(parsed) ? parsed : [parsed];
     } catch {
       return { ok: false, failure: { kind: "overload" } };
     }
-    const cand = readCandidate(json);
+    const merged = mergeStreamEvents(events);
+    if ("error" in merged) {
+      const code = typeof merged.error?.code === "number" ? merged.error.code : 500;
+      return { ok: false, failure: classifyGeminiReply(code, JSON.stringify({ error: merged.error }), null) };
+    }
+    const cand = readCandidate(merged.json);
     if (cand.blocked) {
       return { ok: false, incomplete: { text: "", model: model.id, reason: `BLOCKED_${cand.blocked}` } };
     }
@@ -223,10 +303,13 @@ export interface GeminiRunArgs {
   promptFor: (model: GeminiModelDef) => string;
   settings: SttSettings;
   control: SttRunControl;
+  runId: string;
   onProgress: (p: SttProgress) => void;
+  /** The transcript so far while a model writes it; "" when an attempt starts over. */
+  onText: (text: string) => void;
 }
 
-export async function runGemini({ prepared, promptFor, settings, control, onProgress }: GeminiRunArgs): Promise<SttResult> {
+export async function runGemini({ prepared, promptFor, settings, control, runId, onProgress, onText }: GeminiRunArgs): Promise<SttResult> {
   const part = prepared.parts[0];
   if (!part) throw new SttError("audio_missing");
   const keys = (await listKeys()).gemini;
@@ -243,6 +326,7 @@ export async function runGemini({ prepared, promptFor, settings, control, onProg
   let sawOverload = false;
   let sawQuota = false;
   let lastFatal = "";
+  let streams = 0;
 
   try {
     for (const model of chain) {
@@ -289,7 +373,18 @@ export async function runGemini({ prepared, promptFor, settings, control, onProg
           onProgress({ stage: "transcribe", model: model.label, key: key.label, attempt: attempt + 1 });
           let result: AttemptResult;
           try {
-            result = await generateOnce(key, model, file, promptFor(model), prepared.durationSecs, settings, control);
+            streams++;
+            result = await generateOnce(
+              key,
+              model,
+              file,
+              promptFor(model),
+              prepared.durationSecs,
+              settings,
+              control,
+              `${runId}-g${streams}`,
+              onText,
+            );
           } catch (e) {
             if (e instanceof SttError) throw e;
             // The request never got an answer (network, timeout): treated like an overload.
@@ -299,6 +394,7 @@ export async function runGemini({ prepared, promptFor, settings, control, onProg
             }
           }
           if (control.cancelled) throw new SttError("cancelled");
+          if (!result.ok) onText("");
           if (result.ok) {
             return { text: result.text, engine: "gemini", model: model.id, modelLabel: model.label, keyLabel: key.label };
           }

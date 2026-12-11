@@ -719,6 +719,12 @@ export const AssistantMessage = memo(function AssistantMessage({
             </>
           )}
 
+          {streaming && msg.sttProgress && (
+            <div className="mt-2 border-t border-border/60 pt-1">
+              <Thinking startedAt={startedAt} progress={msg.sttProgress} />
+            </div>
+          )}
+
           {msg.notice && !live && (
             <div className="mt-3 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-xs leading-6 text-foreground/85">
               <TriangleAlert className="mt-1 size-3.5 shrink-0 text-amber-500" />

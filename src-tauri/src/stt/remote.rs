@@ -3,7 +3,8 @@
 //! services' own hosts, and hands back the status and body.
 
 use std::fs::File;
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -27,7 +28,7 @@ pub struct HttpReply {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RemoteError {
-    /// `network`, `timeout`, `http`, `io` or `invalid`.
+    /// `network`, `timeout`, `http`, `io`, `invalid` or `cancelled`.
     pub kind: String,
     pub status: Option<u16>,
     pub message: String,
@@ -91,17 +92,7 @@ fn finish(result: Result<ureq::Response, ureq::Error>) -> Result<HttpReply, Remo
     match result {
         Ok(resp) => Ok(reply(resp)),
         Err(ureq::Error::Status(_, resp)) => Ok(reply(resp)),
-        Err(ureq::Error::Transport(t)) => {
-            let text = t.to_string();
-            let timeout = text.to_ascii_lowercase().contains("timed out")
-                || text.to_ascii_lowercase().contains("timeout");
-            Err(RemoteError {
-                kind: if timeout { "timeout" } else { "network" }.into(),
-                status: None,
-                message: text,
-                retry_after: None,
-            })
-        }
+        Err(ureq::Error::Transport(t)) => Err(transport_error(t.to_string())),
     }
 }
 
@@ -144,6 +135,94 @@ pub fn gemini_request(
         None => req.call(),
     };
     finish(result)
+}
+
+/// Turns a transport error into the error the frontend reads (`network` or `timeout`).
+fn transport_error(text: String) -> RemoteError {
+    let lower = text.to_ascii_lowercase();
+    let timeout = lower.contains("timed out") || lower.contains("timeout");
+    RemoteError {
+        kind: if timeout { "timeout" } else { "network" }.into(),
+        status: None,
+        message: text,
+        retry_after: None,
+    }
+}
+
+/// `streamGenerateContent` with server-sent events. Each event's JSON goes to `on_chunk` as it
+/// arrives; the reply's body is every event as one JSON array, so the frontend can read it as
+/// a whole when the stream ends. A non-2xx status comes back as a plain reply, like
+/// `gemini_request`. `cancel` is checked between events.
+pub fn gemini_stream(
+    key: &str,
+    path: &str,
+    body: &serde_json::Value,
+    timeout_secs: u64,
+    cancel: &AtomicBool,
+    mut on_chunk: impl FnMut(&str),
+) -> Result<HttpReply, RemoteError> {
+    if !valid_gemini_path(path) || !path.contains(":streamGenerateContent") {
+        return Err(RemoteError::invalid(format!("path not allowed: {path}")));
+    }
+    let url = format!("{GEMINI_BASE}{path}");
+    let result = agent(Duration::from_secs(timeout_secs.clamp(10, 1800)))
+        .post(&url)
+        .set("x-goog-api-key", key)
+        .set("Content-Type", "application/json")
+        .set("Accept", "text/event-stream")
+        .send_string(&body.to_string());
+    let resp = match result {
+        Ok(r) => r,
+        Err(ureq::Error::Status(_, r)) => return Ok(reply(r)),
+        Err(ureq::Error::Transport(t)) => return Err(transport_error(t.to_string())),
+    };
+    let status = resp.status();
+    let retry = retry_after(&resp);
+    if !(200..300).contains(&status) {
+        return Ok(reply(resp));
+    }
+
+    let mut reader = BufReader::new(resp.into_reader().take(64 * 1024 * 1024));
+    let mut events: Vec<String> = Vec::new();
+    let mut data = String::new();
+    let mut line = String::new();
+    let mut flush = |data: &mut String, events: &mut Vec<String>| {
+        let ev = data.trim();
+        if !ev.is_empty() && ev != "[DONE]" {
+            on_chunk(ev);
+            events.push(ev.to_string());
+        }
+        data.clear();
+    };
+    loop {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(RemoteError {
+                kind: "cancelled".into(),
+                ..RemoteError::invalid("cancelled")
+            });
+        }
+        line.clear();
+        match reader.read_line(&mut line) {
+            Ok(0) => break,
+            Ok(_) => {}
+            Err(e) => return Err(transport_error(e.to_string())),
+        }
+        let l = line.trim_end_matches(['\r', '\n']);
+        if l.is_empty() {
+            flush(&mut data, &mut events);
+        } else if let Some(rest) = l.strip_prefix("data:") {
+            if !data.is_empty() {
+                data.push('\n');
+            }
+            data.push_str(rest.strip_prefix(' ').unwrap_or(rest));
+        }
+    }
+    flush(&mut data, &mut events);
+    Ok(HttpReply {
+        status,
+        body: format!("[{}]", events.join(",")),
+        retry_after: retry,
+    })
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -364,6 +443,7 @@ mod tests {
         assert!(valid_gemini_path("v1beta/interactions"));
         assert!(valid_gemini_path("v1beta/files/abc-123"));
         assert!(valid_gemini_path("v1beta/models?pageSize=1"));
+        assert!(valid_gemini_path("v1beta/models/gemini-3.6-flash:streamGenerateContent?alt=sse"));
         assert!(!valid_gemini_path("v1/models"));
         assert!(!valid_gemini_path("v1beta/../upload"));
         assert!(!valid_gemini_path("v1beta//x"));

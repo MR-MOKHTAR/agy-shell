@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use tauri::State;
+use tauri::ipc::Channel;
 
 use keys::{KeyList, KeyMeta, KeyStore, Provider};
 
@@ -178,6 +179,40 @@ pub async fn stt_gemini_request(
     })
     .await
     .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
+}
+
+/// One Gemini answer streamed as it is written: each server-sent event goes to `on_chunk`.
+/// `stream_id` can be stopped with `local_stt_cancel`, which sets any run's cancel flag by id.
+#[tauri::command]
+pub async fn stt_gemini_stream(
+    state: State<'_, SttState>,
+    key_id: String,
+    stream_id: String,
+    path: String,
+    body: serde_json::Value,
+    timeout_secs: Option<u64>,
+    on_chunk: Channel<String>,
+) -> Result<remote::HttpReply, remote::RemoteError> {
+    let key = state
+        .keys
+        .secret(Provider::Gemini, &key_id)
+        .map_err(remote::RemoteError::invalid)?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    if let Ok(mut g) = state.runs.lock() {
+        g.push((stream_id.clone(), cancel.clone()));
+    }
+    let flag = cancel.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        remote::gemini_stream(&key, &path, &body, timeout_secs.unwrap_or(300), &flag, |ev| {
+            let _ = on_chunk.send(ev.to_string());
+        })
+    })
+    .await
+    .map_err(|e| remote::RemoteError::invalid(e.to_string()));
+    if let Ok(mut g) = state.runs.lock() {
+        g.retain(|(id, _)| id != &stream_id);
+    }
+    result?
 }
 
 #[tauri::command]

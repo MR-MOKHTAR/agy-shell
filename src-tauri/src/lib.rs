@@ -71,6 +71,7 @@ pub fn run() {
             stt::stt_release_audio,
             stt::stt_gemini_upload,
             stt::stt_gemini_request,
+            stt::stt_gemini_stream,
             stt::stt_groq_transcribe,
             stt::local::local_stt_catalog,
             stt::local::local_stt_download,
