@@ -11,6 +11,7 @@ import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/us
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
 import { isRtlLang } from "@/i18n";
+import { inTauri } from "@/lib/agy";
 import { resolveTaskModel } from "@/lib/models";
 import { findQuotaGroupForModel, formatResetRelative, groupRemaining } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
@@ -319,50 +320,6 @@ export function AppHeader() {
   return (
     <header dir="ltr" className="app-header flex h-12 shrink-0 items-center select-none" data-tauri-drag-region>
       <div className="flex shrink-0 items-center gap-1.5 ps-3">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="relative rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-              aria-label={updateAvailable ? t("header.settingsUpdateAria") : t("header.settings")}
-              onClick={() => openSettings(updateAvailable ? "agy" : "model")}
-            >
-              <Settings className="size-4" />
-              {updateAvailable && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1 end-1 size-2 rounded-full bg-primary ring-2 ring-background"
-                />
-              )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" align="start" collisionPadding={8} dir={uiDir}>
-            {updateAvailable ? (
-              <Trans i18nKey="header.settingsUpdateTooltip" components={{ agy: <bdi dir="ltr" /> }} />
-            ) : (
-              t("header.settings")
-            )}
-          </TooltipContent>
-        </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-              aria-label={t("header.toggleTheme")}
-              onClick={() => updateSettings({ theme: theme === "dark" ? "light" : "dark" })}
-            >
-              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" align="start" collisionPadding={8} dir={uiDir}>
-            {theme === "dark" ? t("header.lightTheme") : t("header.darkTheme")}
-          </TooltipContent>
-        </Tooltip>
-
         <QuotaIndicator />
         <AgyStatusDot />
 
@@ -457,6 +414,55 @@ export function AppHeader() {
           </>
         )}
       </div>
+
+      {/* Settings and theme sit fixed on the right, beside the window buttons, with a divider between. */}
+      <div className="flex h-full shrink-0 items-center gap-1 pe-1">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="relative rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+              aria-label={updateAvailable ? t("header.settingsUpdateAria") : t("header.settings")}
+              onClick={() => openSettings(updateAvailable ? "updates" : "model")}
+            >
+              <Settings className="size-4" />
+              {updateAvailable && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1 end-1 size-2 rounded-full bg-primary ring-2 ring-background"
+                />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" align="end" collisionPadding={8} dir={uiDir}>
+            {updateAvailable ? (
+              <Trans i18nKey="header.settingsUpdateTooltip" components={{ agy: <bdi dir="ltr" /> }} />
+            ) : (
+              t("header.settings")
+            )}
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+              aria-label={t("header.toggleTheme")}
+              onClick={() => updateSettings({ theme: theme === "dark" ? "light" : "dark" })}
+            >
+              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" align="end" collisionPadding={8} dir={uiDir}>
+            {theme === "dark" ? t("header.lightTheme") : t("header.darkTheme")}
+          </TooltipContent>
+        </Tooltip>
+      </div>
+
+      {inTauri && <div aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />}
 
       <WindowControls />
     </header>

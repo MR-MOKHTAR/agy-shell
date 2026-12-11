@@ -751,110 +751,133 @@ function RecordingOptions() {
 
   return (
     <>
-      <Row label={t("stt.record.device")} hint={missing ? t("stt.record.deviceMissing") : undefined}>
-        <Select
-          value={stt.recordDevice || DEFAULT_DEVICE}
-          onValueChange={(v) => updateSttSettings({ recordDevice: v === DEFAULT_DEVICE ? "" : v })}
-          onOpenChange={(o) => o && loadDevices()}
-        >
-          <SelectTrigger className="max-w-72 min-w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem value={DEFAULT_DEVICE}>{t("stt.record.defaultDevice")}</SelectItem>
-            {stt.recordDevice && !devices?.some((d) => d.name === stt.recordDevice) && (
-              <SelectItem value={stt.recordDevice}>
-                <bdi dir="auto">{stt.recordDevice}</bdi>
-              </SelectItem>
-            )}
-            {devices?.map((d) => (
-              <SelectItem key={d.name} value={d.name}>
-                <bdi dir="auto">{d.name}</bdi>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Row>
-      <div className="flex flex-wrap items-center gap-2 py-3 text-xs text-muted-foreground">
-        <FolderOpen className="size-3.5 shrink-0" />
-        <span>{t("stt.record.folder")}</span>
-        <bdi dir="ltr" className="min-w-0 flex-1 truncate font-mono select-text">
-          {stt.recordFolder || defaultFolder || "…"}
-        </bdi>
-        <Button type="button" variant="outline" size="xs" onClick={() => void chooseFolder()}>
-          {t("stt.record.changeFolder")}
-        </Button>
-        {stt.recordFolder && (
-          <Button type="button" variant="ghost" size="xs" onClick={() => updateSttSettings({ recordFolder: "" })}>
-            {t("stt.record.defaultFolder")}
+      <Section title={t("stt.record.groups.input")} hint={t("stt.record.hint")}>
+        <Row label={t("stt.record.device")} hint={missing ? t("stt.record.deviceMissing") : undefined}>
+          <Select
+            value={stt.recordDevice || DEFAULT_DEVICE}
+            onValueChange={(v) => updateSttSettings({ recordDevice: v === DEFAULT_DEVICE ? "" : v })}
+            onOpenChange={(o) => o && loadDevices()}
+          >
+            <SelectTrigger className="max-w-72 min-w-52">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectItem value={DEFAULT_DEVICE}>{t("stt.record.defaultDevice")}</SelectItem>
+              {stt.recordDevice && !devices?.some((d) => d.name === stt.recordDevice) && (
+                <SelectItem value={stt.recordDevice}>
+                  <bdi dir="auto">{stt.recordDevice}</bdi>
+                </SelectItem>
+              )}
+              {devices?.map((d) => (
+                <SelectItem key={d.name} value={d.name}>
+                  <bdi dir="auto">{d.name}</bdi>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+        <div className="flex flex-wrap items-center gap-2 py-3 text-xs text-muted-foreground">
+          <FolderOpen className="size-3.5 shrink-0" />
+          <span>{t("stt.record.folder")}</span>
+          <bdi dir="ltr" className="min-w-0 flex-1 truncate font-mono select-text">
+            {stt.recordFolder || defaultFolder || "…"}
+          </bdi>
+          <Button type="button" variant="outline" size="xs" onClick={() => void chooseFolder()}>
+            {t("stt.record.changeFolder")}
           </Button>
-        )}
-      </div>
-      <Row label={t("stt.record.denoise")} hint={t("stt.record.denoiseHint")} htmlFor="rec-denoise">
-        <Switch
-          id="rec-denoise"
-          checked={stt.recordDenoise}
-          onCheckedChange={(v) => updateSttSettings({ recordDenoise: v })}
-        />
-      </Row>
-      <Row label={t("stt.record.autoGain")} hint={t("stt.record.autoGainHint")} htmlFor="rec-agc">
-        <Switch
-          id="rec-agc"
-          checked={stt.recordAutoGain}
-          onCheckedChange={(v) => updateSttSettings({ recordAutoGain: v })}
-        />
-      </Row>
-      <Row label={t("stt.record.autoStopSilence")} hint={t("stt.record.autoStopSilenceHint")} htmlFor="rec-silence">
-        <MinutesInput
-          id="rec-silence"
-          value={stt.autoStopSilenceMin}
-          onChange={(v) => updateSttSettings({ autoStopSilenceMin: v })}
-        />
-      </Row>
-      <Row label={t("stt.record.autoStopMax")} hint={t("stt.record.autoStopMaxHint")} htmlFor="rec-max">
-        <MinutesInput
-          id="rec-max"
-          value={stt.autoStopMaxMin}
-          onChange={(v) => updateSttSettings({ autoStopMaxMin: v })}
-        />
-      </Row>
-      <Row
-        label={t("stt.record.liveToggle")}
-        hint={t("stt.record.liveHint", { model: GEMINI_LIVE_MODEL.label })}
-        htmlFor="rec-live"
-      >
-        <Switch
-          id="rec-live"
-          checked={stt.liveRecording}
-          onCheckedChange={(v) => updateSttSettings({ liveRecording: v })}
-        />
-      </Row>
-      <Row label={t("stt.record.liveLanguage")} hint={t("stt.record.liveLanguageHint")}>
-        <Select
-          value={stt.liveLanguage}
-          onValueChange={(v) => updateSttSettings({ liveLanguage: v as LiveLanguage })}
-          disabled={!stt.liveRecording}
+          {stt.recordFolder && (
+            <Button type="button" variant="ghost" size="xs" onClick={() => updateSttSettings({ recordFolder: "" })}>
+              {t("stt.record.defaultFolder")}
+            </Button>
+          )}
+        </div>
+      </Section>
+      <Section title={t("stt.record.groups.sound")}>
+        <Row label={t("stt.record.denoise")} hint={t("stt.record.denoiseHint")} htmlFor="rec-denoise">
+          <Switch
+            id="rec-denoise"
+            checked={stt.recordDenoise}
+            onCheckedChange={(v) => updateSttSettings({ recordDenoise: v })}
+          />
+        </Row>
+        <Row label={t("stt.record.autoGain")} hint={t("stt.record.autoGainHint")} htmlFor="rec-agc">
+          <Switch
+            id="rec-agc"
+            checked={stt.recordAutoGain}
+            onCheckedChange={(v) => updateSttSettings({ recordAutoGain: v })}
+          />
+        </Row>
+      </Section>
+      <Section title={t("stt.record.groups.autoStop")}>
+        <Row label={t("stt.record.autoStopSilence")} hint={t("stt.record.autoStopSilenceHint")} htmlFor="rec-silence">
+          <MinutesInput
+            id="rec-silence"
+            value={stt.autoStopSilenceMin}
+            onChange={(v) => updateSttSettings({ autoStopSilenceMin: v })}
+          />
+        </Row>
+        <Row label={t("stt.record.autoStopMax")} hint={t("stt.record.autoStopMaxHint")} htmlFor="rec-max">
+          <MinutesInput
+            id="rec-max"
+            value={stt.autoStopMaxMin}
+            onChange={(v) => updateSttSettings({ autoStopMaxMin: v })}
+          />
+        </Row>
+      </Section>
+      <Section title={t("stt.record.groups.live")}>
+        <Row
+          label={t("stt.record.liveToggle")}
+          hint={t("stt.record.liveHint", { model: GEMINI_LIVE_MODEL.label })}
+          htmlFor="rec-live"
         >
-          <SelectTrigger className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {LIVE_LANGUAGES.map((l) => (
-              <SelectItem key={l} value={l}>
-                {t(`stt.record.languages.${l}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Row>
+          <Switch
+            id="rec-live"
+            checked={stt.liveRecording}
+            onCheckedChange={(v) => updateSttSettings({ liveRecording: v })}
+          />
+        </Row>
+        <Row label={t("stt.record.liveLanguage")} hint={t("stt.record.liveLanguageHint")}>
+          <Select
+            value={stt.liveLanguage}
+            onValueChange={(v) => updateSttSettings({ liveLanguage: v as LiveLanguage })}
+            disabled={!stt.liveRecording}
+          >
+            <SelectTrigger className="min-w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              {LIVE_LANGUAGES.map((l) => (
+                <SelectItem key={l} value={l}>
+                  {t(`stt.record.languages.${l}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+      </Section>
     </>
   );
+}
+
+type Pane = "gemini" | "groq" | "local" | "record";
+const PANES: Pane[] = ["gemini", "groq", "local", "record"];
+
+/** The engine's own pane opens first; agy has no settings here, so it falls back to Gemini. */
+function paneFor(engine: SttEngine): Pane {
+  return engine === "agy" ? "gemini" : engine;
 }
 
 export function SttTab() {
   const { t } = useTranslation();
   const engine = useApp((s) => s.settings.stt.engine);
   const { keys, reload } = useKeys();
+  const [pane, setPane] = useState<Pane>(() => paneFor(engine));
+
+  useEffect(() => {
+    setPane(paneFor(engine));
+  }, [engine]);
+
+  const count = (p: Pane) => (p === "gemini" ? keys.gemini.length : p === "groq" ? keys.groq.length : null);
 
   return (
     <div className="flex flex-col gap-5">
@@ -879,33 +902,90 @@ export function SttTab() {
         </Row>
       </div>
 
-      <Section title={t("stt.gemini.title")} hint={t("stt.gemini.hint")}>
-        <KeysCard
-          provider="gemini"
-          keys={keys.gemini}
-          reload={reload}
-          dashboardUrl="https://aistudio.google.com/apikey"
-        />
-      </Section>
-      <Section title={t("stt.gemini.modelsTitle")} hint={t("stt.gemini.modelsHint")}>
-        <GeminiModels keyCount={keys.gemini.length} />
-      </Section>
-      <Section title={t("stt.gemini.promptTitle")}>
-        <GeminiPrompt />
-      </Section>
+      <div className="flex flex-col gap-4">
+        <div
+          role="tablist"
+          aria-label={t("stt.panes.aria")}
+          className="flex flex-wrap gap-1 rounded-xl border border-border/60 bg-muted/45 p-1"
+        >
+          {PANES.map((p) => {
+            const active = pane === p;
+            const n = count(p);
+            return (
+              <button
+                key={p}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setPane(p)}
+                className={cn(
+                  "flex min-w-28 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  active
+                    ? "bg-background font-semibold text-foreground shadow-sm ring-1 ring-border"
+                    : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                )}
+              >
+                <span>{t(`stt.panes.${p}`)}</span>
+                {n !== null && n > 0 && (
+                  <span className="rounded-full bg-foreground/8 px-1.5 text-[0.7rem] tabular-nums text-muted-foreground">
+                    {fa(n)}
+                  </span>
+                )}
+                {p !== "record" && p === engine && (
+                  <span
+                    className="rounded-full bg-primary/12 px-1.5 text-[0.7rem] font-medium text-primary"
+                    title={t("stt.panes.inUse")}
+                  >
+                    {t("stt.panes.inUse")}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-      <Section title={t("stt.record.title")} hint={t("stt.record.hint")}>
-        <RecordingOptions />
-      </Section>
-
-      <Section title={t("stt.groq.title")} hint={t("stt.groq.hint")}>
-        <KeysCard provider="groq" keys={keys.groq} reload={reload} dashboardUrl="https://console.groq.com/keys" />
-        <GroqOptions />
-      </Section>
-
-      <Section title={t("stt.local.title")} hint={t("stt.local.hint")}>
-        <LocalOptions />
-      </Section>
+        <div role="tabpanel" className="flex flex-col gap-5">
+          {pane === "gemini" && (
+            <>
+              <Section title={t("stt.gemini.title")} hint={t("stt.gemini.hint")}>
+                <KeysCard
+                  provider="gemini"
+                  keys={keys.gemini}
+                  reload={reload}
+                  dashboardUrl="https://aistudio.google.com/apikey"
+                />
+              </Section>
+              <Section title={t("stt.gemini.modelsTitle")} hint={t("stt.gemini.modelsHint")}>
+                <GeminiModels keyCount={keys.gemini.length} />
+              </Section>
+              <Section title={t("stt.gemini.promptTitle")}>
+                <GeminiPrompt />
+              </Section>
+            </>
+          )}
+          {pane === "groq" && (
+            <>
+              <Section title={t("stt.groq.title")} hint={t("stt.groq.hint")}>
+                <KeysCard
+                  provider="groq"
+                  keys={keys.groq}
+                  reload={reload}
+                  dashboardUrl="https://console.groq.com/keys"
+                />
+              </Section>
+              <Section title={t("stt.groq.optionsTitle")}>
+                <GroqOptions />
+              </Section>
+            </>
+          )}
+          {pane === "local" && (
+            <Section title={t("stt.local.title")} hint={t("stt.local.hint")}>
+              <LocalOptions />
+            </Section>
+          )}
+          {pane === "record" && <RecordingOptions />}
+        </div>
+      </div>
     </div>
   );
 }

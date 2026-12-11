@@ -515,6 +515,10 @@
         "label": "Backup",
         "hint": "Export, import, and reset settings"
       },
+      "updates": {
+        "label": "Updates",
+        "hint": "Check for and install new AgyShell and agy versions"
+      },
       "advanced": {
         "label": "Advanced",
         "hint": "Execution options, global preamble, and CLI flags"
@@ -800,6 +804,16 @@
         "title": "Auto-approve all permissions",
         "description": "Enabling <code>--dangerously-skip-permissions</code> lets <agy>agy</agy> run any tool (commands or file edits) without asking. Enable only when needed and fully trusted."
       }
+    },
+    "updates": {
+      "title": "Updates",
+      "hint": "Check and update the app and the agy tool from one place.",
+      "newVersion": "(new version: <ver>{{version}}</ver>)",
+      "agyTitle": "<agy>agy</agy> command-line tool",
+      "agyMissing": "<agy>agy</agy> hasn't been found yet.",
+      "openAgy": "<agy>agy</agy> connection settings",
+      "footerCheck": "Check for updates",
+      "footerAvailable": "Version <ver>{{version}}</ver> is ready"
     }
   },
   "setup": {
@@ -1143,7 +1157,8 @@
       "language": {
         "label": "Audio language",
         "hint": "Whisper writes everything in the language it is told; keep Auto-detect for lessons that mix Persian and Arabic."
-      }
+      },
+      "optionsTitle": "Model and language"
     },
     "language": {
       "auto": "Auto-detect",
@@ -1297,7 +1312,21 @@
         "no_keys": "No Gemini key is ready.",
         "not_recording": "No recording is running.",
         "unknown": "Recording didn't start: {{detail}}"
+      },
+      "groups": {
+        "input": "Microphone and save folder",
+        "sound": "Sound clean-up",
+        "autoStop": "Automatic stop",
+        "live": "Live transcription"
       }
+    },
+    "panes": {
+      "aria": "Speech-to-text settings sections",
+      "gemini": "Gemini",
+      "groq": "Groq",
+      "local": "Local engine",
+      "record": "Recording",
+      "inUse": "In use"
     }
   }
 }
