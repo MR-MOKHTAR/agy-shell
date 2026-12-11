@@ -12,6 +12,11 @@
 //! Every 100 ms the worker reports the level to the webview. The WAV header is rewritten every
 //! few seconds, so a crash still leaves a playable file. A finished recording is an ordinary
 //! audio file: the webview attaches it like an upload and any model can transcribe it.
+//!
+//! When Gemini Transcribe Live writes the words while recording, the worker also hands each
+//! 100 ms block to it (the `tap`) as it writes it, so the live run hears exactly what is saved.
+//! A pause hands over the part block and a pause mark; stopping hands over the part block and
+//! closes the tap.
 
 use std::fs::File;
 use std::io::{BufWriter, Seek, SeekFrom, Write};
@@ -27,6 +32,8 @@ use cpal::{FromSample, SizedSample};
 use nnnoiseless::DenoiseState;
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
+
+use super::live_core::{Block as LiveBlock, Input};
 
 /// Sample rate of the saved file.
 pub const OUT_RATE: u32 = 16_000;
@@ -85,6 +92,9 @@ pub struct RecordOptions {
     pub denoise: bool,
     #[serde(default)]
     pub auto_gain: bool,
+    /// Hand the blocks to a live transcription as they are recorded.
+    #[serde(default)]
+    pub live: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -126,11 +136,13 @@ impl Recording {
     }
 }
 
-/// Starts recording to `path`. Returns once the microphone is open, or with its error.
+/// Starts recording to `path`. Returns once the microphone is open, or with its error. With
+/// `tap`, every block written is also sent there.
 pub fn start(
     path: PathBuf,
     opts: &RecordOptions,
     events: Channel<RecEvent>,
+    tap: Option<mpsc::Sender<Input>>,
 ) -> Result<(Recording, Started), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -181,7 +193,7 @@ pub fn start(
     let dsp = DspOptions { denoise: opts.denoise, auto_gain: opts.auto_gain };
     let worker = std::thread::Builder::new()
         .name("agyshell-rec-worker".into())
-        .spawn(move || run_worker(file, worker_path, audio_rx, rate, worker_paused, dsp, events))
+        .spawn(move || run_worker(file, worker_path, audio_rx, rate, worker_paused, dsp, events, tap))
         .map_err(|e| {
             let _ = stop_tx.send(());
             e.to_string()
@@ -508,6 +520,28 @@ impl Wav {
     }
 }
 
+/// Whether a block sounds like speech, against a slowly rising noise floor (the live file
+/// feeder uses the same rule).
+fn is_speech(rms: f32, floor: &mut f32) -> bool {
+    if *floor == 0.0 || rms < *floor {
+        *floor = rms;
+    } else {
+        *floor += (rms - *floor) * 0.01;
+    }
+    rms > (*floor * 2.5).max(0.006)
+}
+
+/// Hands a block to the live transcription, if there is one. A run that has ended no longer
+/// listens; that is fine.
+fn to_tap(tap: &Option<mpsc::Sender<Input>>, block: &[i16], speech: bool, rms: f32) {
+    if let Some(t) = tap
+        && !block.is_empty()
+    {
+        let _ = t.send(Input::Block(LiveBlock { pcm: block.to_vec(), quiet: !speech, level: rms }));
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn run_worker(
     file: File,
     path: PathBuf,
@@ -516,6 +550,7 @@ fn run_worker(
     paused: Arc<AtomicBool>,
     dsp: DspOptions,
     events: Channel<RecEvent>,
+    tap: Option<mpsc::Sender<Input>>,
 ) -> Result<Summary, String> {
     let mut wav = Wav::new(file).map_err(|e| e.to_string())?;
     let mut chain = Chain::new(in_rate, dsp);
@@ -535,6 +570,14 @@ fn run_worker(
         if p != was_paused {
             was_paused = p;
             if p {
+                // The part block is in the file; the live run gets it too, then the pause.
+                if !block.is_empty() {
+                    let (rms, _) = levels(&block);
+                    to_tap(&tap, &block, is_speech(rms, &mut floor), rms);
+                }
+                if let Some(t) = &tap {
+                    let _ = t.send(Input::Pause);
+                }
                 block.clear();
             }
         }
@@ -555,17 +598,19 @@ fn run_worker(
             block.push(s);
             if block.len() == BLOCK {
                 let (rms, peak) = levels(&block);
-                if floor == 0.0 || rms < floor {
-                    floor = rms;
-                } else {
-                    floor += (rms - floor) * 0.01;
-                }
-                let speech = rms > (floor * 2.5).max(0.006);
+                let speech = is_speech(rms, &mut floor);
                 let _ = events.send(RecEvent::Level { rms, peak, speech });
+                to_tap(&tap, &block, speech, rms);
                 block.clear();
             }
         }
     }
+    // The last part block; dropping the tap then tells the live run the audio has ended.
+    if !block.is_empty() {
+        let (rms, _) = levels(&block);
+        to_tap(&tap, &block, is_speech(rms, &mut floor), rms);
+    }
+    drop(tap);
     let samples = wav.finish().map_err(|e| e.to_string())?;
     if let Some(e) = write_err {
         return Err(e);
