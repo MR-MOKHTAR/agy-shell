@@ -44,7 +44,7 @@ export const GEMINI_MODELS: GeminiModelDef[] = [
     perMinute: 10,
     api: "interactions",
   },
-  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite", group: "lite", dailyLimit: 5, perMinute: 10, api: "generate" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite", group: "lite", dailyLimit: 500, perMinute: 10, api: "generate" },
 ];
 
 export function geminiModel(id: string): GeminiModelDef | undefined {
