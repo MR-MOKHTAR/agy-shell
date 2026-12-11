@@ -87,9 +87,9 @@ function sttProgressText(t: TFunction, p: SttProgress): string {
     case "local":
       return t("stt.progress.local", { model: p.model, percent: fa(p.percent) });
     case "live":
-      return p.state === "retrying" && p.attempt
-        ? t("stt.progress.live.retryingN", { model: p.model, n: fa(p.attempt) })
-        : t(`stt.progress.live.${p.state}` as const, { model: p.model, percent: fa(p.percent) });
+      if (p.state === "retrying" && p.attempt) return t("stt.progress.live.retryingN", { model: p.model, n: fa(p.attempt) });
+      if (p.mic && p.state === "listening") return t("stt.progress.live.listeningMic", { model: p.model });
+      return t(`stt.progress.live.${p.state}` as const, { model: p.model, percent: fa(p.percent) });
   }
 }
 

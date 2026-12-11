@@ -246,6 +246,12 @@ pub async fn stt_gemini_live(
     pace: Option<f64>,
     on_event: Channel<live::LiveEvent>,
 ) -> Result<live::LiveResult, String> {
+    // A recording's blocks are taken first, so that they are let go whatever happens next.
+    let path = path.filter(|p| !p.trim().is_empty());
+    let stream = match path {
+        Some(_) => None,
+        None => Some(state.live_tap.lock().map_err(|e| e.to_string())?.take().ok_or("not_recording")?),
+    };
     let keys: Vec<live::LiveKey> = key_ids
         .iter()
         .filter_map(|id| {
@@ -256,11 +262,6 @@ pub async fn stt_gemini_live(
         return Err("no_keys".into());
     }
     let cfg = live::LiveConfig { keys, model, language_codes, mode };
-    let path = path.filter(|p| !p.trim().is_empty());
-    let stream = match path {
-        Some(_) => None,
-        None => Some(state.live_tap.lock().map_err(|e| e.to_string())?.take().ok_or("not_recording")?),
-    };
     let cancel = Arc::new(AtomicBool::new(false));
     if let Ok(mut g) = state.runs.lock() {
         g.push((run_id.clone(), cancel.clone()));

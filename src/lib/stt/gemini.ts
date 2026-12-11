@@ -11,8 +11,9 @@
  * once more on another key; it is delivered, marked incomplete, only if
  * nothing does better. Another model never takes over on its own.
  *
- * Gemini Transcribe Live is fed the file over the Live API in Rust
- * (src-tauri/src/stt/live.rs), which handles its keys, retries and sessions.
+ * Gemini Transcribe Live is fed the file, or the recording while it runs, over the Live API
+ * in Rust (src-tauri/src/stt/live.rs and live_core.rs), which handles its keys, retries and
+ * sessions.
  */
 import {
   type GeminiModelDef,
@@ -53,7 +54,8 @@ import {
   recordRequest,
   refundRequest,
 } from "./usage";
-import { SttError, type SttProgress, type SttResult, type SttRunControl } from "./types";
+import { useRecorder } from "./recorder";
+import { type LiveStage, SttError, type SttProgress, type SttResult, type SttRunControl } from "./types";
 
 const OVERLOAD_RETRY_MS = [5_000, 10_000];
 const OVERLOAD_COOLDOWN_MS = 20_000;
@@ -328,7 +330,7 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
 
   const model = geminiModel(settings.geminiModel);
   if (!model) throw new SttError("no_models");
-  if (model.api === "live") return runLive(args, model, keys);
+  if (model.api === "live") return runLive({ path: part.path, settings, control, runId, onProgress, onText }, model, keys);
 
   const uploads = new Map<string, UploadedFile>();
   let best: PartialTranscript | null = null;
@@ -490,18 +492,55 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
   throw new SttError("no_usable_keys");
 }
 
+interface LiveArgs {
+  /** The file to feed, or null for the recording that is running (see `transcribeRecordingLive`). */
+  path: string | null;
+  settings: SttSettings;
+  control: SttRunControl;
+  runId: string;
+  onProgress: (p: SttProgress) => void;
+  onText: (text: string) => void;
+}
+
 /**
- * Gemini Transcribe Live: the file is fed to the Live API at the chosen pace. Rust tries the
- * keys in order, reconnects after a drop or a busy moment, resends what was not written yet and
- * starts a new session at a pause before the 10-minute limit; this side shows its progress,
- * keeps the key counters and returns the text.
+ * Whether Gemini Transcribe Live can write a recording while it runs: it is the picked Gemini
+ * model and at least one key can still be used with it today.
+ */
+export async function liveRecordingReady(settings: SttSettings): Promise<boolean> {
+  if (settings.engine !== "gemini") return false;
+  const model = geminiModel(settings.geminiModel);
+  if (model?.api !== "live") return false;
+  const keys = (await listKeys()).gemini;
+  return keys.some((k) => availability(k.id, model.id, model.dailyLimit, model.perMinute).ok);
+}
+
+/**
+ * Writes the recording that `record_start` started with `live`, as it is recorded. Returns once
+ * the recording has stopped and its last words are written. Throws `SttError("not_recording")`
+ * when the recording stopped before this run could join it; the file is then whole and can be
+ * transcribed like any other.
+ */
+export async function transcribeRecordingLive(args: Omit<LiveArgs, "path">): Promise<SttResult> {
+  const keys = (await listKeys()).gemini;
+  if (!keys.length) throw new SttError("no_keys", "gemini");
+  const model = geminiModel(args.settings.geminiModel);
+  if (model?.api !== "live") throw new SttError("no_models");
+  return runLive({ ...args, path: null }, model, keys);
+}
+
+/**
+ * Gemini Transcribe Live: the file is fed to the Live API at the chosen pace, or the recording
+ * as it is recorded. Rust tries the keys in order, reconnects after a drop or a busy moment,
+ * resends what was not written yet and starts a new session at a pause before the 10-minute
+ * limit (src-tauri/src/stt/live_core.rs); this side shows its progress, keeps the key counters
+ * and returns the text.
  */
 async function runLive(
-  { prepared, settings, control, runId, onProgress, onText }: GeminiRunArgs,
+  { path, settings, control, runId, onProgress, onText }: LiveArgs,
   model: GeminiModelDef,
   keys: KeyMeta[],
 ): Promise<SttResult> {
-  const part = prepared.parts[0];
+  const mic = path === null;
   const usable = keys.filter((k) => availability(k.id, model.id, model.dailyLimit, model.perMinute).ok);
   if (!usable.length) throw new SttError("quota_exhausted");
   const label = (id?: string | null) => keys.find((k) => k.id === id)?.label;
@@ -510,14 +549,34 @@ async function runLive(
   let finals = "";
   let interim = "";
   let percent = 0;
-  let state: "connecting" | "listening" | "rotating" | "retrying" | "finishing" = "connecting";
+  let state: LiveStage = mic ? "listening" : "connecting";
   let attempt = 0;
   let keyLabel: string | undefined;
+  // A recording that has stopped: what is left is its last words.
+  let ended = false;
   const show = () => onText([finals, interim].filter(Boolean).join(finals && interim ? " " : ""));
   const report = () =>
-    onProgress({ stage: "live", model: model.label, state, percent, ...(attempt ? { attempt } : {}) });
+    onProgress({
+      stage: "live",
+      model: model.label,
+      state,
+      percent,
+      ...(attempt ? { attempt } : {}),
+      ...(mic ? { mic } : {}),
+    });
+  const settle = () => (ended || percent >= 100 ? "finishing" : "listening");
 
   report();
+  const unwatch = mic
+    ? useRecorder.subscribe((r) => {
+        if (ended || (r.status !== "stopping" && r.status !== "idle")) return;
+        ended = true;
+        if (state === "listening") {
+          state = "finishing";
+          report();
+        }
+      })
+    : () => {};
   control.onCancel = () => void geminiStreamCancel(liveId).catch(() => {});
   let result;
   try {
@@ -525,7 +584,7 @@ async function runLive(
       {
         keyIds: usable.map((k) => k.id),
         runId: liveId,
-        path: part.path,
+        path,
         model: model.id,
         languageCodes: LIVE_LANGUAGE_CODES[settings.liveLanguage] ?? [],
         mode: settings.transcribeMode === "smart" ? "SMART" : "VERBATIM",
@@ -552,19 +611,28 @@ async function runLive(
             else coolDown(ev.keyId, model.id, 10 * 60_000);
             return;
           case "state":
+            if (state === "stopped") return;
             if (ev.state === "open") {
               if (ev.keyId) {
                 recordRequest(ev.keyId, model.id);
                 keyLabel = label(ev.keyId) ?? keyLabel;
               }
               attempt = 0;
-              state = percent >= 100 ? "finishing" : "listening";
+              state = settle();
+            } else if (ev.state === "waiting") {
+              // No session is needed while the microphone hears nothing.
+              if (!mic) return;
+              attempt = 0;
+              state = settle();
             } else if (ev.state === "connecting") state = "connecting";
             else if (ev.state === "rotating") state = "rotating";
             else if (ev.state === "retrying") {
               state = "retrying";
               attempt = ev.attempt ?? attempt;
-            }
+            } else if (ev.state === "failed" && mic && !ended) {
+              // The recording goes on and is kept; the run returns when it stops.
+              state = "stopped";
+            } else return;
             report();
             return;
         }
@@ -573,9 +641,11 @@ async function runLive(
   } catch (e) {
     if (control.cancelled || String(e) === "cancelled") throw new SttError("cancelled");
     if (String(e) === "no_keys") throw new SttError("no_usable_keys");
+    if (String(e) === "not_recording") throw new SttError("not_recording");
     throw new SttError("audio_read", String(e));
   } finally {
     control.onCancel = undefined;
+    unwatch();
   }
   if (control.cancelled) throw new SttError("cancelled");
 
