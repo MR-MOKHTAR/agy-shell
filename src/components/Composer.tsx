@@ -17,6 +17,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
 import { QuotaRingButton } from "@/components/QuotaIndicator";
 import { SttEnginePicker } from "@/components/SttEnginePicker";
+import { SttModelPicker } from "@/components/SttModelPicker";
 import { TaskPicker } from "@/components/TaskPicker";
 import {
   DropdownMenu,
@@ -334,7 +335,9 @@ export function Composer({ large = false }: { large?: boolean }) {
               </TooltipContent>
             </Tooltip>
           )}
-          {!usesOtherEngine && (
+          {usesOtherEngine ? (
+            <SttModelPicker />
+          ) : (
             <>
               <ModelPicker variant="plain" />
               <QuotaRingButton />

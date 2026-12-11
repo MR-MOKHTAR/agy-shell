@@ -1071,6 +1071,25 @@
         "local": "Cohere Transcribe or Whisper on this computer"
       }
     },
+    "modelPicker": {
+      "aria": "Choose the speech-to-text model",
+      "heading": {
+        "gemini": "Which Gemini model goes first?",
+        "groq": "Which Whisper model on Groq?",
+        "local": "Which local model?"
+      },
+      "groq": {
+        "whisper-large-v3-turbo": "Faster, enough for most audio",
+        "whisper-large-v3": "Slower, a little more accurate"
+      },
+      "geminiOff": "Off in settings; picking it turns it on",
+      "geminiNote": "The chosen model is tried first. When its daily quota runs out, the next models take over in the order set in settings.",
+      "noneOn": "No model is on",
+      "noModel": "No model downloaded",
+      "downloadModel": "Download a model in settings",
+      "moreModels": "Download more models",
+      "runsOn": "Runs on"
+    },
     "keys": {
       "none": "No keys yet.",
       "duplicate": "This key is already added.",
