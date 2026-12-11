@@ -2,12 +2,12 @@
  * Runs a transcription with the engine chosen in settings (Gemini, Groq or the
  * local engine). agy itself is not handled here: it goes through run_agy.
  */
-import { buildDirectTranscribePrompt, type TranscribeStyle } from "../tasks";
 import { prepareAudio, releaseAudio, type Prepared } from "./api";
 import type { SttEngine, SttSettings } from "./catalog";
 import { runGemini } from "./gemini";
 import { runGroq } from "./groq";
 import { runLocal } from "./local";
+import { geminiTranscriptionPrompt, recordingLabels } from "./prompts";
 import { SttError, type SttProgress, type SttResult, type SttRunControl } from "./types";
 
 export * from "./types";
@@ -18,7 +18,6 @@ export interface TranscribeArgs {
   path: string;
   /** The user's note about the recording (names, books, terms). */
   note?: string;
-  style?: TranscribeStyle;
   settings: SttSettings;
   runId: string;
   control: SttRunControl;
@@ -40,14 +39,15 @@ export async function transcribe(args: TranscribeArgs): Promise<SttResult> {
 
     switch (engine) {
       case "gemini": {
-        const custom = settings.geminiPrompt;
+        const labels = recordingLabels(args.path, args.note);
+        const durationSecs = prepared.durationSecs;
         return await runGemini({
           prepared,
           settings,
           control,
           onProgress,
           promptFor: (model) =>
-            buildDirectTranscribePrompt(model.group === "primary" ? custom : "", args.style, args.note),
+            geminiTranscriptionPrompt({ lite: model.group === "lite", durationSecs: durationSecs ?? undefined, style: settings.geminiStyle, labels }),
         });
       }
       case "groq":

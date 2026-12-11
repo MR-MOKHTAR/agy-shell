@@ -1081,11 +1081,11 @@
       "resetNote": "Counts restart at midnight California time (day {{day}}).",
       "resetCounts": "Reset counts",
       "prompt": {
-        "label": "Prompt for the first group",
-        "hint": "For Hydrogen, 3.8, 3.6 and 3 Flash Preview. Empty uses the app's own transcription prompt. {{rules}} is the task's style and {{note}} your note about the file.",
-        "editDefault": "Edit the default prompt",
-        "useDefault": "Back to default",
-        "placeholder": "Empty = the app's default prompt"
+        "about": "Gemini models get the speech bot's own prompts: Flash Lite its light prompt, and the strong models the plain transcription prompt for audio up to 3 minutes and, for longer audio, the prompt of the style chosen here. The file name and your note are added only to help spell names and terms. Gemini Transcribe 1, Groq and the local engine don't get this prompt.",
+        "label": "Long-audio transcript style",
+        "hint": "The same choice as the transcript style in the bot.",
+        "tidy": "Tidy (bot default)",
+        "classic": "Classic (correction prompt)"
       },
       "mode": {
         "label": "Gemini Transcribe 1 style",

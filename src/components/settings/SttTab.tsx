@@ -18,10 +18,8 @@ import { toast } from "sonner";
 import { PageHeader, Row } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { fa, formatSize } from "@/lib/rtl";
 import { updateSttSettings, useApp } from "@/lib/store";
 import {
@@ -46,7 +44,6 @@ import {
 } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
 import { clearKey, markInvalid, resetUsage, useSttUsage } from "@/lib/stt/usage";
-import { DIRECT_TRANSCRIBE_PROMPT } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 /** Keys are shared by every part of the tab, so one hook loads them and hands out a reload. */
@@ -333,46 +330,22 @@ function GeminiModels({ keyCount }: { keyCount: number }) {
 
 function GeminiPrompt() {
   const { t } = useTranslation();
-  const prompt = useApp((s) => s.settings.stt.geminiPrompt);
+  const style = useApp((s) => s.settings.stt.geminiStyle);
   const mode = useApp((s) => s.settings.stt.transcribeMode);
   return (
     <>
-      <div className="flex flex-col gap-2 py-3.5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <Label htmlFor="stt-gemini-prompt" className="text-sm">
-              {t("stt.gemini.prompt.label")}
-            </Label>
-            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{t("stt.gemini.prompt.hint", { rules: "{{transcribe_rules}}", note: "{{text}}" })}</p>
-          </div>
-          <div className="flex gap-1.5">
-            {!prompt.trim() && (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => updateSttSettings({ geminiPrompt: DIRECT_TRANSCRIBE_PROMPT })}
-              >
-                {t("stt.gemini.prompt.editDefault")}
-              </Button>
-            )}
-            {prompt.trim() && (
-              <Button type="button" variant="outline" size="xs" onClick={() => updateSttSettings({ geminiPrompt: "" })}>
-                <RotateCcw />
-                {t("stt.gemini.prompt.useDefault")}
-              </Button>
-            )}
-          </div>
-        </div>
-        <Textarea
-          id="stt-gemini-prompt"
-          value={prompt}
-          onChange={(e) => updateSttSettings({ geminiPrompt: e.target.value })}
-          placeholder={t("stt.gemini.prompt.placeholder")}
-          dir="auto"
-          className="max-h-80 min-h-28 font-mono text-xs leading-5"
-        />
-      </div>
+      <p className="py-3 text-xs leading-5 text-muted-foreground">{t("stt.gemini.prompt.about")}</p>
+      <Row label={t("stt.gemini.prompt.label")} hint={t("stt.gemini.prompt.hint")}>
+        <Select value={style} onValueChange={(v) => updateSttSettings({ geminiStyle: v as "tidy" | "classic" })}>
+          <SelectTrigger className="min-w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper">
+            <SelectItem value="tidy">{t("stt.gemini.prompt.tidy")}</SelectItem>
+            <SelectItem value="classic">{t("stt.gemini.prompt.classic")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </Row>
       <Row label={t("stt.gemini.mode.label")} hint={t("stt.gemini.mode.hint")}>
         <Select value={mode} onValueChange={(v) => updateSttSettings({ transcribeMode: v as "verbatim" | "smart" })}>
           <SelectTrigger className="min-w-40">

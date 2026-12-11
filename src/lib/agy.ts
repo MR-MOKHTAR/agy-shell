@@ -616,7 +616,6 @@ async function executeTurn({
         engine: sttEngine,
         path: file.path,
         note: text,
-        style: task.transcribeStyle,
         settings: useApp.getState().settings.stt,
         runId,
         control,

@@ -5,6 +5,7 @@
  * the first group is tried first, the next model takes over when a model's day
  * is spent on every key, and Lite is the last resort.
  */
+import type { SttPromptStyle } from "./prompts";
 
 export type SttEngine = "agy" | "gemini" | "groq" | "local";
 
@@ -91,8 +92,8 @@ export interface SttSettings {
   engine: SttEngine;
   /** Order and on/off of the Gemini models; the run walks them top to bottom. */
   geminiModels: GeminiModelPref[];
-  /** Prompt for the first group of models; empty = the built-in transcription prompt. */
-  geminiPrompt: string;
+  /** Long-audio prompt of the strong Gemini models, as in the speech bot: tidy, or the classic correction prompt. */
+  geminiStyle: SttPromptStyle;
   transcribeMode: TranscribeMode;
   groqModel: string;
   groqLanguage: GroqLanguage;
@@ -107,7 +108,7 @@ export interface SttSettings {
 export const DEFAULT_STT_SETTINGS: SttSettings = {
   engine: "agy",
   geminiModels: GEMINI_MODELS.map((m) => ({ id: m.id, enabled: true })),
-  geminiPrompt: "",
+  geminiStyle: "tidy",
   transcribeMode: "verbatim",
   groqModel: "whisper-large-v3-turbo",
   groqLanguage: "auto",
@@ -138,7 +139,8 @@ export function normalizeSttSettings(raw: Partial<SttSettings> | undefined): Stt
   if (!["auto", "cpu", "gpu"].includes(merged.localDevice)) merged.localDevice = "auto";
   if (merged.transcribeMode !== "smart") merged.transcribeMode = "verbatim";
   if (!Number.isFinite(merged.localThreads) || merged.localThreads < 0) merged.localThreads = 0;
-  if (typeof merged.geminiPrompt !== "string") merged.geminiPrompt = "";
+  if (merged.geminiStyle !== "classic") merged.geminiStyle = "tidy";
+  delete (merged as { geminiPrompt?: unknown }).geminiPrompt;
   return merged;
 }
 
