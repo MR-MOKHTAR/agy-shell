@@ -178,6 +178,36 @@ export function geminiRequest(
   return invoke<HttpReply>("stt_gemini_request", { keyId, method, path, body: body ?? null, timeoutSecs: timeoutSecs ?? null });
 }
 
+/**
+ * A generateContent answer streamed as it is written (`streamGenerateContent?alt=sse`).
+ * `onChunk` gets each event's JSON text; the reply's body is all the events as one JSON array,
+ * or the service's error body when the status is not 2xx. Stop it with `geminiStreamCancel`.
+ */
+export function geminiStream(
+  keyId: string,
+  streamId: string,
+  path: string,
+  body: unknown,
+  onChunk: (json: string) => void,
+  timeoutSecs?: number,
+): Promise<HttpReply> {
+  const ch = new Channel<string>();
+  ch.onmessage = onChunk;
+  return invoke<HttpReply>("stt_gemini_stream", {
+    keyId,
+    streamId,
+    path,
+    body,
+    timeoutSecs: timeoutSecs ?? null,
+    onChunk: ch,
+  });
+}
+
+/** Stops a Gemini stream; the backend keeps its cancel flag with the local runs' flags. */
+export function geminiStreamCancel(streamId: string): Promise<void> {
+  return invoke("local_stt_cancel", { runId: streamId });
+}
+
 export function groqTranscribe(
   keyId: string,
   path: string,

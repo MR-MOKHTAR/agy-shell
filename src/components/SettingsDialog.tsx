@@ -1,4 +1,14 @@
-import { Archive, AudioLines, Paintbrush, ScrollText, SlidersHorizontal, Sparkles, Terminal, X } from "lucide-react";
+import {
+  Archive,
+  ArrowUpCircle,
+  AudioLines,
+  Paintbrush,
+  ScrollText,
+  SlidersHorizontal,
+  Sparkles,
+  Terminal,
+  X,
+} from "lucide-react";
 import { useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
@@ -9,6 +19,7 @@ import { BackupTab } from "@/components/settings/BackupTab";
 import { ModelTab } from "@/components/settings/ModelTab";
 import { PromptsTab } from "@/components/settings/PromptsTab";
 import { SttTab } from "@/components/settings/SttTab";
+import { UpdatesTab } from "@/components/settings/UpdatesTab";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
@@ -32,6 +43,7 @@ const TABS: TabDef[] = [
   { id: "appearance", icon: <Paintbrush className="size-4 shrink-0" /> },
   { id: "prompts", icon: <ScrollText className="size-4 shrink-0" /> },
   { id: "backup", icon: <Archive className="size-4 shrink-0" /> },
+  { id: "updates", icon: <ArrowUpCircle className="size-4 shrink-0" /> },
   { id: "advanced", icon: <SlidersHorizontal className="size-4 shrink-0" /> },
 ];
 
@@ -44,7 +56,6 @@ export function SettingsDialog() {
   const updateAvailable = useAgyStatus((s) => !!s.info?.version && !s.info.error && !!s.update?.available);
   const currentAppVersion = useAppUpdate((s) => s.currentVersion);
   const availableAppVersion = useAppUpdate((s) => s.availableVersion);
-  const openAppUpdateDialog = useAppUpdate((s) => s.openDialog);
 
   useEffect(() => {
     if (currentAppVersion === null) {
@@ -114,7 +125,8 @@ export function SettingsDialog() {
                     >
                       {tab.icon}
                       <span className="truncate">{label}</span>
-                      {tab.id === "agy" && updateAvailable && (
+                      {((tab.id === "agy" && updateAvailable) ||
+                        (tab.id === "updates" && (updateAvailable || !!availableAppVersion))) && (
                         <span
                           aria-hidden="true"
                           className="ms-auto size-2 shrink-0 rounded-full bg-primary"
@@ -126,35 +138,25 @@ export function SettingsDialog() {
                 </Tooltip>
               );
             })}
-            <DialogDescription
-              className="mt-auto flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-border px-3 pt-2.5 pb-1 text-xs text-muted-foreground"
-              dir="ltr"
-            >
-              <span>AgyShell {appVersion}</span>
-              {availableAppVersion && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={openAppUpdateDialog}
-                      aria-label={t("appUpdate.toastAvailable", { version: availableAppVersion })}
-                      className="cursor-pointer rounded text-primary/85 transition-colors outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
-                    >
-                      → {availableAppVersion}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side={isRtl ? "left" : "right"}>
+            <DialogDescription className="mt-auto border-t border-border pt-2 text-xs">
+              <button
+                type="button"
+                onClick={() => set({ settingsTab: "updates" })}
+                className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start transition-colors outline-none hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <bdi dir="ltr">AgyShell {appVersion}</bdi>
+                <span className={cn("font-medium", availableAppVersion ? "text-primary" : "text-primary/80")}>
+                  {availableAppVersion ? (
                     <Trans
-                      i18nKey="appUpdate.headerTooltip"
+                      i18nKey="settings.updates.footerAvailable"
                       values={{ version: availableAppVersion }}
-                      components={{
-                        brand: <bdi dir="ltr" />,
-                        ver: <bdi dir="ltr" className="font-mono" />,
-                      }}
+                      components={{ ver: <bdi dir="ltr" className="font-mono" /> }}
                     />
-                  </TooltipContent>
-                </Tooltip>
-              )}
+                  ) : (
+                    t("settings.updates.footerCheck")
+                  )}
+                </span>
+              </button>
             </DialogDescription>
           </nav>
 
@@ -169,6 +171,7 @@ export function SettingsDialog() {
               {activeTab === "agy" && <AgyTab open={open} />}
               {activeTab === "appearance" && <AppearanceTab />}
               {activeTab === "backup" && <BackupTab />}
+              {activeTab === "updates" && <UpdatesTab />}
               {activeTab === "advanced" && <AdvancedTab />}
             </div>
           )}

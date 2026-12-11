@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -15,7 +16,7 @@ import {
 import { fa } from "@/lib/rtl";
 import { focusInput, updateSttSettings, useApp } from "@/lib/store";
 import { pickLocalEngine } from "@/lib/stt/local";
-import { GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
+import { GEMINI_LIVE_MODEL, GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
 import { cn } from "@/lib/utils";
 
@@ -128,6 +129,18 @@ export const SttModelPicker = memo(function SttModelPicker() {
               })}
             </DropdownMenuRadioGroup>
             <p className="px-2 pt-1 pb-1.5 text-xs leading-5 text-muted-foreground">{t("stt.modelPicker.geminiNote")}</p>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem
+              checked={stt.liveRecording}
+              onCheckedChange={(v) => updateSttSettings({ liveRecording: !!v })}
+              onSelect={(e) => e.preventDefault()}
+              className="flex-col items-start gap-0"
+            >
+              <span>{t("stt.record.liveToggle")}</span>
+              <span className="text-xs text-muted-foreground">
+                <bdi dir="ltr">{GEMINI_LIVE_MODEL.label}</bdi> · {t("stt.record.liveToggleHint")}
+              </span>
+            </DropdownMenuCheckboxItem>
           </>
         )}
 

@@ -30,7 +30,15 @@ function coerceBackgroundId(id?: string): BackgroundId {
 }
 export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
-export type SettingsTab = "model" | "stt" | "agy" | "appearance" | "prompts" | "backup" | "advanced";
+export type SettingsTab =
+  | "model"
+  | "stt"
+  | "agy"
+  | "appearance"
+  | "prompts"
+  | "backup"
+  | "updates"
+  | "advanced";
 export type ExportFormat = "docx" | "pdf" | "txt" | "md";
 export interface ChatGroup {
   id: string;

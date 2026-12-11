@@ -5,7 +5,9 @@
 
 pub mod audio;
 pub mod keys;
+pub mod live;
 pub mod local;
+pub mod record;
 pub mod remote;
 
 use std::path::PathBuf;
@@ -14,7 +16,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::State;
+use tauri::ipc::Channel;
+use tauri::{Manager, State};
 
 use keys::{KeyList, KeyMeta, KeyStore, Provider};
 
@@ -34,6 +37,8 @@ pub struct SttState {
     pub(crate) download: Mutex<Option<Arc<AtomicBool>>>,
     /// Cancel flags of running local transcriptions, by run id.
     pub(crate) runs: Mutex<Vec<(String, Arc<AtomicBool>)>>,
+    /// The microphone recording, when one is running.
+    pub(crate) recording: Mutex<Option<record::Recording>>,
 }
 
 impl Default for SttState {
@@ -43,6 +48,7 @@ impl Default for SttState {
             keys: KeyStore::new(path),
             download: Mutex::new(None),
             runs: Mutex::new(Vec::new()),
+            recording: Mutex::new(None),
         }
     }
 }
@@ -59,6 +65,11 @@ impl SttState {
             for (_, f) in g.iter() {
                 f.store(true, Ordering::SeqCst);
             }
+        }
+        // Finish the file so a recording in progress stays playable.
+        if let Some(rec) = self.recording.lock().ok().and_then(|mut g| g.take()) {
+            rec.cancel_live();
+            let _ = rec.stop();
         }
     }
 }
@@ -180,6 +191,40 @@ pub async fn stt_gemini_request(
     .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
 }
 
+/// One Gemini answer streamed as it is written: each server-sent event goes to `on_chunk`.
+/// `stream_id` can be stopped with `local_stt_cancel`, which sets any run's cancel flag by id.
+#[tauri::command]
+pub async fn stt_gemini_stream(
+    state: State<'_, SttState>,
+    key_id: String,
+    stream_id: String,
+    path: String,
+    body: serde_json::Value,
+    timeout_secs: Option<u64>,
+    on_chunk: Channel<String>,
+) -> Result<remote::HttpReply, remote::RemoteError> {
+    let key = state
+        .keys
+        .secret(Provider::Gemini, &key_id)
+        .map_err(remote::RemoteError::invalid)?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    if let Ok(mut g) = state.runs.lock() {
+        g.push((stream_id.clone(), cancel.clone()));
+    }
+    let flag = cancel.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        remote::gemini_stream(&key, &path, &body, timeout_secs.unwrap_or(300), &flag, |ev| {
+            let _ = on_chunk.send(ev.to_string());
+        })
+    })
+    .await
+    .map_err(|e| remote::RemoteError::invalid(e.to_string()));
+    if let Ok(mut g) = state.runs.lock() {
+        g.retain(|(id, _)| id != &stream_id);
+    }
+    result?
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn stt_groq_transcribe(
@@ -233,4 +278,120 @@ pub async fn stt_key_test(
     })
     .await
     .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
+}
+
+// ---- microphone recording --------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn record_devices() -> Result<Vec<record::InputDevice>, String> {
+    tauri::async_runtime::spawn_blocking(record::devices)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// The folder recordings go to when the user has not picked one.
+fn default_recordings_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
+    app.path()
+        .audio_dir()
+        .ok()
+        .map(|d| d.join("AgyShell Recordings"))
+        .or_else(|| crate::agy::home_dir().map(|h| h.join(".agyshell").join("recordings")))
+}
+
+#[tauri::command]
+pub fn record_default_folder(app: tauri::AppHandle) -> Option<String> {
+    default_recordings_dir(&app).map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Starts recording from the microphone; events (level, live text) go to `on_event`.
+#[tauri::command]
+pub async fn record_start(
+    app: tauri::AppHandle,
+    state: State<'_, SttState>,
+    options: record::RecordOptions,
+    on_event: Channel<record::RecEvent>,
+) -> Result<record::Started, String> {
+    if state.recording.lock().map_err(|e| e.to_string())?.is_some() {
+        return Err("busy".into());
+    }
+    let dir = match options.folder.as_deref().map(str::trim).filter(|f| !f.is_empty()) {
+        Some(f) => PathBuf::from(f),
+        None => default_recordings_dir(&app).ok_or("no folder for recordings")?,
+    };
+    let path = record::unique_path(&dir, &record::safe_file_name(&options.name));
+    let live = match &options.live {
+        Some(req) => {
+            let keys: Vec<live::LiveKey> = req
+                .key_ids
+                .iter()
+                .filter_map(|id| {
+                    state
+                        .keys
+                        .secret(Provider::Gemini, id)
+                        .ok()
+                        .map(|secret| live::LiveKey { id: id.clone(), secret })
+                })
+                .collect();
+            if keys.is_empty() {
+                return Err("no_keys".into());
+            }
+            Some(live::LiveConfig {
+                keys,
+                model: req.model.clone(),
+                language_codes: req.language_codes.clone(),
+                mode: req.mode.clone(),
+            })
+        }
+        None => None,
+    };
+    let (rec, started) =
+        tauri::async_runtime::spawn_blocking(move || record::start(path, &options, live, on_event))
+            .await
+            .map_err(|e| e.to_string())??;
+    let mut g = state.recording.lock().map_err(|e| e.to_string())?;
+    if g.is_some() {
+        rec.cancel_live();
+        let _ = rec.stop();
+        return Err("busy".into());
+    }
+    *g = Some(rec);
+    Ok(started)
+}
+
+#[tauri::command]
+pub fn record_pause(state: State<'_, SttState>, paused: bool) -> Result<(), String> {
+    match state.recording.lock().map_err(|e| e.to_string())?.as_ref() {
+        Some(r) => {
+            r.set_paused(paused);
+            Ok(())
+        }
+        None => Err("not_recording".into()),
+    }
+}
+
+/// Stops the recording and returns the finished file.
+#[tauri::command]
+pub async fn record_stop(state: State<'_, SttState>) -> Result<record::Summary, String> {
+    let rec = state
+        .recording
+        .lock()
+        .map_err(|e| e.to_string())?
+        .take()
+        .ok_or("not_recording")?;
+    tauri::async_runtime::spawn_blocking(move || rec.stop())
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Stops the recording and deletes its file.
+#[tauri::command]
+pub async fn record_discard(state: State<'_, SttState>) -> Result<(), String> {
+    let Some(rec) = state.recording.lock().map_err(|e| e.to_string())?.take() else {
+        return Ok(());
+    };
+    rec.cancel_live();
+    let path = rec.path.clone();
+    let _ = tauri::async_runtime::spawn_blocking(move || rec.stop()).await;
+    let _ = std::fs::remove_file(path);
+    Ok(())
 }

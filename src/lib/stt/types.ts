@@ -13,7 +13,11 @@ export type SttProgress =
   | { stage: "transcribe"; model: string; key?: string; attempt?: number; part?: number; parts?: number }
   | { stage: "retry"; model: string; key: string; attempt: number }
   | { stage: "wait"; model: string; seconds: number }
-  | { stage: "local"; model: string; percent: number };
+  | { stage: "local"; model: string; percent: number }
+  | { stage: "live"; state: LiveStage; attempt?: number };
+
+/** Where a live transcription stands, as the chat shows it. */
+export type LiveStage = "connecting" | "listening" | "idle" | "paused" | "rotating" | "retrying" | "failed" | "finishing";
 
 export interface SttResult {
   text: string;

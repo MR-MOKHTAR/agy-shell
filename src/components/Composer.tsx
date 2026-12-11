@@ -16,6 +16,7 @@ import { Chip } from "@/components/Chip";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
 import { QuotaRingButton } from "@/components/QuotaIndicator";
+import { RecordBar, RecordButton } from "@/components/RecordBar";
 import { SttEnginePicker } from "@/components/SttEnginePicker";
 import { SttModelPicker } from "@/components/SttModelPicker";
 import { TaskPicker } from "@/components/TaskPicker";
@@ -29,7 +30,7 @@ import {
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isRtlLang } from "@/i18n";
-import { cancelActiveRun, runFromComposer } from "@/lib/agy";
+import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
 import { pickAudioFile, pickTextFile, readClipboardText } from "@/lib/io";
 import { countWords, fa } from "@/lib/rtl";
 import { focusInput, INPUT_ID, useActiveTask, useApp } from "@/lib/store";
@@ -222,6 +223,7 @@ export function Composer({ large = false }: { large?: boolean }) {
     >
       {/* Main rounded input box */}
       <section className={cn("composer relative w-full overflow-hidden", dragging && "min-h-28")}>
+        {isAudio && <RecordBar />}
         <div dir="ltr" className="flex items-end gap-1.5 py-2 pl-3.5 pr-2">
           <textarea
             id={INPUT_ID}
@@ -254,6 +256,7 @@ export function Composer({ large = false }: { large?: boolean }) {
             <AttachmentChip file={file} disabled={busy} onRemove={() => setFile(null)} className="shrink-0" />
           )}
 
+          {isAudio && !file && inTauri && <RecordButton disabled={busy} />}
           <SendButton ready={ready} />
         </div>
 

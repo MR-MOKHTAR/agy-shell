@@ -1,6 +1,6 @@
 [package]
 name = "agyshell"
-version = "0.4.3"
+version = "0.5.0"
 description = "AgyShell — a desktop front-end for the Antigravity CLI (agy)"
 license = "MIT"
 authors = ["mtr"]
@@ -33,6 +33,11 @@ symphonia = { version = "0.5", default-features = false, features = ["aac", "adp
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-single-instance = "2"
+cpal = "0.15"
+nnnoiseless = { version = "0.5", default-features = false }
+tungstenite = { version = "0.24", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "0.26"
 
 [profile.release]
 codegen-units = 1

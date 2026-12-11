@@ -4,7 +4,8 @@
  * Groq takes at most 25 MB per request, so the Rust side splits longer audio at
  * quiet points into parts of about ten minutes. Parts go one after another;
  * each part tries the keys in order, resting a key that hit its limit and
- * retrying an overloaded service with a short wait.
+ * retrying an overloaded service with a short wait. Groq's transcription API has
+ * no streaming, so the chat shows each part's text as soon as that part is done.
  */
 import { GROQ_MODELS, type SttSettings } from "./catalog";
 import { getGroqTranscriptionPrompt, normalizeGroqTranscript, type GroqTranscriptionLanguage } from "./groqPolicy";
@@ -40,9 +41,11 @@ export interface GroqRunArgs {
   settings: SttSettings;
   control: SttRunControl;
   onProgress: (p: SttProgress) => void;
+  /** The parts written so far; Whisper on Groq answers a part at once, it has no streaming. */
+  onText: (text: string) => void;
 }
 
-export async function runGroq({ prepared, settings, control, onProgress }: GroqRunArgs): Promise<SttResult> {
+export async function runGroq({ prepared, settings, control, onProgress, onText }: GroqRunArgs): Promise<SttResult> {
   const keys = (await listKeys()).groq;
   if (!keys.length) throw new SttError("no_keys", "groq");
   const model = GROQ_MODELS.find((m) => m.id === settings.groqModel) ?? GROQ_MODELS[0];
@@ -99,6 +102,7 @@ export async function runGroq({ prepared, settings, control, onProgress }: GroqR
               text = "";
             }
             texts.push(normalizeGroqTranscript(text, language));
+            if (prepared.parts.length > 1) onText(texts.filter(Boolean).join("\n\n").trim());
             usedKey = key.label;
             done = true;
             break;
