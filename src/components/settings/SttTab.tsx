@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { pickDirectory } from "@/lib/io";
 import { fa, formatSize } from "@/lib/rtl";
 import { updateSttSettings, useApp } from "@/lib/store";
 import {
@@ -39,7 +40,10 @@ import {
 } from "@/lib/stt/api";
 import {
   COHERE_LANGUAGES,
+  GEMINI_LIVE_MODEL,
   GEMINI_MODELS,
+  LIVE_LANGUAGES,
+  type LiveLanguage,
   GROQ_MODELS,
   LOCAL_ENGINE_LABELS,
   LOCAL_MODEL_LABELS,
@@ -47,6 +51,7 @@ import {
   STT_ENGINES,
 } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
+import { defaultRecordingsFolder, type InputDevice, listInputDevices } from "@/lib/stt/recorder";
 import { clearKey, markInvalid, resetUsage, useSttUsage } from "@/lib/stt/usage";
 import { cn } from "@/lib/utils";
 
@@ -698,6 +703,154 @@ function LocalOptions() {
   );
 }
 
+const DEFAULT_DEVICE = "__default__";
+
+function MinutesInput({ value, onChange, id }: { value: number; onChange: (v: number) => void; id: string }) {
+  return (
+    <Input
+      id={id}
+      type="number"
+      min={0}
+      max={600}
+      value={value}
+      onChange={(e) => onChange(Math.max(0, Math.min(600, Math.round(Number(e.target.value) || 0))))}
+      className="w-24 text-center tabular-nums"
+      dir="ltr"
+    />
+  );
+}
+
+/** Microphone, folder, sound clean-up, automatic stop and live transcription. */
+function RecordingOptions() {
+  const { t } = useTranslation();
+  const stt = useApp((s) => s.settings.stt);
+  const [devices, setDevices] = useState<InputDevice[] | null>(null);
+  const [defaultFolder, setDefaultFolder] = useState<string | null>(null);
+
+  const loadDevices = useCallback(() => {
+    if (!sttAvailable) return;
+    listInputDevices()
+      .then(setDevices)
+      .catch((e) => {
+        setDevices([]);
+        toast.error(t("stt.record.devicesFailed"), { description: String(e) });
+      });
+  }, [t]);
+
+  useEffect(() => {
+    loadDevices();
+    if (sttAvailable) defaultRecordingsFolder().then(setDefaultFolder).catch(() => setDefaultFolder(null));
+  }, [loadDevices]);
+
+  const missing = !!stt.recordDevice && devices !== null && !devices.some((d) => d.name === stt.recordDevice);
+
+  const chooseFolder = async () => {
+    const dir = await pickDirectory();
+    if (dir) updateSttSettings({ recordFolder: dir });
+  };
+
+  return (
+    <>
+      <Row label={t("stt.record.device")} hint={missing ? t("stt.record.deviceMissing") : undefined}>
+        <Select
+          value={stt.recordDevice || DEFAULT_DEVICE}
+          onValueChange={(v) => updateSttSettings({ recordDevice: v === DEFAULT_DEVICE ? "" : v })}
+          onOpenChange={(o) => o && loadDevices()}
+        >
+          <SelectTrigger className="max-w-72 min-w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper">
+            <SelectItem value={DEFAULT_DEVICE}>{t("stt.record.defaultDevice")}</SelectItem>
+            {stt.recordDevice && !devices?.some((d) => d.name === stt.recordDevice) && (
+              <SelectItem value={stt.recordDevice}>
+                <bdi dir="auto">{stt.recordDevice}</bdi>
+              </SelectItem>
+            )}
+            {devices?.map((d) => (
+              <SelectItem key={d.name} value={d.name}>
+                <bdi dir="auto">{d.name}</bdi>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Row>
+      <div className="flex flex-wrap items-center gap-2 py-3 text-xs text-muted-foreground">
+        <FolderOpen className="size-3.5 shrink-0" />
+        <span>{t("stt.record.folder")}</span>
+        <bdi dir="ltr" className="min-w-0 flex-1 truncate font-mono select-text">
+          {stt.recordFolder || defaultFolder || "…"}
+        </bdi>
+        <Button type="button" variant="outline" size="xs" onClick={() => void chooseFolder()}>
+          {t("stt.record.changeFolder")}
+        </Button>
+        {stt.recordFolder && (
+          <Button type="button" variant="ghost" size="xs" onClick={() => updateSttSettings({ recordFolder: "" })}>
+            {t("stt.record.defaultFolder")}
+          </Button>
+        )}
+      </div>
+      <Row label={t("stt.record.denoise")} hint={t("stt.record.denoiseHint")} htmlFor="rec-denoise">
+        <Switch
+          id="rec-denoise"
+          checked={stt.recordDenoise}
+          onCheckedChange={(v) => updateSttSettings({ recordDenoise: v })}
+        />
+      </Row>
+      <Row label={t("stt.record.autoGain")} hint={t("stt.record.autoGainHint")} htmlFor="rec-agc">
+        <Switch
+          id="rec-agc"
+          checked={stt.recordAutoGain}
+          onCheckedChange={(v) => updateSttSettings({ recordAutoGain: v })}
+        />
+      </Row>
+      <Row label={t("stt.record.autoStopSilence")} hint={t("stt.record.autoStopSilenceHint")} htmlFor="rec-silence">
+        <MinutesInput
+          id="rec-silence"
+          value={stt.autoStopSilenceMin}
+          onChange={(v) => updateSttSettings({ autoStopSilenceMin: v })}
+        />
+      </Row>
+      <Row label={t("stt.record.autoStopMax")} hint={t("stt.record.autoStopMaxHint")} htmlFor="rec-max">
+        <MinutesInput
+          id="rec-max"
+          value={stt.autoStopMaxMin}
+          onChange={(v) => updateSttSettings({ autoStopMaxMin: v })}
+        />
+      </Row>
+      <Row
+        label={t("stt.record.liveToggle")}
+        hint={t("stt.record.liveHint", { model: GEMINI_LIVE_MODEL.label })}
+        htmlFor="rec-live"
+      >
+        <Switch
+          id="rec-live"
+          checked={stt.liveRecording}
+          onCheckedChange={(v) => updateSttSettings({ liveRecording: v })}
+        />
+      </Row>
+      <Row label={t("stt.record.liveLanguage")} hint={t("stt.record.liveLanguageHint")}>
+        <Select
+          value={stt.liveLanguage}
+          onValueChange={(v) => updateSttSettings({ liveLanguage: v as LiveLanguage })}
+          disabled={!stt.liveRecording}
+        >
+          <SelectTrigger className="min-w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper">
+            {LIVE_LANGUAGES.map((l) => (
+              <SelectItem key={l} value={l}>
+                {t(`stt.record.languages.${l}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Row>
+    </>
+  );
+}
+
 export function SttTab() {
   const { t } = useTranslation();
   const engine = useApp((s) => s.settings.stt.engine);
@@ -739,6 +892,10 @@ export function SttTab() {
       </Section>
       <Section title={t("stt.gemini.promptTitle")}>
         <GeminiPrompt />
+      </Section>
+
+      <Section title={t("stt.record.title")} hint={t("stt.record.hint")}>
+        <RecordingOptions />
       </Section>
 
       <Section title={t("stt.groq.title")} hint={t("stt.groq.hint")}>

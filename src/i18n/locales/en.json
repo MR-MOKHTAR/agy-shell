@@ -1209,7 +1209,18 @@
       "part": "{{model}}: part {{part}} of {{parts}}…",
       "retry": "{{model}} is busy; attempt {{n}}…",
       "wait": "The keys are briefly at their limit; waiting {{n}} seconds…",
-      "local": "{{model}}: {{percent}}%"
+      "local": "{{model}}: {{percent}}%",
+      "live": {
+        "connecting": "Connecting to Gemini Transcribe Live…",
+        "listening": "Listening and writing…",
+        "idle": "Waiting for speech…",
+        "paused": "Recording paused",
+        "rotating": "Starting a fresh session at the next pause…",
+        "retrying": "Connection lost; reconnecting…",
+        "retryingN": "Connection lost; reconnect try {{n}}…",
+        "failed": "Live writing stopped; still recording",
+        "finishing": "Writing the last sentences…"
+      }
     },
     "errors": {
       "unknown": "Unknown error.",
@@ -1231,6 +1242,62 @@
       "model_unknown": "The chosen model is unknown.",
       "engine_start_failed": "The local engine couldn't start.",
       "engine_failed": "The local engine stopped with an error."
+    },
+    "record": {
+      "title": "Recording",
+      "hint": "The microphone button in the message box records audio and saves it in the folder below. With Gemini the text is written as you speak; with the other engines, after you stop.",
+      "start": "Record audio",
+      "startLive": "Record and write as you speak",
+      "starting": "Starting the microphone…",
+      "stopping": "Saving the file…",
+      "paused": "Paused",
+      "recording": "Recording",
+      "marker": "Mark this moment",
+      "pause": "Pause",
+      "resume": "Resume recording",
+      "discard": "Discard recording",
+      "stop": "Stop recording",
+      "stopAndTranscribe": "Stop and transcribe",
+      "noLiveKeys": "No Gemini key is ready for live writing, so this is only recorded and transcribed after you stop.",
+      "autoStoppedSilence": "Recording stopped after a long silence.",
+      "autoStoppedMax": "Recording reached its time limit and stopped.",
+      "liveFailed": "Live writing stopped ({{reason}}). The full recording is saved and can be transcribed again.",
+      "markersNote": "Markers: {{list}}",
+      "listSeparator": ", ",
+      "liveToggle": "Live writing while recording",
+      "liveToggleHint": "text as you speak",
+      "liveHint": "With the Gemini engine, recordings are written as you speak by {{model}}. A session lasts at most 10 minutes; near 9 minutes a fresh one starts at the next pause, and after a drop or an overload the audio not yet written is sent again.",
+      "liveLanguage": "Live writing language",
+      "liveLanguageHint": "Pick the spoken language when you know it, for better accuracy.",
+      "languages": {
+        "auto": "Detect automatically",
+        "fa": "Persian",
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "device": "Microphone",
+      "deviceMissing": "This microphone is not connected now; recording will fail.",
+      "defaultDevice": "System default",
+      "devicesFailed": "Couldn't list the microphones",
+      "folder": "Recordings folder:",
+      "changeFolder": "Change folder",
+      "defaultFolder": "Default folder",
+      "denoise": "Noise reduction",
+      "denoiseHint": "Softens background sound such as fans and chatter (RNNoise).",
+      "autoGain": "Automatic volume",
+      "autoGainHint": "Raises quiet speech and tames loud speech for an even recording.",
+      "autoStopSilence": "Stop after silence (minutes)",
+      "autoStopSilenceHint": "Recording ends when no speech is heard for this long. 0 means never.",
+      "autoStopMax": "Longest recording (minutes)",
+      "autoStopMaxHint": "Recording ends after this long. 0 means no limit.",
+      "errors": {
+        "busy": "Another recording is running.",
+        "no_device": "No microphone was found.",
+        "device_missing": "The microphone chosen in settings is not connected.",
+        "no_keys": "No Gemini key is ready.",
+        "not_recording": "No recording is running.",
+        "unknown": "Recording didn't start: {{detail}}"
+      }
     }
   }
 }

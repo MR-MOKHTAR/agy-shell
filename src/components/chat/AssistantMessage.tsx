@@ -86,6 +86,10 @@ function sttProgressText(t: TFunction, p: SttProgress): string {
       return t("stt.progress.wait", { n: fa(p.seconds) });
     case "local":
       return t("stt.progress.local", { model: p.model, percent: fa(p.percent) });
+    case "live":
+      return p.state === "retrying" && p.attempt
+        ? t("stt.progress.live.retryingN", { n: fa(p.attempt) })
+        : t(`stt.progress.live.${p.state}` as const);
   }
 }
 

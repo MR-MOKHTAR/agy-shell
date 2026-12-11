@@ -48,6 +48,13 @@ export const GEMINI_MODELS: GeminiModelDef[] = [
   { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite", group: "lite", dailyLimit: 500, perMinute: 10, api: "generate" },
 ];
 
+/**
+ * Gemini's live transcription model, used only while recording from the microphone: it hears
+ * the audio as it is spoken over a WebSocket session (see src-tauri/src/stt/live.rs) and is
+ * never asked to transcribe a file, so it is not in GEMINI_MODELS.
+ */
+export const GEMINI_LIVE_MODEL = { id: "gemini-transcribe-live-1", label: "Gemini Transcribe Live 1" } as const;
+
 export function geminiModel(id: string): GeminiModelDef | undefined {
   return GEMINI_MODELS.find((m) => m.id === id);
 }
@@ -82,6 +89,8 @@ export const LOCAL_ENGINE_LABELS: Record<string, string> = {
 export type GroqLanguage = "auto" | "fa" | "ar";
 export type LocalDevice = "auto" | "cpu" | "gpu";
 export type TranscribeMode = "verbatim" | "smart";
+export type LiveLanguage = "auto" | "fa" | "ar" | "en";
+export const LIVE_LANGUAGES: LiveLanguage[] = ["auto", "fa", "ar", "en"];
 
 export interface GeminiModelPref {
   id: string;
@@ -103,6 +112,19 @@ export interface SttSettings {
   localLanguage: string;
   /** 0 = let the engine decide. */
   localThreads: number;
+  /** With Gemini, a microphone recording is transcribed live by Gemini Transcribe Live. */
+  liveRecording: boolean;
+  liveLanguage: LiveLanguage;
+  /** Microphone name; "" = the system default. */
+  recordDevice: string;
+  /** Folder for recordings; "" = the app's default folder. */
+  recordFolder: string;
+  recordDenoise: boolean;
+  recordAutoGain: boolean;
+  /** Stop after this many minutes without speech; 0 = never. */
+  autoStopSilenceMin: number;
+  /** Stop after this many minutes of recording; 0 = never. */
+  autoStopMaxMin: number;
 }
 
 export const DEFAULT_STT_SETTINGS: SttSettings = {
@@ -117,6 +139,14 @@ export const DEFAULT_STT_SETTINGS: SttSettings = {
   localDevice: "auto",
   localLanguage: "auto",
   localThreads: 0,
+  liveRecording: true,
+  liveLanguage: "auto",
+  recordDevice: "",
+  recordFolder: "",
+  recordDenoise: true,
+  recordAutoGain: true,
+  autoStopSilenceMin: 3,
+  autoStopMaxMin: 0,
 };
 
 /** Fills gaps in stored settings, keeps the user's model order and adds models new to this version. */
@@ -140,6 +170,16 @@ export function normalizeSttSettings(raw: Partial<SttSettings> | undefined): Stt
   if (merged.transcribeMode !== "smart") merged.transcribeMode = "verbatim";
   if (!Number.isFinite(merged.localThreads) || merged.localThreads < 0) merged.localThreads = 0;
   if (merged.geminiStyle !== "classic") merged.geminiStyle = "tidy";
+  merged.liveRecording = merged.liveRecording !== false;
+  if (!LIVE_LANGUAGES.includes(merged.liveLanguage)) merged.liveLanguage = "auto";
+  if (typeof merged.recordDevice !== "string") merged.recordDevice = "";
+  if (typeof merged.recordFolder !== "string") merged.recordFolder = "";
+  merged.recordDenoise = merged.recordDenoise !== false;
+  merged.recordAutoGain = merged.recordAutoGain !== false;
+  for (const k of ["autoStopSilenceMin", "autoStopMaxMin"] as const) {
+    const v = Number(merged[k]);
+    merged[k] = Number.isFinite(v) && v >= 0 ? Math.min(600, Math.round(v)) : DEFAULT_STT_SETTINGS[k];
+  }
   delete (merged as { geminiPrompt?: unknown }).geminiPrompt;
   return merged;
 }
