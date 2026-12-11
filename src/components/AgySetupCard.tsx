@@ -2,7 +2,10 @@ import { Download, LogIn } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { useAgyStatus } from "@/hooks/use-agy-status";
+import { fa } from "@/lib/rtl";
 import { cn } from "@/lib/utils";
 
 interface AgySetupCardProps {
@@ -16,6 +19,9 @@ export function AgySetupCard({ mode, variant = "chat", className }: AgySetupCard
   const openSetupDialog = useAgyStatus((s) => s.openSetupDialog);
 
   const isInstall = mode === "install";
+  // An install already downloading in the background: the button reopens its progress.
+  const installing = useAgyInstall((s) => isInstall && s.mode === "install" && isAgyInstallActive(s));
+  const installPercent = useAgyInstall((s) => (s.mode === "install" ? agyInstallPercent(s) : null));
 
   return (
     <div
@@ -65,8 +71,16 @@ export function AgySetupCard({ mode, variant = "chat", className }: AgySetupCard
           onClick={() => openSetupDialog(mode)}
           className="shrink-0"
         >
-          {isInstall ? <Download data-icon="inline-start" /> : <LogIn data-icon="inline-start" />}
-          {isInstall ? (
+          {installing ? (
+            <>
+              <Spinner className="size-3.5" />
+              {t("setup.background.viewDownload")}
+              {installPercent !== null && (
+                <span className="tabular-nums opacity-85">{t("common.percent", { value: fa(installPercent) })}</span>
+              )}
+            </>
+          ) : isInstall ? <Download data-icon="inline-start" /> : <LogIn data-icon="inline-start" />}
+          {installing ? null : isInstall ? (
             <Trans i18nKey="setup.actions.installAgy" components={{ agy: <bdi dir="ltr" /> }} />
           ) : (
             t("setup.actions.connectAccount")

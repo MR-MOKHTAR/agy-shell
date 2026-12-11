@@ -843,7 +843,7 @@
         "speed": "سرعت: {{speed}}/ثانیه",
         "eta": "حدود {{time}} مانده",
         "from": "از <host>{{host}}</host>",
-        "slow": "اتصال کند است و فایل حجیم؛ دانلود در جریان است، لطفاً پنجره را نبندید.",
+        "slow": "اتصال کند است و فایل حجیم؛ دانلود در جریان است. اگر این پنجره را ببندید، دانلود در پس‌زمینه ادامه پیدا می‌کند.",
         "retrying": "اتصال قطع شد؛ تلاش دوباره ({{attempt}} از {{max}}) و ادامه از همان نقطه…",
         "resumed": "دانلود از جایی که قبلاً قطع شده بود ادامه پیدا کرد."
       },
@@ -930,6 +930,19 @@
         "download": "دانلود بسته‌ی به‌روزرسانی",
         "replace": "جایگزینی و بررسی <agy>agy</agy>"
       }
+    },
+    "background": {
+      "continueInBackground": "ادامه در پس‌زمینه",
+      "continuesToast": "دانلود در پس‌زمینه ادامه دارد",
+      "viewAction": "مشاهده",
+      "viewDownload": "مشاهدهٔ دانلود",
+      "stop": "توقف دانلود",
+      "headerPill": "مشاهدهٔ دانلود <agy>agy</agy>",
+      "updateTooltip": "به‌روزرسانی <agy>agy</agy> در پس‌زمینه در جریان است؛ برای دیدن جزئیات کلیک کنید",
+      "installTooltip": "نصب <agy>agy</agy> در پس‌زمینه در جریان است؛ برای دیدن جزئیات کلیک کنید",
+      "updateFailedToast": "به‌روزرسانی agy ناموفق بود",
+      "installFailedToast": "نصب agy ناموفق بود",
+      "installSuccessToast": "agy نصب شد"
     }
   },
   "export": {
@@ -1007,7 +1020,14 @@
       "skipVersion": "رد کردن این نسخه",
       "restartNow": "راه‌اندازی مجدد اکنون",
       "downloadFromGithub": "دانلود از GitHub"
-    }
+    },
+    "viewDownload": "مشاهدهٔ دانلود",
+    "viewAction": "مشاهده",
+    "continueInBackground": "ادامه در پس‌زمینه",
+    "continuesToast": "دانلود به‌روزرسانی در پس‌زمینه ادامه دارد",
+    "installedToast": "به‌روزرسانی AgyShell نصب شد. برای اعمال تغییرات برنامه را دوباره راه‌اندازی کنید.",
+    "headerReady": "راه‌اندازی دوباره",
+    "headerDownloadingTooltip": "نسخه‌ی <ver>{{version}}</ver> از <brand>AgyShell</brand> در حال دانلود است؛ برای دیدن جزئیات کلیک کنید"
   },
   "stt": {
     "title": "تبدیل صوت به متن",

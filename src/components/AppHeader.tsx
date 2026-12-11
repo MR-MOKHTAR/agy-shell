@@ -1,16 +1,19 @@
-import { ArrowUpCircle, Folder, Moon, RefreshCw, Settings, Sun } from "lucide-react";
+import { ArrowUpCircle, Folder, Moon, RefreshCw, RotateCw, Settings, Sun } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { QuotaIndicator } from "@/components/QuotaIndicator";
 import { WindowControls } from "@/components/WindowControls";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
 import { isRtlLang } from "@/i18n";
 import { resolveTaskModel } from "@/lib/models";
 import { findQuotaGroupForModel, formatResetRelative, groupRemaining } from "@/lib/quota";
+import { fa } from "@/lib/rtl";
 import { useActiveSession, useActiveTask, useApp } from "@/lib/store";
 import { useResolvedTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -248,6 +251,42 @@ function AgyStatusDot() {
   );
 }
 
+/** Shown while an agy install / update keeps downloading after its dialog was closed. */
+function AgyBackgroundDownloadPill({ uiDir }: { uiDir: "rtl" | "ltr" }) {
+  const { t } = useTranslation();
+  const mode = useAgyInstall((s) => (isAgyInstallActive(s) ? s.mode : null));
+  const pct = useAgyInstall((s) => agyInstallPercent(s));
+  const dialogKind = useAgyStatus((s) => s.setupDialogKind);
+  const openSetupDialog = useAgyStatus((s) => s.openSetupDialog);
+
+  if (!mode || dialogKind !== null) return null;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          dir={uiDir}
+          onClick={() => openSetupDialog(mode)}
+          className="h-7 rounded-full border border-primary/35 bg-primary/12 px-2.5 text-xs font-medium text-primary hover:bg-primary/20"
+        >
+          <Spinner className="size-3.5" />
+          <Trans i18nKey="setup.background.headerPill" components={{ agy: <bdi dir="ltr" /> }} />
+          {pct !== null && <span className="tabular-nums">{t("common.percent", { value: fa(pct) })}</span>}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" align="start" collisionPadding={8} dir={uiDir}>
+        <Trans
+          i18nKey={mode === "update" ? "setup.background.updateTooltip" : "setup.background.installTooltip"}
+          components={{ agy: <bdi dir="ltr" /> }}
+        />
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function AppHeader() {
   const { t, i18n } = useTranslation();
   const uiDir: "rtl" | "ltr" = isRtlLang(i18n.language) ? "rtl" : "ltr";
@@ -259,6 +298,13 @@ export function AppHeader() {
   const { info, checking, update, check, checkUpdate, loadModels, loadQuota } = useAgyStatus();
   const appUpdateVersion = useAppUpdate((s) => s.availableVersion);
   const openAppUpdateDialog = useAppUpdate((s) => s.openDialog);
+  const appInstalling = useAppUpdate((s) => s.installing);
+  const appInstalled = useAppUpdate((s) => s.installed);
+  const appPct = useAppUpdate((s) =>
+    s.installing && s.downloadTotal && s.downloadTotal > 0
+      ? Math.min(100, Math.floor((s.downloaded / s.downloadTotal) * 100))
+      : null,
+  );
   const theme = useResolvedTheme();
   const session = useActiveSession();
   const group = session?.groupId ? groups.find((g) => g.id === session.groupId) : undefined;
@@ -328,13 +374,30 @@ export function AppHeader() {
                 onClick={openAppUpdateDialog}
                 className="h-7 rounded-full border border-primary/35 bg-primary/12 px-2.5 text-xs font-medium text-primary hover:bg-primary/20"
               >
-                <ArrowUpCircle data-icon="inline-start" />
-                {t("appUpdate.headerButton")}
+                {appInstalling ? (
+                  <>
+                    <Spinner className="size-3.5" />
+                    {t("appUpdate.viewDownload")}
+                    {appPct !== null && (
+                      <span className="tabular-nums">{t("common.percent", { value: fa(appPct) })}</span>
+                    )}
+                  </>
+                ) : appInstalled ? (
+                  <>
+                    <RotateCw data-icon="inline-start" />
+                    {t("appUpdate.headerReady")}
+                  </>
+                ) : (
+                  <>
+                    <ArrowUpCircle data-icon="inline-start" />
+                    {t("appUpdate.headerButton")}
+                  </>
+                )}
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" align="start" collisionPadding={8} dir={uiDir}>
               <Trans
-                i18nKey="appUpdate.headerTooltip"
+                i18nKey={appInstalling ? "appUpdate.headerDownloadingTooltip" : "appUpdate.headerTooltip"}
                 values={{ version: appUpdateVersion }}
                 components={{
                   brand: <bdi dir="ltr" />,
@@ -344,6 +407,8 @@ export function AppHeader() {
             </TooltipContent>
           </Tooltip>
         )}
+
+        <AgyBackgroundDownloadPill uiDir={uiDir} />
 
         {showRecheck && (
           <Button

@@ -843,7 +843,7 @@
         "speed": "{{speed}}/s",
         "eta": "about {{time}} left",
         "from": "from <host>{{host}}</host>",
-        "slow": "The connection is slow and the file is large; the download is still running, please keep this window open.",
+        "slow": "The connection is slow and the file is large; the download is still running. If you close this window, it keeps downloading in the background.",
         "retrying": "Connection dropped; retrying ({{attempt}} of {{max}}) and resuming where it stopped…",
         "resumed": "Resumed the download where it previously stopped."
       },
@@ -930,6 +930,19 @@
         "download": "Downloading the update",
         "replace": "Replacing and verifying <agy>agy</agy>"
       }
+    },
+    "background": {
+      "continueInBackground": "Continue in background",
+      "continuesToast": "The download continues in the background",
+      "viewAction": "View",
+      "viewDownload": "View download",
+      "stop": "Stop download",
+      "headerPill": "View <agy>agy</agy> download",
+      "updateTooltip": "The <agy>agy</agy> update is running in the background; click to see the details",
+      "installTooltip": "The <agy>agy</agy> install is running in the background; click to see the details",
+      "updateFailedToast": "The agy update failed",
+      "installFailedToast": "The agy install failed",
+      "installSuccessToast": "agy is installed"
     }
   },
   "export": {
@@ -1007,7 +1020,14 @@
       "skipVersion": "Skip this version",
       "restartNow": "Restart now",
       "downloadFromGithub": "Download from GitHub"
-    }
+    },
+    "viewDownload": "View download",
+    "viewAction": "View",
+    "continueInBackground": "Continue in background",
+    "continuesToast": "The update keeps downloading in the background",
+    "installedToast": "The AgyShell update is installed. Restart the app to apply it.",
+    "headerReady": "Restart",
+    "headerDownloadingTooltip": "<brand>AgyShell</brand> <ver>{{version}}</ver> is downloading; click to see the details"
   },
   "stt": {
     "title": "Speech to text",

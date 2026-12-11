@@ -148,11 +148,22 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
 
   openDialog: () => {
     if (!get().update) return;
-    set({ dialogOpen: true, error: null });
+    // Keep a failure from a background download visible so it can be retried from here.
+    set({ dialogOpen: true });
   },
 
   closeDialog: () => {
-    if (get().installing) return;
+    // Closing never stops a running download: it keeps going in the background and the
+    // header button turns into "view download" until it finishes.
+    if (get().installing) {
+      toast.info(i18n.t("appUpdate.continuesToast"), {
+        id: "app-update-background",
+        action: {
+          label: i18n.t("appUpdate.viewAction"),
+          onClick: () => useAppUpdate.getState().openDialog(),
+        },
+      });
+    }
     set({ dialogOpen: false });
   },
 
@@ -201,12 +212,35 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
       // On Windows the passive installer exits the app on its own.
       // On Linux/macOS we stay running and prompt the user to restart.
       set({ installing: false, installed: true });
+      if (!get().dialogOpen) {
+        toast.success(i18n.t("appUpdate.installedToast"), {
+          id: "app-update-installed",
+          duration: Infinity,
+          action: {
+            label: i18n.t("appUpdate.dialog.restartNow"),
+            onClick: () => void useAppUpdate.getState().restartApp(),
+          },
+          cancel: {
+            label: i18n.t("appUpdate.later"),
+            onClick: () => {},
+          },
+        });
+      }
     } catch (err) {
       set({
         installing: false,
         installed: false,
         error: String(err),
       });
+      if (!get().dialogOpen) {
+        toast.error(i18n.t("appUpdate.dialog.failed"), {
+          id: "app-update-failed",
+          action: {
+            label: i18n.t("appUpdate.viewAction"),
+            onClick: () => useAppUpdate.getState().openDialog(),
+          },
+        });
+      }
     }
   },
 

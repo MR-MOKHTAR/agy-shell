@@ -16,8 +16,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { inTauri } from "@/lib/agy";
+import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +68,8 @@ export function AgyTab({ open }: { open: boolean }) {
     requestUpdate,
     requestLogout,
   } = useAgyStatus();
+  const updateDownloading = useAgyInstall((s) => s.mode === "update" && isAgyInstallActive(s));
+  const updatePercent = useAgyInstall((s) => (s.mode === "update" ? agyInstallPercent(s) : null));
   const [binDraft, setBinDraft] = useState(settings.bin);
 
   useEffect(() => {
@@ -160,12 +164,24 @@ export function AgyTab({ open }: { open: boolean }) {
                   onClick={() => requestUpdate()}
                   className="h-6 rounded-full border border-primary/30 bg-primary/12 px-2.5 text-[0.7rem] font-medium text-primary hover:bg-primary/20"
                 >
-                  <ArrowUpCircle data-icon="inline-start" />
-                  <Trans i18nKey="setup.actions.updateAgy" components={{ agy: <bdi dir="ltr" /> }} />
-                  {update?.latest && (
-                    <bdi dir="ltr" className="font-mono opacity-85">
-                      ({update.latest})
-                    </bdi>
+                  {updateDownloading ? (
+                    <>
+                      <Spinner className="size-3" />
+                      {t("setup.background.viewDownload")}
+                      {updatePercent !== null && (
+                        <span className="tabular-nums opacity-85">{t("common.percent", { value: fa(updatePercent) })}</span>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <ArrowUpCircle data-icon="inline-start" />
+                      <Trans i18nKey="setup.actions.updateAgy" components={{ agy: <bdi dir="ltr" /> }} />
+                      {update?.latest && (
+                        <bdi dir="ltr" className="font-mono opacity-85">
+                          ({update.latest})
+                        </bdi>
+                      )}
+                    </>
                   )}
                 </Button>
               ) : (

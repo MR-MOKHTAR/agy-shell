@@ -138,7 +138,6 @@ export function AppUpdateDialog() {
             type="button"
             size="icon-sm"
             variant="ghost"
-            disabled={installing}
             className="shrink-0 rounded-lg text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
             aria-label={t("settings.close")}
             onClick={closeDialog}
@@ -306,8 +305,8 @@ export function AppUpdateDialog() {
                   {t("appUpdate.dialog.skipVersion")}
                 </Button>
               )}
-              <Button type="button" variant="outline" size="sm" disabled={installing} onClick={closeDialog}>
-                {t("appUpdate.later")}
+              <Button type="button" variant="outline" size="sm" onClick={closeDialog}>
+                {installing ? t("appUpdate.continueInBackground") : t("appUpdate.later")}
               </Button>
               <Button
                 type="button"
