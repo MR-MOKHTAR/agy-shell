@@ -1,7 +1,5 @@
 import {
   ArrowRightLeft,
-  BookmarkCheck,
-  BookmarkPlus,
   Check,
   ChevronDown,
   Copy,
@@ -46,7 +44,6 @@ import { isRtlLang } from "@/i18n";
 import { retryMessage, runQuickAction, sendFollowUp } from "@/lib/agy";
 import { exportFormatLabel, openAnswerInWord, saveAnswer } from "@/lib/export/exporting";
 import { copyText } from "@/lib/io";
-import { useLibrary } from "@/lib/library/store";
 import { fa, formatSeconds } from "@/lib/rtl";
 import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind } from "@/lib/store";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
@@ -577,14 +574,9 @@ export const AssistantMessage = memo(function AssistantMessage({
   const lastExportFormat = useApp((s) => s.settings.lastExportFormat);
   const sendToComposer = useApp((s) => s.sendToComposer);
   const deleteExchange = useApp((s) => s.deleteExchange);
-  const openLibrary = useApp((s) => s.openLibrary);
-  const savedLibraryItem = useLibrary((s) =>
-    s.items.find((it) => it.sourceMessageId === msg.id || it.tags?.includes(`msg:${msg.id}`)),
-  );
 
   const docRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
-  const [savingToLibrary, setSavingToLibrary] = useState(false);
   const [showDiffView, setShowDiffView] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -642,66 +634,6 @@ export const AssistantMessage = memo(function AssistantMessage({
 
   const handleOpenInWord = async () => {
     await openAnswerInWord({ msg, el: docRef.current });
-  };
-
-  const handleSaveToLibrary = async () => {
-    if (savedLibraryItem) {
-      openLibrary(savedLibraryItem.collectionId, savedLibraryItem.id);
-      return;
-    }
-    const content = msg.text.trim();
-    if (!content || savingToLibrary) return;
-
-    setSavingToLibrary(true);
-    try {
-      const lib = useLibrary.getState();
-      if (!lib.loaded) {
-        await lib.load();
-      }
-      const sess = useApp.getState().sessions.find((s) => s.id === sessionId);
-      const sessionTitle = sess?.title?.trim() || t("chat.assistant.resultTitle");
-      const sourceRoot = `chat:${sessionId}`;
-
-      const latestLib = useLibrary.getState();
-      const existingCol = latestLib.collections.find(
-        (c) => c.kind === "chat" && (c.sourceRoot === sourceRoot || c.title === sessionTitle),
-      );
-      const col =
-        existingCol ??
-        latestLib.createCollection({
-          title: sessionTitle,
-          kind: "chat",
-          sourceRoot,
-        });
-
-      const itemTitle =
-        taskTitle && taskTitle !== sessionTitle ? `${sessionTitle} — ${taskTitle}` : sessionTitle;
-
-      const created = await latestLib.addItem(
-        {
-          collectionId: col.id,
-          title: itemTitle,
-          kind: "chat",
-          sourceName: sessionTitle,
-          language: msg.language,
-          model: msg.model,
-          sourceMessageId: msg.id,
-          tags: [`msg:${msg.id}`],
-        },
-        content,
-      );
-
-      toast.success(t("chat.assistant.savedToLibrary"), {
-        action: {
-          label: t("chat.assistant.openInLibrary"),
-          onClick: () => useApp.getState().openLibrary(col.id, created.id),
-        },
-      });
-    } catch (err) {
-      toast.error(t("chat.assistant.saveToLibraryFailed"), { description: String(err) });
-    } finally {
-      setSavingToLibrary(false);
-    }
   };
 
   const saveMainLabel = t("export.saveAs", { format: exportFormatLabel(lastExportFormat) });
@@ -795,15 +727,6 @@ export const AssistantMessage = memo(function AssistantMessage({
               onClick={() => void copy()}
             >
               {copied ? <Check className="text-success" /> : <Copy />}
-            </ActionButton>
-
-            <ActionButton
-              label={savedLibraryItem ? t("chat.assistant.inLibrary") : t("chat.assistant.saveToLibrary")}
-              active={!!savedLibraryItem}
-              disabled={savingToLibrary}
-              onClick={() => void handleSaveToLibrary()}
-            >
-              {savedLibraryItem ? <BookmarkCheck /> : <BookmarkPlus />}
             </ActionButton>
 
             <div className="inline-flex h-7 items-center overflow-hidden rounded-lg border border-transparent transition-colors hover:border-border/60 hover:bg-foreground/[0.04]">

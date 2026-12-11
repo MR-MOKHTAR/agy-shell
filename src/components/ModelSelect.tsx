@@ -60,8 +60,7 @@ export interface ModelSelectProps {
 }
 
 /**
- * Controlled cascading model & thinking-effort selector shared by `ModelPicker`,
- * the batch wizard settings step, and the paused job model switcher.
+ * Controlled cascading model & thinking-effort selector used by `ModelPicker` in the composer.
  */
 export const ModelSelect = memo(function ModelSelect({
   taskId,

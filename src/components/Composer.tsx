@@ -1,17 +1,13 @@
-import { join } from "@tauri-apps/api/path";
 import {
   AudioLines,
   ClipboardPaste,
   CornerDownLeft,
   Eraser,
   FileText,
-  FolderSync,
-  Loader2,
   Plus,
   Square,
-  X,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -21,7 +17,6 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
 import { QuotaRingButton } from "@/components/QuotaIndicator";
 import { TaskPicker } from "@/components/TaskPicker";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,13 +27,9 @@ import {
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isRtlLang } from "@/i18n";
-import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
-import { appdataRoot, appdataWrite, inspectFiles, type ScannedFile, type ScanResult } from "@/lib/batch-api";
+import { cancelActiveRun, runFromComposer } from "@/lib/agy";
 import { pickAudioFile, pickTextFile, readClipboardText } from "@/lib/io";
-import { countWords } from "@/lib/jobs/chunking";
-import { clampSetting } from "@/lib/jobs/limits";
-import { newSafeId } from "@/lib/library/types";
-import { fa } from "@/lib/rtl";
+import { countWords, fa } from "@/lib/rtl";
 import { focusInput, INPUT_ID, useActiveTask, useApp } from "@/lib/store";
 import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
@@ -140,51 +131,27 @@ export function Composer({ large = false }: { large?: boolean }) {
   const task = useActiveTask();
   const text = useApp((s) => s.text);
   const file = useApp((s) => s.file);
-  const pendingBatchDoc = useApp((s) => s.pendingBatchDoc);
-  const translateChunkWords = useApp((s) => s.settings.translateChunkWords);
   const busy = useApp((s) => !!s.running);
   const dragging = useApp((s) => s.dragging);
   const inChat = useApp((s) => !!s.activeSessionId);
   const setText = useApp((s) => s.setText);
   const setFile = useApp((s) => s.setFile);
-  const setPendingBatchDoc = useApp((s) => s.setPendingBatchDoc);
-  const openBatchWizard = useApp((s) => s.openBatchWizard);
   const clearInput = useApp((s) => s.clearInput);
 
   const caret = useRef<[number, number] | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const [dismissedLongHint, setDismissedLongHint] = useState(false);
-  const [preparingBatch, setPreparingBatch] = useState(false);
-
   useAutoGrow(box, text, large ? 3 : 1, large ? 9 : 8);
 
-  const chunkLimit = clampSetting("chunkWords", translateChunkWords);
   const trimmed = text.trim();
   const words = countWords(trimmed);
-  const isTranslateTask = task?.id === "translate";
-  const isLongTranslateText = isTranslateTask && words > chunkLimit;
-  const hasBatchDoc = isTranslateTask && !!pendingBatchDoc;
-
-  useEffect(() => {
-    if (!isLongTranslateText) {
-      setDismissedLongHint(false);
-    }
-  }, [isLongTranslateText]);
-
-  useEffect(() => {
-    if (!isTranslateTask && pendingBatchDoc) {
-      setPendingBatchDoc(null);
-    }
-  }, [isTranslateTask, pendingBatchDoc, setPendingBatchDoc]);
 
   if (!task) return null;
 
   const isAudio = task.input === "audio";
   const needFile = isAudio && !file;
   const ready = isAudio ? !!file : !!trimmed;
-  const showBatchSuggestion = !busy && (hasBatchDoc || (isLongTranslateText && !dismissedLongHint));
 
   const placeholder = needFile
     ? t("composer.audioPlaceholder")
@@ -212,91 +179,12 @@ export function Composer({ large = false }: { large?: boolean }) {
 
   const loadTextFile = async () => {
     try {
-      const res = await pickTextFile(isTranslateTask);
+      const res = await pickTextFile();
       if (!res) return;
-      if (res.attachment) {
-        setPendingBatchDoc(res.attachment);
-        return;
-      }
-      if (res.text !== undefined) {
-        setPendingBatchDoc(null);
-        setText(res.text.trim());
-        focusInput();
-      }
+      setText(res.text.trim());
+      focusInput();
     } catch (e) {
       toast.error(t("composer.toasts.readFileFailed"), { description: String(e) });
-    }
-  };
-
-  const handleOpenBatchSuggestion = async () => {
-    if (preparingBatch) return;
-    setPreparingBatch(true);
-    try {
-      if (pendingBatchDoc) {
-        const inspected = await inspectFiles([pendingBatchDoc.path]);
-        const docs = inspected.filter((f) => f.kind !== "audio");
-        if (docs.length === 0) {
-          toast.error(t("batch.wizard.source.emptyError"));
-          return;
-        }
-        const scan: ScanResult = {
-          root: "",
-          files: docs,
-          skipped: [],
-          totalSize: docs.reduce((acc, f) => acc + f.size, 0),
-          totalDurationSecs: 0,
-          totalPages: docs.reduce((acc, f) => acc + (f.pages ?? 0), 0),
-          totalWords: docs.reduce((acc, f) => acc + (f.words ?? 0), 0),
-          truncated: false,
-        };
-        const targetPath = pendingBatchDoc.path;
-        setPendingBatchDoc(null);
-        openBatchWizard("translate", {
-          kind: "translate",
-          source: { paths: [targetPath] },
-          scan,
-        });
-        return;
-      }
-
-      if (!trimmed) return;
-      const fileName = `composer-${newSafeId()}.txt`;
-      const rel = `temp/${fileName}`;
-      await appdataWrite(rel, trimmed);
-      const root = await appdataRoot();
-      const fullPath = inTauri ? await join(root, "temp", fileName) : `${root}/${rel}`;
-      const size = new TextEncoder().encode(trimmed).length;
-      const scannedFile: ScannedFile = {
-        path: fullPath,
-        name: fileName,
-        relDir: "",
-        ext: "txt",
-        kind: "text",
-        size,
-        modified: Date.now(),
-        durationSecs: null,
-        pages: null,
-        words,
-      };
-      const scan: ScanResult = {
-        root: "",
-        files: [scannedFile],
-        skipped: [],
-        totalSize: size,
-        totalDurationSecs: 0,
-        totalPages: 0,
-        totalWords: words,
-        truncated: false,
-      };
-      openBatchWizard("translate", {
-        kind: "translate",
-        source: { paths: [fullPath] },
-        scan,
-      });
-    } catch (err) {
-      toast.error(t("composer.longTextSuggestion.prepareFailed"), { description: String(err) });
-    } finally {
-      setPreparingBatch(false);
     }
   };
 
@@ -328,48 +216,6 @@ export function Composer({ large = false }: { large?: boolean }) {
       onKeyDown={onComposerKeyDown}
       className={cn("mx-auto w-full", large ? "max-w-[52rem]" : "max-w-3xl")}
     >
-      {/* Inline batch suggestion for long translation text or attached .pdf/.docx */}
-      {showBatchSuggestion && (
-        <div
-          role="status"
-          className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/8 px-3 py-2 text-xs text-foreground"
-        >
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <FolderSync className="size-4 shrink-0 text-primary" />
-            <span className="min-w-0 flex-1 leading-5" dir="auto">
-              {pendingBatchDoc
-                ? t("composer.longTextSuggestion.docMessage", { name: pendingBatchDoc.name })
-                : t("composer.longTextSuggestion.message")}
-            </span>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Button
-              type="button"
-              size="xs"
-              disabled={preparingBatch}
-              onClick={() => void handleOpenBatchSuggestion()}
-              className="rounded-lg font-semibold"
-            >
-              {preparingBatch && <Loader2 className="size-3 animate-spin" />}
-              {preparingBatch
-                ? t("composer.longTextSuggestion.preparing")
-                : t("composer.longTextSuggestion.action")}
-            </Button>
-            <button
-              type="button"
-              aria-label={t("composer.longTextSuggestion.dismiss")}
-              onClick={() => {
-                if (pendingBatchDoc) setPendingBatchDoc(null);
-                else setDismissedLongHint(true);
-              }}
-              className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              <X className="size-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Main rounded input box */}
       <section className={cn("composer relative w-full overflow-hidden", dragging && "min-h-28")}>
         <div dir="ltr" className="flex items-end gap-1.5 py-2 pl-3.5 pr-2">
@@ -445,7 +291,7 @@ export function Composer({ large = false }: { large?: boolean }) {
                 <FileText />
                 {t("composer.readTextFile")}
                 <span className="ms-auto text-xs text-muted-foreground">
-                  {isTranslateTask ? "PDF, DOCX, TXT" : t("composer.textExtensionsHint")}
+                  {t("composer.textExtensionsHint")}
                 </span>
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void paste()}>

@@ -67,3 +67,22 @@ export function formatSeconds(s: number): string {
   const seconds = i18n.t("units.second", { count: r, n: fa(r) });
   return i18n.t("units.minutesAndSeconds", { minutes, seconds });
 }
+
+const CJK_CHAR_RE = /[぀-ヿ㐀-䶿一-鿿가-힯豈-﫿]/g;
+
+/**
+ * Count words in Persian, Arabic, Latin, and CJK text.
+ * Space-delimited scripts split on whitespace; CJK characters count as ~0.5 words each.
+ */
+export function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+
+  const cjkMatches = trimmed.match(CJK_CHAR_RE);
+  const cjkCount = cjkMatches ? cjkMatches.length : 0;
+
+  const withoutCjk = cjkCount > 0 ? trimmed.replace(CJK_CHAR_RE, " ").trim() : trimmed;
+  const spacedTokens = withoutCjk ? withoutCjk.split(/\s+/).filter(Boolean).length : 0;
+
+  return spacedTokens + Math.ceil(cjkCount / 2);
+}

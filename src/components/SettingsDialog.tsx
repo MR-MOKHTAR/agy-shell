@@ -1,4 +1,4 @@
-import { Archive, Layers, Paintbrush, ScrollText, SlidersHorizontal, Sparkles, Terminal, X } from "lucide-react";
+import { Archive, Paintbrush, ScrollText, SlidersHorizontal, Sparkles, Terminal, X } from "lucide-react";
 import { useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
@@ -6,7 +6,6 @@ import { AdvancedTab } from "@/components/settings/AdvancedTab";
 import { AgyTab } from "@/components/settings/AgyTab";
 import { AppearanceTab } from "@/components/settings/AppearanceTab";
 import { BackupTab } from "@/components/settings/BackupTab";
-import { BatchTab } from "@/components/settings/BatchTab";
 import { ModelTab } from "@/components/settings/ModelTab";
 import { PromptsTab } from "@/components/settings/PromptsTab";
 import { Button } from "@/components/ui/button";
@@ -30,7 +29,6 @@ const TABS: TabDef[] = [
   { id: "agy", icon: <Terminal className="size-4 shrink-0" />, trans: true },
   { id: "appearance", icon: <Paintbrush className="size-4 shrink-0" /> },
   { id: "prompts", icon: <ScrollText className="size-4 shrink-0" /> },
-  { id: "batch", icon: <Layers className="size-4 shrink-0" /> },
   { id: "backup", icon: <Archive className="size-4 shrink-0" /> },
   { id: "advanced", icon: <SlidersHorizontal className="size-4 shrink-0" /> },
 ];
@@ -167,7 +165,6 @@ export function SettingsDialog() {
               {activeTab === "model" && <ModelTab />}
               {activeTab === "agy" && <AgyTab open={open} />}
               {activeTab === "appearance" && <AppearanceTab />}
-              {activeTab === "batch" && <BatchTab />}
               {activeTab === "backup" && <BackupTab />}
               {activeTab === "advanced" && <AdvancedTab />}
             </div>
