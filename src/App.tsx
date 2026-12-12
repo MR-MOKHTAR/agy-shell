@@ -5,12 +5,12 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 
 import { AgyUpdateConfirmDialog } from "@/components/AgyUpdateConfirmDialog";
 import { AppHeader } from "@/components/AppHeader";
-import { Backdrop } from "@/components/Backdrop";
+import { AppShell } from "@/components/app/AppShell";
 import { ChatView } from "@/components/ChatView";
 import { LanguageOnboarding } from "@/components/LanguageOnboarding";
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog";
-import { Sidebar } from "@/components/Sidebar";
 import { SplashScreen } from "@/components/SplashScreen";
+import { AppSidebar } from "@/components/sidebar/AppSidebar";
 import { DirectionProvider } from "@/components/ui/direction";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -219,22 +219,22 @@ export default function App() {
   useApplyTheme();
   const { dir, isRtl, needsLanguagePicker } = useUiLanguage();
   const settingsOpen = useApp((s) => s.settingsOpen);
+  const sidebarOpen = useApp((s) => s.sidebarOpen);
+  const setSidebarOpen = useApp((s) => s.setSidebarOpen);
   const setupDialogKind = useAgyStatus((s) => s.setupDialogKind);
   const appUpdateDialogOpen = useAppUpdate((s) => s.dialogOpen);
 
   return (
     <DirectionProvider dir={dir}>
       <TooltipProvider delayDuration={400}>
-        <Backdrop />
-        <div className="relative z-10 flex h-full flex-col">
-          <AppHeader />
-          <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            <Sidebar />
-            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-              <ChatView />
-            </div>
-          </div>
-        </div>
+        <AppShell
+          titleBar={<AppHeader />}
+          sidebar={<AppSidebar />}
+          sidebarOpen={sidebarOpen}
+          onSidebarOpenChange={setSidebarOpen}
+        >
+          <ChatView />
+        </AppShell>
         <SplashScreen ready />
         {needsLanguagePicker && <LanguageOnboarding />}
         <Suspense fallback={null}>{settingsOpen && <SettingsDialog />}</Suspense>

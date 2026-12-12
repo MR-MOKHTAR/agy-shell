@@ -1,8 +1,7 @@
 import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 
-import { BACKGROUNDS, normalizeBackdropId } from "@/components/Backdrop";
 import { PageHeader, Row } from "@/components/settings/shared";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -138,7 +137,6 @@ export function AppearanceTab() {
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
   const updateSettings = useApp((s) => s.updateSettings);
-  const normalizedBg = normalizeBackdropId(settings.background);
   const activeLang: UiLang = settings.uiLanguage || "fa";
 
   return (
@@ -214,146 +212,6 @@ export function AppearanceTab() {
               >
                 {m.icon}
                 <span>{m.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="settings-card flex flex-col gap-3 p-3.5">
-        <div>
-          <div className="text-sm font-medium">{t("settings.appearance.backdrop.title")}</div>
-          <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.backdrop.hint")}</div>
-        </div>
-        <div
-          className="grid grid-cols-2 gap-2.5 sm:grid-cols-3"
-          role="radiogroup"
-          aria-label={t("settings.appearance.backdrop.ariaLabel")}
-        >
-          {BACKGROUNDS.map((b, idx) => {
-            const active = normalizedBg === b.id;
-            const isDefault = idx === 0;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => updateSettings({ background: b.id })}
-                className={cn(
-                  "group flex flex-col overflow-hidden rounded-xl border bg-background text-start transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                  active
-                    ? "border-primary ring-2 ring-primary/35"
-                    : "border-border hover:border-primary/55",
-                )}
-              >
-                <div
-                  className={cn(
-                    "theme-preview relative flex h-24 w-full overflow-hidden border-b",
-                    `theme-${b.id}`,
-                  )}
-                  style={{
-                    background: "var(--th-base)",
-                    borderColor: "var(--th-border)",
-                  }}
-                  aria-hidden
-                >
-                  {/* mini sidebar */}
-                  <div
-                    className="flex w-9 shrink-0 flex-col gap-1.5 border-e p-1.5"
-                    style={{
-                      background: "var(--th-sidebar)",
-                      borderColor: "var(--th-border)",
-                    }}
-                  >
-                    <div
-                      className="h-2 w-full rounded-sm"
-                      style={{ background: "var(--th-primary-bg)" }}
-                    />
-                    <div
-                      className="h-1 w-4/5 rounded-full"
-                      style={{ background: "var(--th-fg)", opacity: 0.7 }}
-                    />
-                    <div
-                      className="h-1 w-3/5 rounded-full"
-                      style={{ background: "var(--th-fg-muted)" }}
-                    />
-                  </div>
-                  {/* mini chat area: user bubble + answer card */}
-                  <div className="flex min-w-0 flex-1 flex-col justify-between p-2">
-                    <div className="flex justify-start">
-                      <div
-                        className="rounded-md border px-2 py-1"
-                        style={{
-                          background: "var(--user-bubble)",
-                          borderColor: "var(--user-bubble-border)",
-                        }}
-                      >
-                        <div className="h-1 w-8 rounded-full" style={{ background: "var(--th-fg)" }} />
-                      </div>
-                    </div>
-                    <div
-                      className="w-11/12 rounded-lg border p-1.5"
-                      style={{
-                        background: "var(--th-elevated)",
-                        borderColor: "var(--th-border)",
-                      }}
-                    >
-                      <div className="mb-1 h-1 w-6 rounded-full" style={{ background: "var(--th-accent-1)" }} />
-                      <div className="mb-0.5 h-1 w-14 rounded-full" style={{ background: "var(--th-fg)", opacity: 0.85 }} />
-                      <div className="h-1 w-10 rounded-full" style={{ background: "var(--th-fg-muted)" }} />
-                    </div>
-                  </div>
-                  {/* light & dark mini swatches (bg, accent, accent-2) */}
-                  <span
-                    className="absolute end-1.5 bottom-1.5 flex items-center gap-1 rounded-full border px-1.5 py-0.5"
-                    style={{
-                      background: "var(--th-float)",
-                      borderColor: "var(--th-float-border)",
-                    }}
-                  >
-                    <span className="flex items-center gap-0.5">
-                      {b.swatches.light.map((c, i) => (
-                        <span
-                          key={`l-${i}`}
-                          className="size-2 rounded-full ring-1 ring-black/20"
-                          style={{ backgroundColor: c }}
-                        />
-                      ))}
-                    </span>
-                    <span
-                      className="h-2.5 w-px"
-                      style={{ background: "var(--th-border)" }}
-                    />
-                    <span className="flex items-center gap-0.5">
-                      {b.swatches.dark.map((c, i) => (
-                        <span
-                          key={`d-${i}`}
-                          className="size-2 rounded-full ring-1 ring-white/25"
-                          style={{ backgroundColor: c }}
-                        />
-                      ))}
-                    </span>
-                  </span>
-                </div>
-                <div className="px-2.5 py-2">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <span className={cn("truncate text-xs font-bold", active && "text-primary")}>
-                        <Trans i18nKey={b.titleKey} components={{ bdi: <bdi dir="ltr" /> }} />
-                      </span>
-                      {isDefault && (
-                        <span className="shrink-0 rounded-full bg-primary/12 px-1.5 py-0.5 text-[0.625rem] font-medium text-primary">
-                          {t("common.default")}
-                        </span>
-                      )}
-                    </div>
-                    {active && <Check className="size-3.5 shrink-0 text-primary" />}
-                  </div>
-                  <div className="mt-0.5 truncate text-[0.6875rem] text-muted-foreground">
-                    <Trans i18nKey={b.hintKey} components={{ bdi: <bdi dir="ltr" /> }} />
-                  </div>
-                </div>
               </button>
             );
           })}

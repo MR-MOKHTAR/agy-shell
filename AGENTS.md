@@ -61,10 +61,11 @@
 | `src/components/ui/*` | کامپوننت‌های shadcn با سطوح مات و مجزا (`surface-dialog` / `surface-floating`) (RTL) |
 
 ## قراردادها
-- رابط کاربری **فارسی و RTL** است (`<html dir="rtl">` + `DirectionProvider`).
+- رابط کاربری سه‌زبانه است (انگلیسی LTR، فارسی و عربی RTL) و در زمان اجرا عوض می‌شود؛ `src/i18n` مقدار `<html lang dir>` را تنظیم می‌کند و `DirectionProvider` جهت را به Radix می‌دهد.
 - پنجره بدون حاشیه (`decorations: false`) با کنترل‌های سفارشی در `AppHeader`.
 - برای ورودی/خروجی متنی همیشه `dir="auto"` و برای عبارات انگلیسی/پرچم‌ها `<bdi dir="ltr">` بگذارید.
 - کلاس‌های منطقی Tailwind (`ms-*`, `ps-*`, `start-*`, `end-*`) به‌جای چپ/راست.
+- سیستم طراحی و قواعد رابط کاربری در [`docs/design-system.md`](docs/design-system.md) است (خلاصه در بخش «UI rules» فایل `CLAUDE.md`). پیش از هر تغییر UI آن را بخوانید و پیش از پایان `pnpm lint` و `pnpm typecheck` را اجرا کنید.
 - پرامپت‌های بیش از ۹۶KB از طریق stdin (`--input-format stream-json`) فرستاده می‌شوند.
 
 ## فرمان‌ها
