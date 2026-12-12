@@ -457,10 +457,10 @@ fn parse_quota(out: &str) -> Result<QuotaInfo, String> {
         None
     };
 
-    if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) {
-        if let Some(res) = extract(v) {
-            return res;
-        }
+    if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed)
+        && let Some(res) = extract(v)
+    {
+        return res;
     }
 
     for line in trimmed.lines() {
@@ -468,10 +468,10 @@ fn parse_quota(out: &str) -> Result<QuotaInfo, String> {
         if line.is_empty() {
             continue;
         }
-        if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
-            if let Some(res) = extract(v) {
-                return res;
-            }
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(line)
+            && let Some(res) = extract(v)
+        {
+            return res;
         }
     }
 
@@ -934,24 +934,24 @@ pub async fn spawn_run(running: RunningMap, req: RunRequest, sink: Sink) -> Resu
         .join(" ");
     sink(RunEvent::Started { pid, command: display_cmd });
 
-    if use_stdin {
-        if let Some(mut stdin) = child.stdin.take() {
-            let line = serde_json::json!({
-                "event": "user",
-                "message": { "content": req.prompt }
-            })
-            .to_string()
-                + "\n";
-            let ch = sink.clone();
-            tokio::spawn(async move {
-                if let Err(e) = stdin.write_all(line.as_bytes()).await {
-                    ch(RunEvent::Error { message: format!("stdin: {e}") });
-                }
-                // Closing stdin ends the streaming session after this turn.
-                let _ = stdin.shutdown().await;
-                drop(stdin);
-            });
-        }
+    if use_stdin
+        && let Some(mut stdin) = child.stdin.take()
+    {
+        let line = serde_json::json!({
+            "event": "user",
+            "message": { "content": req.prompt }
+        })
+        .to_string()
+            + "\n";
+        let ch = sink.clone();
+        tokio::spawn(async move {
+            if let Err(e) = stdin.write_all(line.as_bytes()).await {
+                ch(RunEvent::Error { message: format!("stdin: {e}") });
+            }
+            // Closing stdin ends the streaming session after this turn.
+            let _ = stdin.shutdown().await;
+            drop(stdin);
+        });
     }
 
     let (cancel_tx, cancel_rx) = oneshot::channel::<()>();
@@ -1590,7 +1590,7 @@ mod tests {
             assert!(t.elapsed() < Duration::from_secs(3), "SIGINT should stop it quickly");
             let res = json_events(&evs, "result");
             assert_eq!(res.last().unwrap()["result"]["status"], "INTERRUPTED");
-            assert_eq!(exit(&evs).1, true);
+            assert!(exit(&evs).1);
         }
 
         #[tokio::test]

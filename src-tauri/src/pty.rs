@@ -417,15 +417,15 @@ pub async fn pty_resize(
             .map_err(|_| "pty_failed: could not access the terminal sessions".to_string())?;
         map.get(&id).cloned()
     };
-    if let Some(session) = session {
-        if let Ok(master) = session.master.lock() {
-            let _ = master.resize(PtySize {
-                rows: rows.max(1),
-                cols: cols.max(1),
-                pixel_width: 0,
-                pixel_height: 0,
-            });
-        }
+    if let Some(session) = session
+        && let Ok(master) = session.master.lock()
+    {
+        let _ = master.resize(PtySize {
+            rows: rows.max(1),
+            cols: cols.max(1),
+            pixel_width: 0,
+            pixel_height: 0,
+        });
     }
     Ok(())
 }
@@ -649,10 +649,10 @@ pub async fn probe_account_tui(bin: Option<String>) -> Option<AccountTuiProbe> {
                     }
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => {
-                    if let Some(since) = fallback_since {
-                        if since.elapsed() >= Duration::from_millis(700) {
-                            break;
-                        }
+                    if let Some(since) = fallback_since
+                        && since.elapsed() >= Duration::from_millis(700)
+                    {
+                        break;
                     }
                 }
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,

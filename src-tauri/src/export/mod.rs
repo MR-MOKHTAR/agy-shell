@@ -54,12 +54,12 @@ fn format_export_text(text: &str, windows: bool) -> Vec<u8> {
 #[tauri::command]
 pub async fn export_text(path: String, text: String) -> Result<(), String> {
     let target = Path::new(&path);
-    if let Some(parent) = target.parent() {
-        if !parent.as_os_str().is_empty() {
-            tokio::fs::create_dir_all(parent)
-                .await
-                .map_err(|e| e.to_string())?;
-        }
+    if let Some(parent) = target.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        tokio::fs::create_dir_all(parent)
+            .await
+            .map_err(|e| e.to_string())?;
     }
     let bytes = format_export_text(&text, cfg!(windows));
     tokio::fs::write(target, bytes)
@@ -205,10 +205,10 @@ fn cleanup_temp_exports_in(dir: &Path, max_age: Duration) {
         let Ok(modified) = meta.modified() else {
             continue;
         };
-        if let Ok(age) = now.duration_since(modified) {
-            if age > max_age {
-                let _ = std::fs::remove_file(&path);
-            }
+        if let Ok(age) = now.duration_since(modified)
+            && age > max_age
+        {
+            let _ = std::fs::remove_file(&path);
         }
     }
 }
