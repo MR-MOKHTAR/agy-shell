@@ -1032,17 +1032,18 @@ pub async fn spawn_run(running: RunningMap, req: RunRequest, sink: Sink) -> Resu
 /// Gracefully stop a run: SIGINT to the process group first (agy reports
 /// `INTERRUPTED`), then a hard kill if it doesn't exit quickly.
 async fn terminate(child: &mut tokio::process::Child) {
+    // The child leads its own process group (`process_group(0)` at spawn), so its id is the
+    // group id. Signal the group directly: shelling out to `kill -INT -<pid>` depends on how
+    // the system's `kill` parses a negative id, and can hit the caller's own group.
     #[cfg(unix)]
-    if let Some(pid) = child.id() {
-        let _ = std::process::Command::new("kill")
-            .args(["-INT", &format!("-{pid}")])
-            .status();
+    if let Some(pgid) = child.id().and_then(|id| libc::pid_t::try_from(id).ok()).filter(|&id| id > 1) {
+        // SAFETY: killpg only sends a signal to the given process group.
+        unsafe { libc::killpg(pgid, libc::SIGINT) };
         if tokio::time::timeout(Duration::from_secs(4), child.wait()).await.is_ok() {
             return;
         }
-        let _ = std::process::Command::new("kill")
-            .args(["-KILL", &format!("-{pid}")])
-            .status();
+        // SAFETY: as above.
+        unsafe { libc::killpg(pgid, libc::SIGKILL) };
     }
     let _ = child.kill().await;
 }
