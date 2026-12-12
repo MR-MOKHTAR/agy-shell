@@ -18,7 +18,7 @@ import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate, useAppUpdateScheduler } from "@/hooks/use-app-update";
 import i18n from "@/i18n";
 import { useUiLanguage } from "@/i18n/useUiLanguage";
-import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
+import { cancelActiveRun, cleanOldRecordings, inTauri, runFromComposer } from "@/lib/agy";
 import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporting";
 import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
 import { focusInput, useApp } from "@/lib/store";
@@ -73,6 +73,12 @@ function useBoot() {
       }
     });
   }, [bin, check, checkUpdate, ensureSkills, loadModels, loadQuota]);
+
+  // Old recordings are let go a little after startup, once the settings are loaded.
+  useEffect(() => {
+    const timer = window.setTimeout(cleanOldRecordings, 5_000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Periodically check for agy CLI updates every 6 hours, stopping once an update is found.
   useEffect(() => {

@@ -43,6 +43,21 @@ type RecEvent =
 export const listInputDevices = () => invoke<InputDevice[]>("record_devices");
 export const defaultRecordingsFolder = () => invoke<string | null>("record_default_folder");
 
+/** What the recordings folder holds after a clean-up. */
+export interface RecordingsUsage {
+  count: number;
+  bytes: number;
+  deleted: number;
+  freed: number;
+}
+
+/**
+ * Deletes the app's own recordings (`Recording … .wav`) last written more than `keepDays` days
+ * ago from the recordings folder (0 keeps them all) and says what is left.
+ */
+export const cleanRecordings = (folder: string, keepDays: number) =>
+  invoke<RecordingsUsage>("record_cleanup", { folder: folder || null, keepDays });
+
 /** `05:32` or `1:05:32`. */
 export function clock(secs: number): string {
   const s = Math.max(0, Math.floor(secs));

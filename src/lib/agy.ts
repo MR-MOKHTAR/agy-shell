@@ -30,6 +30,7 @@ import { liveRecordingReady, transcribeRecordingLive } from "./stt/gemini";
 import {
   clock,
   discardRecording,
+  cleanRecordings,
   recordingFileName,
   type RecordSummary,
   startRecording,
@@ -963,6 +964,13 @@ function markersNote(markers: number[]): string {
   return i18n.t("stt.record.markersNote", { list });
 }
 
+/** Lets go of recordings older than the kept period (Settings › Speech to text › Recording). */
+export function cleanOldRecordings() {
+  if (!inTauri) return;
+  const { recordFolder, recordKeepDays } = useApp.getState().settings.stt;
+  if (recordKeepDays > 0) void cleanRecordings(recordFolder, recordKeepDays).catch(() => {});
+}
+
 /**
  * Stop on the record bar (or an automatic stop): finishes the file and attaches it to the
  * message. A recording written live keeps its file in its own turn instead, which ends once the
@@ -982,6 +990,7 @@ export async function stopRecordingFromComposer() {
     return;
   }
   const { summary, markers } = result;
+  cleanOldRecordings();
   const st = useApp.getState();
   if (live?.turn) {
     const { sessionId, userMsgId } = live.turn;

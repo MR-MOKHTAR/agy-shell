@@ -104,6 +104,12 @@ struct Server {
     /// Outcomes of the connection attempts, in order; then they succeed.
     connects: VecDeque<Result<(), Failure>>,
     connect_delay: Duration,
+    /// The live text shows only the last this many words of the turn.
+    interim_window: Option<usize>,
+    /// The live text starts over after this many words, without a finished turn.
+    interim_reset: Option<usize>,
+    /// With `interim_reset`: a finished turn holds only the words since the last start-over.
+    final_last_part: bool,
 }
 
 impl Default for Server {
@@ -120,6 +126,9 @@ impl Default for Server {
             slow_end: None,
             connects: VecDeque::new(),
             connect_delay: ms(300),
+            interim_window: None,
+            interim_reset: None,
+            final_last_part: false,
         }
     }
 }
@@ -141,6 +150,8 @@ struct Conn {
     opened: Duration,
     samples: u64,
     turn: Vec<u32>,
+    /// Where the live text starts in `turn` (after a start-over).
+    live_from: usize,
     turn_end: f64,
     quiet: usize,
     /// Messages in the order they were made; each goes out once due, never before the one
@@ -231,11 +242,13 @@ impl Sim {
         Block { pcm, quiet: a.kind == Kind::Quiet, level: a.level }
     }
 
-    fn finish_turn(c: &mut Conn, due: Duration, offsets: bool) {
+    fn finish_turn(c: &mut Conn, due: Duration, offsets: bool, last_part: bool) {
         if c.turn.is_empty() {
             return;
         }
-        let text = c.turn.iter().map(|&id| token(id)).collect::<Vec<_>>().join(" ");
+        let from = if last_part { c.live_from } else { 0 };
+        c.live_from = 0;
+        let text = c.turn[from..].iter().map(|&id| token(id)).collect::<Vec<_>>().join(" ");
         let end = offsets.then_some(c.turn_end);
         c.outbox.push_back((due, ServerMsg::Final { text, end }));
         c.turn.clear();
@@ -312,6 +325,33 @@ impl Sim {
         }
     }
 
+    /// What the live view shows after each event (written words, then the live text): a word
+    /// once shown must stay shown.
+    fn assert_live_text_never_drops_words(&self) {
+        let mut written = String::new();
+        let mut live = String::new();
+        let mut seen = std::collections::HashSet::new();
+        for (t, e) in &self.events {
+            match e {
+                Event::Interim(text) => live = text.clone(),
+                Event::Final { text, .. } => {
+                    written.push(' ');
+                    written.push_str(text);
+                }
+                _ => continue,
+            }
+            let now: std::collections::HashSet<&str> = written.split_whitespace().chain(live.split_whitespace()).collect();
+            // An empty live text between a finished turn and the next one shows for no time.
+            if live.is_empty() && matches!(e, Event::Interim(_)) {
+                continue;
+            }
+            if let Some(w) = seen.iter().find(|w: &&String| !now.contains(w.as_str())) {
+                panic!("at {t:?} the shown word {w} disappeared");
+            }
+            seen.extend(now.into_iter().map(String::from));
+        }
+    }
+
     fn states(&self, state: &str) -> usize {
         self.events.iter().filter(|(_, e)| matches!(e, Event::State { state: s, .. } if *s == state)).count()
     }
@@ -373,6 +413,7 @@ impl Io for Sim {
             opened: self.now,
             samples: 0,
             turn: Vec::new(),
+            live_from: 0,
             turn_end: 0.0,
             quiet: 0,
             outbox: VecDeque::new(),
@@ -402,15 +443,20 @@ impl Io for Sim {
             c.turn.push(id);
             c.turn_end = c.samples as f64 / RATE as f64;
             c.quiet = 0;
-            let text = c.turn.iter().map(|&id| token(id)).collect::<Vec<_>>().join(" ");
+            if srv.interim_reset.is_some_and(|n| c.turn.len() - c.live_from > n) {
+                c.live_from = c.turn.len() - 1;
+            }
+            let live = &c.turn[c.live_from..];
+            let live = &live[live.len().saturating_sub(srv.interim_window.unwrap_or(usize::MAX))..];
+            let text = live.iter().map(|&id| token(id)).collect::<Vec<_>>().join(" ");
             c.outbox.push_back((now + ms(50), ServerMsg::Interim(text)));
             if c.turn.len() >= srv.max_turn {
-                Self::finish_turn(c, now + srv.latency, srv.offsets);
+                Self::finish_turn(c, now + srv.latency, srv.offsets, srv.final_last_part);
             }
         } else {
             c.quiet += 1;
             if c.quiet >= srv.vad_quiet {
-                Self::finish_turn(c, now + srv.latency, srv.offsets);
+                Self::finish_turn(c, now + srv.latency, srv.offsets, srv.final_last_part);
             }
         }
         Ok(())
@@ -431,7 +477,7 @@ impl Io for Sim {
             Some((i, d)) if i == c.idx => d,
             _ => srv.latency,
         };
-        Self::finish_turn(c, now + latency, srv.offsets);
+        Self::finish_turn(c, now + latency, srv.offsets, srv.final_last_part);
         Ok(())
     }
 
@@ -652,7 +698,7 @@ fn late_finals_are_waited_for() {
 }
 
 #[test]
-fn a_last_turn_slower_than_the_wait_is_sent_again() {
+fn a_last_turn_the_server_leaves_open_keeps_its_live_words() {
     let srv = Server { slow_end: Some((0, secs(15))), ..Default::default() };
     // Rotation lands in speech often enough that a turn is open at the cut.
     let mut audio = joined_phrases(11);
@@ -662,8 +708,81 @@ fn a_last_turn_slower_than_the_wait_is_sent_again() {
     sim.assert_text(&out);
     assert!(out.failure.is_none());
     assert!(!sim.logs[0].dropped);
-    // The turn finished by the end never arrived; its audio went to the next session.
-    assert!(!sim.resent().is_empty());
+    // The turn never got its finished text: its live words were taken, nothing was sent again.
+    sim.assert_sent_once();
+    assert!(sim.resent().is_empty());
+    let l = &sim.logs[0];
+    let waited = l.closed.unwrap() - l.ended.unwrap();
+    assert!(waited <= OPEN_TURN_WAIT + secs(1), "waited {waited:?} for the open turn");
+}
+
+// ---- live text that moves on ----------------------------------------------------------------------
+
+#[test]
+fn a_sliding_live_text_keeps_the_words_it_drops() {
+    // Long nonstop turns whose live text shows only the last 12 words.
+    let srv = Server { interim_window: Some(12), max_turn: 400, vad_quiet: 30, ..Default::default() };
+    let mut sim = Sim::mic(joined_phrases(4), &[], srv);
+    let out = sim.run(1, 2.0);
+    sim.assert_text(&out);
+    sim.assert_sent_once();
+    sim.assert_live_text_never_drops_words();
+}
+
+#[test]
+fn a_live_text_that_starts_over_keeps_what_it_showed() {
+    // The live text starts over every 25 words, and its finished turn holds the whole turn.
+    let srv = Server { interim_reset: Some(25), max_turn: 400, vad_quiet: 30, ..Default::default() };
+    let mut sim = Sim::mic(joined_phrases(4), &[], srv);
+    let out = sim.run(1, 2.0);
+    sim.assert_text(&out);
+    sim.assert_live_text_never_drops_words();
+}
+
+#[test]
+fn live_words_the_server_never_finishes_are_written() {
+    // The live text starts over every 25 words, and the finished turn holds only the last part:
+    // the earlier parts were shown live and nowhere else.
+    let srv = Server { interim_reset: Some(25), final_last_part: true, max_turn: 400, vad_quiet: 30, ..Default::default() };
+    let mut sim = Sim::mic(joined_phrases(4), &[], srv);
+    let out = sim.run(1, 2.0);
+    sim.assert_text(&out);
+    sim.assert_live_text_never_drops_words();
+}
+
+#[test]
+fn stopping_mid_turn_is_prompt() {
+    // Stopped in the middle of a long turn whose finished text never comes.
+    let srv = Server { slow_end: Some((0, secs(120))), interim_reset: Some(25), final_last_part: true, ..Default::default() };
+    let mut audio = Vec::new();
+    add(&mut audio, Kind::Quiet, 10, 0.002);
+    add(&mut audio, Kind::Speech, 120, 0.2);
+    let mut sim = Sim::mic(audio, &[], srv);
+    let end_at = sim.end_at;
+    let out = sim.run(1, 2.0);
+    sim.assert_text(&out);
+    assert!(out.failure.is_none(), "{:?}", out.failure);
+    assert_eq!(sim.logs.len(), 1, "the audio was sent again");
+    assert!(sim.now <= end_at + OPEN_TURN_WAIT + secs(1), "stopping took {:?}", sim.now - end_at);
+}
+
+#[test]
+fn live_text_shifts_are_told_apart() {
+    use Shift::*;
+    let s = |old: &str, new: &str| interim_shift(old, new);
+    // Grown, revised at the end, revised at the start.
+    assert_eq!(s("a b c", "a b c d"), Same);
+    assert_eq!(s("a b c d", "a b x d e"), Same);
+    assert_eq!(s("a b c d e f", "z b c d e f g"), Same);
+    // The first words dropped (a window).
+    assert_eq!(s("a b c d e f g h", "d e f g h i"), Slide("a b c".len()));
+    assert_eq!(s("a b c d e f g h", "f g h i j"), Slide("a b c d e".len()));
+    // Started over.
+    assert_eq!(s("a b c d e f g h", "i j"), Reset);
+    assert_eq!(s("a b c d e f g h", "i"), Reset);
+    // Too short to tell: kept as a revision.
+    assert_eq!(s("a b c", "x"), Same);
+    assert_eq!(s("", "a"), Same);
 }
 
 #[test]
@@ -789,8 +908,9 @@ fn an_open_turn_at_the_end_keeps_its_words() {
     let mut sim = Sim::mic(audio, &[], srv);
     let end_at = sim.end_at;
     let out = sim.run(1, 2.0);
-    assert!(!out.text.trim().is_empty(), "the words seen live were lost");
-    assert!(sim.now <= end_at + secs(15), "stopping took {:?}", sim.now - end_at);
+    sim.assert_text(&out);
+    assert_eq!(sim.logs.len(), 1, "the audio was sent again");
+    assert!(sim.now <= end_at + OPEN_TURN_WAIT + secs(1), "stopping took {:?}", sim.now - end_at);
 }
 
 #[test]

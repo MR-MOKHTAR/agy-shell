@@ -132,11 +132,16 @@ export interface SttSettings {
   recordFolder: string;
   recordDenoise: boolean;
   recordAutoGain: boolean;
+  /** Recordings older than this many days are deleted; 0 = keep them all. */
+  recordKeepDays: number;
   /** Stop after this many minutes without speech; 0 = never. */
   autoStopSilenceMin: number;
   /** Stop after this many minutes of recording; 0 = never. */
   autoStopMaxMin: number;
 }
+
+/** Choices for how long recordings are kept, in days; 0 = always. */
+export const RECORD_KEEP_DAYS = [1, 7, 30, 0];
 
 export const DEFAULT_STT_SETTINGS: SttSettings = {
   engine: "agy",
@@ -156,6 +161,7 @@ export const DEFAULT_STT_SETTINGS: SttSettings = {
   recordFolder: "",
   recordDenoise: true,
   recordAutoGain: true,
+  recordKeepDays: 7,
   autoStopSilenceMin: 3,
   autoStopMaxMin: 0,
 };
@@ -185,6 +191,7 @@ export function normalizeSttSettings(raw: Partial<SttSettings> | undefined): Stt
   if (typeof merged.recordFolder !== "string") merged.recordFolder = "";
   merged.recordDenoise = merged.recordDenoise !== false;
   merged.recordAutoGain = merged.recordAutoGain !== false;
+  if (!RECORD_KEEP_DAYS.includes(merged.recordKeepDays)) merged.recordKeepDays = DEFAULT_STT_SETTINGS.recordKeepDays;
   for (const k of ["autoStopSilenceMin", "autoStopMaxMin"] as const) {
     const v = Number(merged[k]);
     merged[k] = Number.isFinite(v) && v >= 0 ? Math.min(600, Math.round(v)) : DEFAULT_STT_SETTINGS[k];

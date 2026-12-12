@@ -76,6 +76,7 @@ pub fn run() {
             stt::stt_groq_transcribe,
             stt::record_devices,
             stt::record_default_folder,
+            stt::record_cleanup,
             stt::record_start,
             stt::record_pause,
             stt::record_stop,

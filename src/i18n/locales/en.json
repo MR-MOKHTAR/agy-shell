@@ -1040,7 +1040,7 @@
       "agy": "agy (as before)",
       "gemini": "Gemini with Google AI Studio keys",
       "groq": "Whisper on Groq",
-      "local": "Local engine (offline)",
+      "local": "Local (offline)",
       "short": {
         "agy": "agy",
         "gemini": "Gemini",
@@ -1062,7 +1062,7 @@
         "agy": "agy",
         "gemini": "Gemini",
         "groq": "Groq",
-        "local": "Local engine"
+        "local": "Local"
       },
       "about": {
         "agy": "Uses the task's model and prompt, as before",
@@ -1291,6 +1291,16 @@
       "folder": "Recordings folder:",
       "changeFolder": "Change folder",
       "defaultFolder": "Default folder",
+      "keep": "Keep recordings",
+      "keepHint": "Older recordings are deleted from the folder above. Each hour of recording takes about 115 MB.",
+      "keepUsage_one": "{{n}} recording in the folder, {{size}}. Older ones are deleted automatically.",
+      "keepUsage_other": "{{n}} recordings in the folder, {{size}}. Older ones are deleted automatically.",
+      "keepDays": {
+        "1": "1 day",
+        "7": "1 week",
+        "30": "1 month",
+        "0": "Always"
+      },
       "denoise": "Noise reduction",
       "denoiseHint": "Softens background sound such as fans and chatter (RNNoise).",
       "autoGain": "Automatic volume",

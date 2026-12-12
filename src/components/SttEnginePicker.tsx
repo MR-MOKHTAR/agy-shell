@@ -62,9 +62,7 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild disabled={busy}>
-        <Chip
-          aria-label={t("stt.picker.aria")}
-        >
+        <Chip aria-label={t("stt.picker.aria")}>
           <AudioLines className={cn("size-4", notReady ? "text-warning" : "text-primary")} />
           <span className="truncate text-foreground">{t(`stt.engine.short.${engine}`)}</span>
           <ChevronDown className="size-3 opacity-60" />
@@ -85,8 +83,8 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
         <DropdownMenuRadioGroup value={engine} onValueChange={(v) => updateSttSettings({ engine: v as SttEngine })}>
           {STT_ENGINES.map((e) => (
             <DropdownMenuRadioItem key={e} value={e} className="items-start py-2 ps-2">
-              <span className="flex min-w-0 flex-col gap-0.5 text-start">
-                <bdi className="text-sm leading-5 font-medium text-foreground">{t(`stt.picker.title.${e}`)}</bdi>
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
+                <span className="text-sm leading-5 font-medium text-foreground">{t(`stt.picker.title.${e}`)}</span>
                 <span
                   className={cn(
                     "text-xs leading-5",

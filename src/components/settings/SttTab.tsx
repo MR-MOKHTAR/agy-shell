@@ -50,11 +50,18 @@ import {
   GROQ_MODELS,
   LOCAL_ENGINE_LABELS,
   LOCAL_MODEL_LABELS,
+  RECORD_KEEP_DAYS,
   type SttEngine,
   STT_ENGINES,
 } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
-import { defaultRecordingsFolder, type InputDevice, listInputDevices } from "@/lib/stt/recorder";
+import {
+  cleanRecordings,
+  defaultRecordingsFolder,
+  type InputDevice,
+  listInputDevices,
+  type RecordingsUsage,
+} from "@/lib/stt/recorder";
 import { clearKey, markInvalid, resetUsage, useSttUsage } from "@/lib/stt/usage";
 import { cn } from "@/lib/utils";
 
@@ -767,6 +774,19 @@ function RecordingOptions() {
     if (sttAvailable) defaultRecordingsFolder().then(setDefaultFolder).catch(() => setDefaultFolder(null));
   }, [loadDevices]);
 
+  // What the folder holds, after letting go of what is past the kept period.
+  const [usage, setUsage] = useState<RecordingsUsage | null>(null);
+  useEffect(() => {
+    if (!sttAvailable) return;
+    let alive = true;
+    cleanRecordings(stt.recordFolder, stt.recordKeepDays)
+      .then((u) => alive && setUsage(u))
+      .catch(() => alive && setUsage(null));
+    return () => {
+      alive = false;
+    };
+  }, [stt.recordFolder, stt.recordKeepDays]);
+
   const missing = !!stt.recordDevice && devices !== null && !devices.some((d) => d.name === stt.recordDevice);
 
   const chooseFolder = async () => {
@@ -816,6 +836,30 @@ function RecordingOptions() {
             </Button>
           )}
         </div>
+        <Row
+          label={t("stt.record.keep")}
+          hint={
+            usage
+              ? t("stt.record.keepUsage", { count: usage.count, n: fa(usage.count), size: formatSize(usage.bytes) })
+              : t("stt.record.keepHint")
+          }
+        >
+          <Select
+            value={String(stt.recordKeepDays)}
+            onValueChange={(v) => updateSttSettings({ recordKeepDays: Number(v) })}
+          >
+            <SelectTrigger className="min-w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              {RECORD_KEEP_DAYS.map((d) => (
+                <SelectItem key={d} value={String(d)}>
+                  {t(`stt.record.keepDays.${d}` as "stt.record.keepDays.0")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
       </Section>
       <Section title={t("stt.record.groups.sound")}>
         <Row label={t("stt.record.denoise")} hint={t("stt.record.denoiseHint")} htmlFor="rec-denoise">
