@@ -90,14 +90,14 @@ pub(crate) fn probe_dir_for(home: Option<&Path>) -> PathBuf {
 fn ensure_logout_cwd() -> Result<PathBuf, String> {
     let dir = logout_dir_for(crate::agy::home_dir().as_deref());
     std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("ساخت پوشه‌ی موقت خروج از حساب ناموفق بود: {e}"))?;
+        .map_err(|e| format!("pty_failed: could not create the temporary folder for signing out: {e}"))?;
     Ok(dir)
 }
 
 fn ensure_probe_cwd() -> Result<PathBuf, String> {
     let dir = probe_dir_for(crate::agy::home_dir().as_deref());
     std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("ساخت پوشه‌ی موقت بررسی حساب ناموفق بود: {e}"))?;
+        .map_err(|e| format!("pty_failed: could not create the temporary folder for the account check: {e}"))?;
     Ok(dir)
 }
 
@@ -131,21 +131,21 @@ pub fn build_command_spec(
             }
         }
         PtyKind::Login => {
-            let bin = resolved_bin.ok_or_else(|| "مسیر فایل اجرایی agy مشخص نیست".to_string())?;
+            let bin = resolved_bin.ok_or_else(|| "not_found: the path to the agy executable is unknown".to_string())?;
             Ok(PtyCommandSpec {
                 program: bin.display().to_string(),
                 args: vec!["acp".to_string(), "--login".to_string()],
             })
         }
         PtyKind::Logout => {
-            let bin = resolved_bin.ok_or_else(|| "مسیر فایل اجرایی agy مشخص نیست".to_string())?;
+            let bin = resolved_bin.ok_or_else(|| "not_found: the path to the agy executable is unknown".to_string())?;
             Ok(PtyCommandSpec {
                 program: bin.display().to_string(),
                 args: Vec::new(),
             })
         }
         PtyKind::Update => {
-            let bin = resolved_bin.ok_or_else(|| "مسیر فایل اجرایی agy مشخص نیست".to_string())?;
+            let bin = resolved_bin.ok_or_else(|| "not_found: the path to the agy executable is unknown".to_string())?;
             Ok(PtyCommandSpec {
                 program: bin.display().to_string(),
                 args: vec!["update".to_string()],
@@ -304,23 +304,23 @@ pub async fn pty_start(
     };
     let pair = pty_system
         .openpty(size)
-        .map_err(|e| format!("راه‌اندازی ترمینال ناموفق بود: {e}"))?;
+        .map_err(|e| format!("pty_failed: could not open a terminal: {e}"))?;
 
     let mut child = pair
         .slave
         .spawn_command(cmd)
-        .map_err(|e| format!("اجرای فرمان در ترمینال ناموفق بود: {e}"))?;
+        .map_err(|e| format!("spawn_failed: could not run the command in the terminal: {e}"))?;
     // Drop the slave handle in the parent so the master sees EOF when the child exits.
     drop(pair.slave);
 
     let mut reader = pair
         .master
         .try_clone_reader()
-        .map_err(|e| format!("اتصال به خروجی ترمینال ناموفق بود: {e}"))?;
+        .map_err(|e| format!("pty_failed: could not read the terminal output: {e}"))?;
     let writer = pair
         .master
         .take_writer()
-        .map_err(|e| format!("اتصال به ورودی ترمینال ناموفق بود: {e}"))?;
+        .map_err(|e| format!("pty_failed: could not write to the terminal: {e}"))?;
     let killer = child.clone_killer();
     let killed = Arc::new(AtomicBool::new(false));
 
@@ -337,7 +337,7 @@ pub async fn pty_start(
         let mut map = state
             .sessions
             .lock()
-            .map_err(|_| "دسترسی به نشست‌های ترمینال ناموفق بود".to_string())?;
+            .map_err(|_| "pty_failed: could not access the terminal sessions".to_string())?;
         map.insert(id.clone(), session);
     }
 
@@ -386,7 +386,7 @@ pub async fn pty_write(state: State<'_, PtyState>, id: String, data: String) -> 
         let map = state
             .sessions
             .lock()
-            .map_err(|_| "دسترسی به نشست‌های ترمینال ناموفق بود".to_string())?;
+            .map_err(|_| "pty_failed: could not access the terminal sessions".to_string())?;
         map.get(&id).cloned()
     };
     let Some(session) = session else {
@@ -414,7 +414,7 @@ pub async fn pty_resize(
         let map = state
             .sessions
             .lock()
-            .map_err(|_| "دسترسی به نشست‌های ترمینال ناموفق بود".to_string())?;
+            .map_err(|_| "pty_failed: could not access the terminal sessions".to_string())?;
         map.get(&id).cloned()
     };
     if let Some(session) = session {
@@ -436,7 +436,7 @@ pub async fn pty_kill(state: State<'_, PtyState>, id: String) -> Result<(), Stri
         let mut map = state
             .sessions
             .lock()
-            .map_err(|_| "دسترسی به نشست‌های ترمینال ناموفق بود".to_string())?;
+            .map_err(|_| "pty_failed: could not access the terminal sessions".to_string())?;
         map.remove(&id)
     };
     if let Some(session) = session {
@@ -724,6 +724,7 @@ mod tests {
         assert!(build_command_spec(PtyKind::Login, None, false).is_err());
         assert!(build_command_spec(PtyKind::Logout, None, false).is_err());
         assert!(build_command_spec(PtyKind::Update, None, false).is_err());
+        assert!(build_command_spec(PtyKind::Login, None, false).unwrap_err().starts_with("not_found: "));
     }
 
     #[test]
