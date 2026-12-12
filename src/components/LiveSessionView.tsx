@@ -115,7 +115,7 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
               aria-hidden
             />
             <span className={cn(error && "text-destructive")}>{stateText}</span>
-            {p && (
+            {p && "model" in p && (
               <>
                 <span className="size-1 rounded-full bg-muted-foreground/40" aria-hidden />
                 <bdi dir="ltr">{p.model}</bdi>
