@@ -693,13 +693,25 @@ export const AssistantMessage = memo(function AssistantMessage({
           {msg.notice && !live && msg.noticeTone !== "info" && (
             <Alert variant="warning" className="mt-3">
               <TriangleAlert />
-              <AlertDescription dir="auto">{msg.notice}</AlertDescription>
+              <AlertDescription dir="auto">
+                {msg.notice}
+                {msg.noticeRetry && isLatest && (
+                  <div className="mt-2">
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void retryMessage(sessionId, msg.id)}>
+                      <RotateCcw data-icon="inline-start" />
+                      {t("stt.retryWhole")}
+                    </Button>
+                  </div>
+                )}
+              </AlertDescription>
               <AlertAction>
                 <IconButton
                   size="icon-sm"
                   label={t("chat.assistant.dismissNotice")}
                   onClick={() =>
-                    useApp.getState().patchMessage(sessionId, msg.id, () => ({ notice: undefined, noticeTone: undefined }))
+                    useApp
+                      .getState()
+                      .patchMessage(sessionId, msg.id, () => ({ notice: undefined, noticeTone: undefined, noticeRetry: undefined }))
                   }
                 >
                   <X />

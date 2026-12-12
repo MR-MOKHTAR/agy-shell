@@ -28,10 +28,12 @@ import {
   Upload,
 } from "lucide-react";
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Chip } from "@/components/app/Chip";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
 import { ErrorDetails } from "@/components/app/ErrorDetails";
 import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
@@ -978,6 +980,26 @@ function ConfirmDemo({ c, defaultOpen }: { c: Copy; defaultOpen: boolean }) {
   );
 }
 
+/** The question before a recording is thrown away, with a 47-minute sample. */
+function DiscardRecordingDemo({ defaultOpen }: { defaultOpen: boolean }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Trash2 />
+        {t("stt.record.discard")}
+      </Button>
+      <DiscardRecordingDialog
+        open={open}
+        onOpenChange={setOpen}
+        seconds={47 * 60}
+        onConfirm={() => new Promise<void>((resolve) => setTimeout(resolve, 800))}
+      />
+    </>
+  );
+}
+
 function Boom(): React.ReactNode {
   throw new Error("Sample render error from the UI Kit");
 }
@@ -1035,6 +1057,7 @@ function Overlays({ c, open }: { c: Copy; open: string | null }) {
       </Dialog>
 
       <ConfirmDemo c={c} defaultOpen={open === "alert"} />
+      <DiscardRecordingDemo defaultOpen={open === "discard"} />
 
       <DropdownMenu defaultOpen={open === "menu"} modal={false}>
         <DropdownMenuTrigger asChild>

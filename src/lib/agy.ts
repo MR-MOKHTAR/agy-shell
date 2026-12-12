@@ -34,6 +34,7 @@ import {
   discardRecording,
   cleanRecordings,
   recordingFileName,
+  recorderErrorText,
   type RecordSummary,
   startRecording,
   stopRecording,
@@ -720,19 +721,32 @@ async function executeTurn({
       if (control.cancelled) {
         finish("canceled", { sttProgress: undefined });
       } else if (!res.text.trim()) {
-        finish("done", noSpeech());
+        finish(
+          "done",
+          live?.micError
+            ? { sttProgress: undefined, duration: (Date.now() - now) / 1000, notice: live.micError, noticeRetry: true }
+            : noSpeech(),
+        );
       } else {
         patchMsg(() => ({ text: res.text.trim(), model: res.modelLabel, sttProgress: undefined }));
+        // A live turn that lost words, or whose microphone failed, offers to transcribe the
+        // whole recording again from its file.
+        const notice = live?.micError ?? (res.incomplete ? i18n.t("stt.incomplete", { reason: res.incomplete }) : undefined);
         finish("done", {
           duration: (Date.now() - now) / 1000,
-          ...(res.incomplete ? { notice: i18n.t("stt.incomplete", { reason: res.incomplete }) } : {}),
+          ...(notice ? { notice, ...(live ? { noticeRetry: true } : {}) } : {}),
         });
       }
     } catch (e) {
       if (control.cancelled || (e instanceof SttError && e.code === "cancelled")) {
         finish("canceled", { sttProgress: undefined });
       } else if (e instanceof SttError && e.code === "no_speech") {
-        finish("done", noSpeech());
+        finish(
+          "done",
+          live?.micError
+            ? { sttProgress: undefined, duration: (Date.now() - now) / 1000, notice: live.micError, noticeRetry: true }
+            : noSpeech(),
+        );
       } else {
         finish("error", { sttProgress: undefined, error: sttErrorText(e) });
       }
@@ -945,6 +959,8 @@ interface LiveRecording {
   /** Resolves when the recording has stopped: the finished file, or null when it was thrown away. */
   stopped: Promise<RecordSummary | null>;
   settle: (summary: RecordSummary | null) => void;
+  /** Set when the microphone failed: why, in the user's language. The turn keeps what it wrote. */
+  micError?: string;
   /** Set once the turn has started. */
   turn?: { runId: string; sessionId: string; userMsgId: string; assistantMsgId: string };
 }
@@ -1001,6 +1017,13 @@ export async function startRecordingFromComposer() {
         maxMin: stt.autoStopMaxMin,
         onAutoStop: (why) => {
           toast.info(i18n.t(why === "silence" ? "stt.record.autoStoppedSilence" : "stt.record.autoStoppedMax"));
+          void stopRecordingFromComposer();
+        },
+        // A microphone that fails mid-recording stops it the normal way, so the file is kept.
+        onError: (err) => {
+          const text = recorderErrorText(err);
+          toast.error(text);
+          if (liveRecording) liveRecording.micError = text;
           void stopRecordingFromComposer();
         },
       },

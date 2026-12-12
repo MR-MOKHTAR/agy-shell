@@ -243,7 +243,7 @@ pub async fn stt_gemini_live(
     path: Option<String>,
     model: String,
     language_codes: Vec<String>,
-    mode: String,
+    mode: Option<String>,
     pace: Option<f64>,
     on_event: Channel<live::LiveEvent>,
 ) -> Result<live::LiveResult, String> {
@@ -262,7 +262,9 @@ pub async fn stt_gemini_live(
     if keys.is_empty() {
         return Err("no_keys".into());
     }
-    let cfg = live::LiveConfig { keys, model, language_codes, mode };
+    // Older callers send a style; the live model always writes word for word (`live::LIVE_MODE`).
+    let _ = mode;
+    let cfg = live::LiveConfig { keys, model, language_codes };
     let cancel = Arc::new(AtomicBool::new(false));
     if let Ok(mut g) = state.runs.lock() {
         g.push((run_id.clone(), cancel.clone()));

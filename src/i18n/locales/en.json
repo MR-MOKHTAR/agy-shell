@@ -1124,10 +1124,11 @@
         "classic": "Classic (correction prompt)"
       },
       "mode": {
-        "label": "Gemini Transcribe 1 and Live style",
+        "label": "Gemini Transcribe 1 style",
         "hint": "This model takes no prompt. Verbatim writes everything said; Clean drops repetitions and fillers.",
         "verbatim": "Verbatim",
-        "smart": "Clean"
+        "smart": "Clean",
+        "liveNote": "Gemini Transcribe Live 1 always writes word for word. Bookish correction cleans the text afterwards."
       },
       "liveNote": "Google publishes no daily limit",
       "sessionsToday": "Today {{used}} sessions",
@@ -1314,6 +1315,17 @@
         "input": "Microphone and save folder",
         "sound": "Sound clean-up",
         "autoStop": "Automatic stop"
+      },
+      "discardConfirm": {
+        "title": "Delete this recording ({{length}}) and its text?",
+        "description": "This can't be undone.",
+        "confirm": "Delete recording"
+      },
+      "deviceErrors": {
+        "device_lost": "The microphone stopped working (unplugged?). The recording was saved up to {{time}}.",
+        "no_audio": "The microphone stopped sending sound (unplugged?). The recording was saved up to {{time}}.",
+        "write_failed": "The recording couldn't be written to disk. It was saved up to {{time}}. ({{detail}})",
+        "unknown": "The recording stopped. It was saved up to {{time}}. ({{detail}})"
       }
     },
     "panes": {
@@ -1331,7 +1343,8 @@
       "words": "Words",
       "markers": "Markers",
       "empty": "Start speaking; the text appears here."
-    }
+    },
+    "retryWhole": "Transcribe the whole recording again"
   },
   "states": {
     "errorTitle": "Something went wrong"

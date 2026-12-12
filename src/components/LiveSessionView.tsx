@@ -1,8 +1,9 @@
 import { Flag, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
-import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { sttProgressText } from "@/components/chat/AssistantMessage";
+import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
 import { meter } from "@/components/RecordBar";
 import { IconButton } from "@/components/app/IconButton";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { discardRecordingFromComposer, stopRecordingFromComposer } from "@/lib/agy";
 import { countWords, fa } from "@/lib/rtl";
 import type { ChatMessage } from "@/lib/store";
-import { addMarker, clock, recordedMs, setRecordingPaused, useRecorder } from "@/lib/stt/recorder";
+import { addMarker, clock, recordedMs, recorderErrorText, setRecordingPaused, useRecorder } from "@/lib/stt/recorder";
 import { cn } from "@/lib/utils";
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -37,6 +38,7 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
+  const [discardSecs, setDiscardSecs] = useState<number | null>(null);
 
   const recording = status === "recording" || status === "paused";
   const paused = status === "paused";
@@ -62,7 +64,7 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
   const p = msg.sttProgress;
   const sessionText = p && !finishing ? sttProgressText(t, p) : "";
   const stateText = error
-    ? error
+    ? recorderErrorText(error)
     : finishing
       ? t("stt.liveView.ended")
       : paused
@@ -156,7 +158,7 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
             label={t("stt.record.discard")}
             side="top"
             variant="outline"
-            onClick={() => void discardRecordingFromComposer()}
+            onClick={() => setDiscardSecs(recordedMs() / 1000)}
             disabled={!recording}
             className="hover:text-destructive"
           >
@@ -164,6 +166,12 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
           </IconButton>
         </div>
       </div>
+      <DiscardRecordingDialog
+        open={discardSecs !== null}
+        onOpenChange={(open) => !open && setDiscardSecs(null)}
+        seconds={discardSecs ?? 0}
+        onConfirm={discardRecordingFromComposer}
+      />
     </main>
   );
 }

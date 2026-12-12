@@ -1,8 +1,9 @@
 import { Flag, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "@/components/app/IconButton";
+import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { discardRecordingFromComposer, startRecordingFromComposer, stopRecordingFromComposer } from "@/lib/agy";
@@ -11,6 +12,7 @@ import {
   addMarker,
   clock,
   recordedMs,
+  recorderErrorText,
   setRecordingPaused,
   useRecorder,
 } from "@/lib/stt/recorder";
@@ -51,6 +53,7 @@ export function RecordBar() {
   const markers = useRecorder((s) => s.markers.length);
   const error = useRecorder((s) => s.error);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const [discardSecs, setDiscardSecs] = useState<number | null>(null);
 
   useEffect(() => {
     if (status === "idle") return;
@@ -64,7 +67,7 @@ export function RecordBar() {
   const busy = status === "starting" || status === "stopping";
   const secs = recordedMs() / 1000;
   const statusText = error
-    ? error
+    ? recorderErrorText(error)
     : status === "starting"
       ? t("stt.record.starting")
       : status === "stopping"
@@ -115,7 +118,7 @@ export function RecordBar() {
       </IconButton>
       <IconButton
         label={t("stt.record.discard")}
-        onClick={() => void discardRecordingFromComposer()}
+        onClick={() => setDiscardSecs(recordedMs() / 1000)}
         side="top"
         size="icon-sm"
         disabled={busy}
@@ -133,6 +136,12 @@ export function RecordBar() {
         <Square className="size-3 fill-current" />
         {t("stt.record.stop")}
       </Button>
+      <DiscardRecordingDialog
+        open={discardSecs !== null}
+        onOpenChange={(open) => !open && setDiscardSecs(null)}
+        seconds={discardSecs ?? 0}
+        onConfirm={discardRecordingFromComposer}
+      />
     </div>
   );
 }

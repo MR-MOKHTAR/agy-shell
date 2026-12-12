@@ -9,6 +9,9 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
 
+import i18n from "@/i18n";
+import { fa } from "@/lib/rtl";
+
 export interface RecordOptions {
   device?: string;
   folder?: string;
@@ -38,7 +41,25 @@ interface Started {
 
 type RecEvent =
   | { type: "level"; rms: number; peak: number; speech: boolean }
-  | { type: "error"; message: string };
+  | { type: "error"; code: string; detail: string };
+
+/**
+ * The microphone or the file failed while recording (src-tauri/src/stt/record.rs `RecEvent::Error`):
+ * `device_lost` (the system reported an error), `no_audio` (nothing arrived for a few seconds) or
+ * `write_failed`. `detail` is Rust's own text, in English; `atSecs` is how much was recorded then.
+ */
+export interface RecorderError {
+  code: string;
+  detail: string;
+  atSecs: number;
+}
+
+/** The failure in the user's language, with the time the recording was saved up to. */
+export function recorderErrorText(err: RecorderError): string {
+  const key = `stt.record.deviceErrors.${err.code}`;
+  const args = { time: fa(clock(err.atSecs)), detail: err.detail };
+  return i18n.exists(key) ? i18n.t(key as never, args) : i18n.t("stt.record.deviceErrors.unknown", args);
+}
 
 export const listInputDevices = () => invoke<InputDevice[]>("record_devices");
 export const defaultRecordingsFolder = () => invoke<string | null>("record_default_folder");
@@ -81,7 +102,7 @@ interface RecorderState {
   speech: boolean;
   lastSpeechAt: number;
   markers: number[];
-  error: string | null;
+  error: RecorderError | null;
   /** What Stop does (finish the file and attach it). */
   onStop: (() => void) | null;
 }
@@ -111,6 +132,8 @@ export interface AutoStop {
   maxMin: number;
   /** Called once when either limit is reached. */
   onAutoStop: (why: "silence" | "max") => void;
+  /** Called once when the microphone or the file fails; the caller stops and keeps the file. */
+  onError?: (err: RecorderError) => void;
 }
 
 export async function startRecording(
@@ -139,7 +162,14 @@ export async function startRecording(
       }
       return;
     }
-    if (ev.type === "error") useRecorder.setState({ error: ev.message });
+    if (ev.type === "error") {
+      const s = useRecorder.getState();
+      // The first failure is the one to report; a stop follows it.
+      if (s.error || (s.status !== "recording" && s.status !== "paused")) return;
+      const error: RecorderError = { code: ev.code, detail: ev.detail, atSecs: recordedMs(s) / 1000 };
+      useRecorder.setState({ error });
+      autoStop.onError?.(error);
+    }
   };
 
   try {

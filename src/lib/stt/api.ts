@@ -225,7 +225,8 @@ export interface LiveRequest {
   path: string | null;
   model: string;
   languageCodes: string[];
-  mode: "VERBATIM" | "SMART";
+  /** Always `VERBATIM`; Rust ignores it and writes word for word (see live.rs `LIVE_MODE`). */
+  mode: "VERBATIM";
   pace: number;
 }
 

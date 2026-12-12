@@ -73,8 +73,12 @@ pub struct LiveConfig {
     pub keys: Vec<LiveKey>,
     pub model: String,
     pub language_codes: Vec<String>,
-    pub mode: String,
 }
+
+/// The live model always writes word for word. In `SMART` mode Google sends the whole cleaned
+/// transcript of the session with every finished turn, which this run (and the core) would
+/// append again and again; bookish correction cleans the text afterwards instead.
+pub const LIVE_MODE: &str = "VERBATIM";
 
 /// The transcript, and why it stopped early when it did.
 #[derive(Debug, Clone, Serialize)]
@@ -112,13 +116,27 @@ fn classify_text(text: &str, status: Option<u16>) -> Failure {
     Failure::Retry(detail)
 }
 
+/// Whether a close reason is about the key or its permissions.
+fn names_auth(reason: &str) -> bool {
+    let lower = reason.to_lowercase();
+    ["api key", "api_key", "unauthenticated", "permission_denied", "permission denied"].iter().any(|w| lower.contains(w))
+}
+
 fn classify_close(frame: Option<&CloseFrame>) -> Failure {
     let Some(f) = frame else { return Failure::Retry("closed".into()) };
     let code: u16 = f.code.into();
-    let reason = f.reason.to_string();
-    match classify_text(&reason, None) {
-        Failure::Retry(_) if code == 1008 => Failure::Key { kind: "invalid", detail: format!("{code} {reason}") },
-        Failure::Retry(_) => Failure::Retry(format!("{code} {reason}").trim().to_string()),
+    classify_close_code(code, &f.reason)
+}
+
+/// Google closes with 1008 (policy violation) for a refused key, but also after 120 s with no
+/// client message and for other misuse. Only a reason that names the key or its permissions
+/// marks the key invalid (which keeps it out of every Gemini model until it is tested again);
+/// any other 1008 is tried again.
+fn classify_close_code(code: u16, reason: &str) -> Failure {
+    let detail = format!("{code} {reason}").trim().to_string();
+    match classify_text(reason, None) {
+        Failure::Retry(_) if code == 1008 && names_auth(reason) => Failure::Key { kind: "invalid", detail },
+        Failure::Retry(_) => Failure::Retry(detail),
         other => other,
     }
 }
@@ -173,9 +191,7 @@ fn setup_message(cfg: &LiveConfig) -> Value {
     if !cfg.language_codes.is_empty() {
         transcription["languageCodes"] = json!(cfg.language_codes);
     }
-    if !cfg.mode.is_empty() {
-        transcription["mode"] = json!(cfg.mode);
-    }
+    transcription["mode"] = json!(LIVE_MODE);
     json!({
         "setup": {
             "model": format!("models/{}", cfg.model),
@@ -616,10 +632,30 @@ mod tests {
 
     #[test]
     fn setup_names_the_model() {
-        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec!["fa-IR".into()], mode: "VERBATIM".into() };
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec!["fa-IR".into()] };
         let v = setup_message(&cfg);
         assert_eq!(v["setup"]["model"], "models/gemini-transcribe-live-1");
         assert_eq!(v["setup"]["inputAudioTranscription"]["languageCodes"][0], "fa-IR");
+    }
+
+    #[test]
+    fn setup_is_always_verbatim() {
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec![] };
+        let v = setup_message(&cfg);
+        assert_eq!(v["setup"]["inputAudioTranscription"]["mode"], "VERBATIM");
+        assert!(!v.to_string().contains("SMART"));
+    }
+
+    #[test]
+    fn policy_close_marks_a_key_only_when_it_names_one() {
+        assert!(matches!(classify_close_code(1008, "Request ABORTED: no client message"), Failure::Retry(_)));
+        assert!(matches!(classify_close_code(1008, ""), Failure::Retry(_)));
+        assert!(matches!(classify_close_code(1008, "API key not valid. Please pass a valid API key."), Failure::Key { kind: "invalid", .. }));
+        assert!(matches!(classify_close_code(1008, "PERMISSION_DENIED"), Failure::Key { kind: "invalid", .. }));
+        assert!(matches!(classify_close_code(1008, "Quota exceeded for this API key"), Failure::Key { kind: "quota", .. }));
+        assert!(matches!(classify_close_code(1008, "The API key was revoked"), Failure::Key { kind: "invalid", .. }));
+        assert!(matches!(classify_close_code(1011, "Internal error"), Failure::Retry(_)));
+        assert!(matches!(classify_close_code(1007, "Request contains an invalid argument."), Failure::Fatal(_)));
     }
 
     #[test]

@@ -339,6 +339,8 @@ function GeminiPrompt() {
   const { t } = useTranslation();
   const style = useApp((s) => s.settings.stt.geminiStyle);
   const mode = useApp((s) => s.settings.stt.transcribeMode);
+  // The live model always writes word for word, so the style does not apply to it.
+  const liveChosen = useApp((s) => geminiModel(s.settings.stt.geminiModel)?.api === "live");
   return (
     <>
       <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.prompt.about")}</p>
@@ -363,10 +365,10 @@ function GeminiPrompt() {
       <SettingsRow
         flush
         label={t("stt.gemini.mode.label")}
-        description={t("stt.gemini.mode.hint")}
+        description={liveChosen ? t("stt.gemini.mode.liveNote") : t("stt.gemini.mode.hint")}
         control={
           <>
-            <Select value={mode} onValueChange={(v) => updateSttSettings({ transcribeMode: v as "verbatim" | "smart" })}>
+            <Select disabled={liveChosen} value={mode} onValueChange={(v) => updateSttSettings({ transcribeMode: v as "verbatim" | "smart" })}>
               <SelectTrigger className="min-w-40">
                 <SelectValue />
               </SelectTrigger>

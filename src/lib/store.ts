@@ -149,6 +149,8 @@ export interface ChatMessage {
   notice?: string;
   /** "info" draws the notice as a quiet note instead of a warning. */
   noticeTone?: "info";
+  /** The warning offers to transcribe the whole recording again (a live turn that stopped early). */
+  noticeRetry?: boolean;
 }
 
 export interface ChatSession {

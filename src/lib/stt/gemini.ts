@@ -587,7 +587,9 @@ async function runLive(
         path,
         model: model.id,
         languageCodes: LIVE_LANGUAGE_CODES[settings.liveLanguage] ?? [],
-        mode: settings.transcribeMode === "smart" ? "SMART" : "VERBATIM",
+        // Always word for word: SMART sends the whole session again with every turn, so the
+        // text would repeat. Bookish correction cleans it afterwards.
+        mode: "VERBATIM",
         pace: settings.livePace,
       },
       (ev) => {
