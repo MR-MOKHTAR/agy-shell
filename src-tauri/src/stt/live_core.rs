@@ -65,6 +65,14 @@
 //!   up again together with the next session's words. A repeat of a single word is not removed,
 //!   since it may really have been said twice. With exact covers nothing is repeated and nothing
 //!   is removed.
+//! * **Live text that moves on.** The server's interim text is not promised to grow until its
+//!   turn is finished: on long nonstop speech it may drop its first words (a sliding window) or
+//!   start over without a finished turn for what it showed. Either way those words are kept as
+//!   live segments ([`interim_shift`]) and shown before the new interim, so nothing seen
+//!   disappears. A finished turn that contains most of a segment's words replaces it; segments
+//!   before such a turn, or before a turn that ends the open interim, that no turn covered are
+//!   written ahead of it. When a session ends with a turn still open, its live words are written
+//!   after [`OPEN_TURN_WAIT`] instead of sending that audio again, so stopping is prompt.
 //! * **Silence and pauses.** With no session open, quiet before speech is kept only as a 3 s
 //!   lead-in and a session opens only when speech waits. A pause of the microphone ends the open
 //!   session there (`audioStreamEnd`), since without audio the server cannot see the turn end.
@@ -111,6 +119,17 @@ const NOISE_BLOCKS: usize = 10;
 const END_NOISE_BLOCKS: usize = 30;
 /// …and the session gave words within this long before the end.
 const END_ANSWERED: Duration = Duration::from_secs(5);
+/// After `audioStreamEnd` with a turn still open: its live words are taken as final after this
+/// long without new words (or at [`FLUSH_WAIT`]), so stopping never waits on a turn the server
+/// does not finish, and nothing seen live is lost.
+const OPEN_TURN_WAIT: Duration = Duration::from_millis(6_500);
+/// Words that must line up to take a new interim for the old one moved on (a sliding window).
+const SLIDE_MATCH: usize = 3;
+/// An interim of at least this many words followed by one under half its length that does not
+/// continue it: the server started its live text over without finishing the old one.
+const RESET_MIN: usize = 6;
+/// Share of a live segment's words found in a finished turn for the turn to cover it.
+const COVERED: f64 = 0.5;
 /// No message at all for this long while speech is sent: the session is stuck.
 const STALL: Duration = Duration::from_secs(20);
 /// ... and at least this much speech (5 s) went out unanswered.
@@ -298,6 +317,10 @@ struct Sess {
     unanswered: Option<Duration>,
     unanswered_loud: usize,
     interim: String,
+    /// Live words the server moved past without finishing them yet, oldest first.
+    carried: Vec<String>,
+    /// The last change to the live text was a slide (its dropped words joined `carried`'s last).
+    slid: bool,
     activity_end: Option<f64>,
     go_away_by: Option<Duration>,
     /// First block held back while the cut is picked.
@@ -307,6 +330,54 @@ struct Sess {
 }
 
 impl Sess {
+    /// The live text as shown: the segments moved past, then the current interim.
+    fn shown(&self) -> String {
+        let mut out = self.carried.join(" ");
+        if !self.interim.is_empty() {
+            if !out.is_empty() {
+                out.push(' ');
+            }
+            out.push_str(&self.interim);
+        }
+        out
+    }
+
+    /// A turn is being spoken that has no finished text yet.
+    fn open_turn(&self) -> bool {
+        !self.interim.is_empty() || !self.carried.is_empty()
+    }
+
+    /// Takes in a new interim text, keeping the words the old one had that the new one drops.
+    fn take_interim(&mut self, t: String) {
+        match interim_shift(&self.interim, &t) {
+            Shift::Same => {}
+            Shift::Slide(at) => {
+                let piece = self.interim[..at].trim().to_string();
+                self.carry_live(piece, self.slid);
+                self.slid = true;
+            }
+            Shift::Reset => {
+                let old = std::mem::take(&mut self.interim);
+                self.carry_live(old, self.slid);
+                self.slid = false;
+            }
+        }
+        self.interim = t;
+    }
+
+    fn carry_live(&mut self, piece: String, join: bool) {
+        if piece.is_empty() {
+            return;
+        }
+        match self.carried.last_mut() {
+            Some(last) if join => {
+                last.push(' ');
+                last.push_str(&piece);
+            }
+            _ => self.carried.push(piece),
+        }
+    }
+
     fn age(&self, now: Duration) -> Duration {
         now.saturating_sub(self.opened).max(Duration::from_secs_f64(self.sent_samples as f64 / RATE as f64))
     }
@@ -660,6 +731,8 @@ impl Core {
                     unanswered: None,
                     unanswered_loud: 0,
                     interim: String::new(),
+                    carried: Vec::new(),
+                    slid: false,
                     activity_end: None,
                     go_away_by: None,
                     hold_from: None,
@@ -689,7 +762,7 @@ impl Core {
             }
             Ok(None) => {}
             // After audioStreamEnd a closed connection is the end of the session.
-            Err(_) if ending => return Ok(Some(self.try_close(io.now(), true).unwrap_or(false))),
+            Err(_) if ending => return Ok(Some(self.try_close(io, io.now(), true).unwrap_or(false))),
             Err(f) => return Err(f),
         }
         let now = io.now();
@@ -704,14 +777,14 @@ impl Core {
             // has been quiet since. Everything sent has its words (or was noise); this also ends
             // the lag of guessed covers.
             let next = s.next;
-            let caught_up = s.interim.is_empty() && s.answered && now.saturating_sub(s.last_words) >= GRACE;
+            let caught_up = !s.open_turn() && s.answered && now.saturating_sub(s.last_words) >= GRACE;
             if caught_up && (self.base..next).any(|i| !self.at(i).quiet) {
                 self.confirm(next);
                 self.check_seam(io);
             }
             return Ok(None);
         }
-        Ok(self.try_close(now, false))
+        Ok(self.try_close(io, now, false))
     }
 
     /// Sends what may go to the open session and decides whether it ends here.
@@ -809,8 +882,8 @@ impl Core {
             ServerMsg::Interim(t) => {
                 let t = t.trim().to_string();
                 if t != s.interim {
-                    s.interim = t.clone();
-                    io.emit(Event::Interim(t));
+                    s.take_interim(t);
+                    io.emit(Event::Interim(s.shown()));
                 }
             }
             ServerMsg::Final { text, end } => self.on_final(io, text, end),
@@ -828,17 +901,62 @@ impl Core {
     }
 
     fn on_final(&mut self, io: &mut impl Io, text: String, end: Option<f64>) {
-        let (upto, exact) = self.final_covers(end, words(&text).len());
+        self.on_final_at(io, text, end, None);
+    }
+
+    /// A finished turn; `at`, when given, is where its audio is known to end.
+    fn on_final_at(&mut self, io: &mut impl Io, text: String, end: Option<f64>, at: Option<u64>) {
+        // Live segments the server moved past: those this turn covers are replaced by it; those
+        // before it (or before a turn that ends the open interim) that nothing covered are
+        // written ahead of it.
+        let s = self.sess.as_mut().expect("open session");
+        let shown_before = s.shown();
+        let fw: Vec<String> = words(&text).into_iter().map(|w| w.0).collect();
+        let ends_interim = s.interim.is_empty() || covers(&fw, &s.interim);
+        let mut orphans: Vec<String> = Vec::new();
+        if !fw.is_empty() && !s.carried.is_empty() {
+            let cov: Vec<bool> = s.carried.iter().map(|c| covers(&fw, c)).collect();
+            let upto = match cov.iter().rposition(|&c| c) {
+                Some(k) => k + 1,
+                None if ends_interim => s.carried.len(),
+                None => 0,
+            };
+            for (seg, c) in s.carried.drain(..upto).zip(cov) {
+                if !c {
+                    orphans.push(seg);
+                }
+            }
+        }
+        if fw.is_empty() || ends_interim {
+            s.interim.clear();
+            if s.carried.is_empty() {
+                s.slid = false;
+            }
+        }
+        orphans.push(text.trim().to_string());
+        let text = orphans.into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
+
+        let (upto, exact) = match at {
+            Some(u) => (u, true),
+            None => self.final_covers(end, words(&text).len()),
+        };
         self.confirm(upto);
         let t = text.trim();
         let s = self.sess.as_mut().expect("open session");
         // Where the audio of these words ends: known, or somewhere in what was sent.
         let reach = if exact { upto } else { s.next };
         s.activity_end = None;
-        if !s.interim.is_empty() {
-            s.interim.clear();
+        let shown_after = s.shown();
+        if !shown_before.is_empty() {
             io.emit(Event::Interim(String::new()));
         }
+        self.write_final(io, t, reach);
+        if !shown_after.is_empty() {
+            io.emit(Event::Interim(shown_after));
+        }
+    }
+
+    fn write_final(&mut self, io: &mut impl Io, t: &str, reach: u64) {
         if t.is_empty() {
             return;
         }
@@ -846,6 +964,7 @@ impl Core {
         self.quota_hits = 0;
         self.final_tries = FINAL_TRIES;
         let paragraph = std::mem::take(&mut self.para);
+        let s = self.sess.as_mut().expect("open session");
         if let Some(seam) = s.seam.as_mut() {
             seam.held.push((t.to_string(), paragraph));
             // Written once the session has passed the resent audio, or as soon as it is clear
@@ -966,12 +1085,12 @@ impl Core {
     /// After `audioStreamEnd`: whether the session can be closed now (`gone`: the connection
     /// has ended, so nothing more will come). `Some(false)` when it is closed without words for
     /// some of its audio, which is then sent again.
-    fn try_close(&mut self, now: Duration, gone: bool) -> Option<bool> {
+    fn try_close(&mut self, io: &mut impl Io, now: Duration, gone: bool) -> Option<bool> {
         let s = self.sess.as_ref().expect("open session");
         let e = s.ending.expect("ending session");
         let since_end = now.saturating_sub(e.at);
         let idle = now.saturating_sub(e.at.max(s.last_words));
-        let open_turn = !s.interim.is_empty();
+        let open_turn = s.open_turn();
         let leftover = (self.base..e.upto).filter(|&i| !self.at(i).quiet).count();
         // Speech-like audio that got no words: noise, when the server has given words since it
         // went out, or it is short and the server is answering at all (this session gave words,
@@ -998,11 +1117,31 @@ impl Core {
             self.confirm(e.upto);
             return Some(true);
         }
+        // A turn the server leaves open: what it showed live is its best text for that audio.
+        // Taking it beats waiting longer or sending the audio again to a fresh session.
+        // Not when the connection has gone: words still on their way would be missed, so that
+        // audio is sent again as before.
+        if open_turn && !gone && (idle >= OPEN_TURN_WAIT || since_end >= FLUSH_WAIT) {
+            return Some(self.commit_open_turn(io, e.upto));
+        }
         if !gone && since_end < FLUSH_WAIT {
             return None;
         }
         self.mark_unanswered();
         Some(false)
+    }
+
+    /// Writes the open turn's live words as finished; its audio ends before block `upto`.
+    fn commit_open_turn(&mut self, io: &mut impl Io, upto: u64) -> bool {
+        let s = self.sess.as_mut().expect("open session");
+        let text = s.shown();
+        s.interim.clear();
+        s.carried.clear();
+        s.slid = false;
+        io.emit(Event::Interim(String::new()));
+        self.on_final_at(io, text, None, Some(upto));
+        self.confirm(upto);
+        true
     }
 
     fn mark_unanswered(&mut self) {
@@ -1015,7 +1154,7 @@ impl Core {
 
     fn after_close(&mut self, io: &mut impl Io, answered: bool) {
         let Some(mut s) = self.sess.take() else { return };
-        if !s.interim.is_empty() {
+        if s.open_turn() {
             io.emit(Event::Interim(String::new()));
         }
         self.end_seam(io, s.seam.take());
@@ -1034,7 +1173,7 @@ impl Core {
     /// its kept-back turns while their repeat is unresolved.
     fn drop_session(&mut self, io: &mut impl Io) {
         if let Some(mut s) = self.sess.take() {
-            if !s.interim.is_empty() {
+            if s.open_turn() {
                 io.emit(Event::Interim(String::new()));
             }
             self.end_seam(io, s.seam.take());
@@ -1231,6 +1370,67 @@ pub fn strip_repeat(tail: &str, text: &str) -> String {
         Seen::Repeat => String::new(),
         Seen::Undecided => text.trim().to_string(),
     }
+}
+
+/// How a new interim text relates to the one before it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Shift {
+    /// The same live text, grown or revised.
+    Same,
+    /// The old text's words up to this byte were dropped from its start (a sliding window).
+    Slide(usize),
+    /// The live text started over without finishing the old one.
+    Reset,
+}
+
+/// Compares two interim texts of one session: the new one continues the old one (`Same`), has
+/// dropped the old one's first words and carries on from a later word (`Slide`), or is a short
+/// new start that does not continue it (`Reset`). A revision of a word or two is `Same`.
+pub fn interim_shift(old: &str, new: &str) -> Shift {
+    let a = words(old);
+    let b = words(new);
+    if a.is_empty() || b.is_empty() {
+        return Shift::Same;
+    }
+    let lcp = |j: usize| a[j..].iter().zip(&b).take_while(|(x, y)| x.0 == y.0).count();
+    for j in 0..a.len() {
+        if a[j].0 != b[0].0 {
+            continue;
+        }
+        let need = SLIDE_MATCH.min(b.len()).min(a.len() - j);
+        let l = lcp(j);
+        if need < 2 && a.len() - j > 1 {
+            continue;
+        }
+        if l >= need.max(1) && (j + l == a.len() || l >= SLIDE_MATCH) {
+            if j == 0 || need < 2 {
+                return Shift::Same;
+            }
+            return Shift::Slide(a[j - 1].1);
+        }
+    }
+    if a.len() >= RESET_MIN && b.len() * 2 <= a.len() { Shift::Reset } else { Shift::Same }
+}
+
+/// Whether a finished turn (its compared words) contains most of `text`'s words, in order.
+fn covers(turn: &[String], text: &str) -> bool {
+    let t: Vec<String> = words(text).into_iter().map(|w| w.0).collect();
+    if t.is_empty() {
+        return true;
+    }
+    if turn.is_empty() {
+        return false;
+    }
+    // Longest common subsequence, one row at a time.
+    let mut prev = vec![0usize; turn.len() + 1];
+    let mut cur = vec![0usize; turn.len() + 1];
+    for w in &t {
+        for (j, x) in turn.iter().enumerate() {
+            cur[j + 1] = if x == w { prev[j] + 1 } else { prev[j + 1].max(cur[j]) };
+        }
+        std::mem::swap(&mut prev, &mut cur);
+    }
+    prev[turn.len()] as f64 >= COVERED * t.len() as f64
 }
 
 /// Seconds in a protobuf JSON duration such as `"12.300s"`.

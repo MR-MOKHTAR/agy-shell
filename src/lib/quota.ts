@@ -1,5 +1,5 @@
 import i18n from "@/i18n";
-import { fa } from "./rtl";
+import { fa, formatDate } from "./rtl";
 
 export interface QuotaBucket {
   id: string;
@@ -31,7 +31,8 @@ export type QuotaTone = "normal" | "warning" | "exhausted";
 export const QUOTA_ERROR_RE =
   /quota|exhausted|rate limit|resource_exhausted|limit reached|prepaid balance|out of credits|سهمیه|الحصة/i;
 
-export const API_KEY_MODE_RE = /کلید\s*api|gemini_api_key|api[_ ]key/i;
+/** Matches "api_key_mode: …" from Rust, older Persian text ("کلید API") and agy's own wording. */
+export const API_KEY_MODE_RE = /^\s*api_key_mode:|کلید\s*api|gemini_api_key|api[_ ]key/i;
 
 export const NOT_SIGNED_IN_RE =
   /(?:not\s+signed\s+in|sign[\s-]?in|log[\s-]?in(?:\s+with\s+google)?|open\s+this\s+link\s+in\s+a\s+browser\s+to\s+log\s+in|authorization\s+code|oauth|accounts\.google\.com|authenticat|unauthenticated|credential|\b401\b|auth(?!or))/i;
@@ -252,7 +253,10 @@ export function formatUpdatedAt(ts?: number, now = Date.now()): string {
   const d = new Date(ts);
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
-  return i18n.t("quota.updated.atTime", { time: fa(`${hh}:${mm}`) });
+  const time = fa(`${hh}:${mm}`);
+  // Older than today: add the date, so "at 09:12" never reads as this morning.
+  const sameDay = d.toDateString() === new Date(now).toDateString();
+  return i18n.t("quota.updated.atTime", { time: sameDay ? time : `${formatDate(d)} ${time}` });
 }
 
 /**

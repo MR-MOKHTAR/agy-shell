@@ -22,6 +22,19 @@ export async function readClipboardText(): Promise<string> {
   return (await navigator.clipboard.readText()) ?? "";
 }
 
+/**
+ * Opens a file the app wrote (an export or a recording) with the program the system uses for it.
+ * The app only opens existing `.docx .pdf .txt .md .wav` files and its own recordings.
+ */
+export async function openFile(path: string): Promise<void> {
+  await invoke("open_file", { path });
+}
+
+/** Shows a file the app wrote (an export or a recording) in its folder. Same limits as `openFile`. */
+export async function revealFile(path: string): Promise<void> {
+  await invoke("reveal_file", { path });
+}
+
 export async function readTextFile(path: string): Promise<string> {
   return invoke<string>("read_text_file", { path });
 }

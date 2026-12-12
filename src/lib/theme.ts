@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+
+import { inTauri } from "@/lib/agy";
 import { useApp } from "@/lib/store";
 
 const media = () => window.matchMedia("(prefers-color-scheme: dark)");
@@ -16,7 +19,7 @@ export function useResolvedTheme(): "light" | "dark" {
   return theme === "dark" || (theme === "system" && systemDark) ? "dark" : "light";
 }
 
-/** Applies the colour theme and UI scale to <html> (matching Paik). */
+/** Applies the System / Light / Dark theme and the UI scale to <html>. */
 export function useApplyTheme() {
   const resolved = useResolvedTheme();
   const theme = useApp((s) => s.settings.theme);
@@ -24,8 +27,17 @@ export function useApplyTheme() {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", resolved === "dark");
-    document.documentElement.style.colorScheme = resolved;
   }, [resolved]);
+
+  // Keep the native window (title bar on some platforms, scrollbars, menus) in step.
+  useEffect(() => {
+    if (!inTauri) return;
+    getCurrentWindow()
+      .setTheme(theme === "system" ? null : theme)
+      .catch(() => {
+        /* not supported on this platform */
+      });
+  }, [theme]);
 
   useEffect(() => {
     try {

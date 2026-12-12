@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Chip } from "@/components/app/Chip";
 import { cn } from "@/lib/utils";
 
 export function SidebarSectionHeader({
@@ -64,20 +65,15 @@ export function SidebarSectionHeader({
           {showSearch && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
-                  type="button"
+                <Chip
+                  shape="icon"
                   onClick={toggleSearch}
                   aria-label={t("sidebar.searchToggleAria")}
                   aria-expanded={searchOpen}
-                  className={cn(
-                    "grid size-7 place-items-center rounded-[0.5rem] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                    searchOpen || query
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
-                  )}
+                  className={cn((searchOpen || query) && "bg-accent text-accent-foreground")}
                 >
-                  <Search className="size-3.5" />
-                </button>
+                  <Search />
+                </Chip>
               </TooltipTrigger>
               <TooltipContent>{t("sidebar.searchToggleAria")}</TooltipContent>
             </Tooltip>
@@ -88,21 +84,16 @@ export function SidebarSectionHeader({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
+                    <Chip
+                      shape="icon"
                       aria-label={t("sidebar.moreOptionsAria")}
-                      className={cn(
-                        "relative grid size-7 place-items-center rounded-[0.5rem] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                        hasActiveMenuFilter
-                          ? "bg-accent text-accent-foreground"
-                          : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground",
-                      )}
+                      className={cn("relative", hasActiveMenuFilter && "bg-accent text-accent-foreground")}
                     >
-                      <Ellipsis className="size-4" />
+                      <Ellipsis />
                       {hasActiveMenuFilter && (
-                        <span className="absolute top-1 end-1 size-1.5 rounded-full bg-primary" aria-hidden />
+                        <span className="absolute top-1 end-1 size-2 rounded-full bg-primary" aria-hidden />
                       )}
-                    </button>
+                    </Chip>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
                 <TooltipContent>{t("sidebar.moreOptionsAria")}</TooltipContent>
@@ -127,8 +118,8 @@ export function SidebarSectionHeader({
             className="overflow-hidden"
           >
             <div className="px-3 pt-1 pb-2">
-              <label className="flex h-9 items-center gap-2 rounded-[0.5rem] border border-input bg-background/80 px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
-                <Search className="size-3.5 shrink-0" />
+              <label className="flex h-control items-center gap-2 rounded-md border border-input bg-background px-2 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+                <Search className="size-4 shrink-0" />
                 <input
                   ref={inputRef}
                   value={query}
@@ -143,14 +134,14 @@ export function SidebarSectionHeader({
                   }}
                   className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
-                <button
-                  type="button"
-                  aria-label={t("sidebar.clearSearch")}
-                  onClick={closeSearch}
-                  className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <X className="size-3.5" />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                  <Chip shape="icon" aria-label={t("sidebar.clearSearch")} onClick={closeSearch} className="size-6">
+                    <X />
+                  </Chip>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("sidebar.clearSearch")}</TooltipContent>
+                </Tooltip>
               </label>
             </div>
           </motion.div>

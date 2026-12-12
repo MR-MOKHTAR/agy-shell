@@ -15,7 +15,7 @@ function currentWindow() {
 }
 
 const BUTTON =
-  "grid h-full w-11.5 place-items-center text-foreground/60 transition-colors outline-none hover:text-foreground hover:bg-foreground/8 focus-visible:bg-foreground/8"
+  "grid h-full w-12 place-items-center text-muted-foreground transition-colors duration-150 ease-out outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground active:bg-accent/70"
 
 export function WindowControls() {
   const { t, i18n } = useTranslation()
@@ -50,8 +50,9 @@ export function WindowControls() {
 
   return (
     // physical order like Windows: minimise, maximise, close (close in the top-right corner)
+    // window chrome sized and coloured like the OS caption buttons, so it does not use the kit
     <div dir="ltr" className="flex h-full shrink-0">
-      <button
+      <button // ui-lint-allow: window caption button
         type="button"
         className={BUTTON}
         aria-label={t("windowControls.minimize")}
@@ -61,7 +62,7 @@ export function WindowControls() {
           <path d="M0 5.5h10" stroke="currentColor" />
         </svg>
       </button>
-      <button
+      <button // ui-lint-allow: window caption button
         type="button"
         className={BUTTON}
         aria-label={maximized ? t("windowControls.restore") : t("windowControls.maximize")}
@@ -80,9 +81,9 @@ export function WindowControls() {
       </button>
       <Tooltip>
         <TooltipTrigger asChild>
-          <button
+          <button // ui-lint-allow: window caption button
             type="button"
-            className={cn(BUTTON, "hover:bg-[#c42b1c] hover:text-white")}
+            className={cn(BUTTON, "hover:bg-destructive hover:text-destructive-foreground focus-visible:bg-destructive focus-visible:text-destructive-foreground")}
             aria-label={closeLabel}
             onClick={() => void currentWindow().close()}
           >

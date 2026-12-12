@@ -2,8 +2,10 @@ import { AlertTriangle, LogIn, LogOut, RefreshCw } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
+import { IconButton } from "@/components/app/IconButton";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -25,6 +27,7 @@ import {
 import { fa } from "@/lib/rtl";
 import { useActiveTask, useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { agyErrorMessage } from "@/lib/agyErrors";
 
 function QuotaRing({
   fraction,
@@ -43,7 +46,7 @@ function QuotaRing({
   const offset = c * (1 - filled);
 
   return (
-    <svg className={cn("size-3.5 shrink-0 -rotate-90", className)} viewBox="0 0 16 16" aria-hidden="true">
+    <svg className={cn("size-4 shrink-0 -rotate-90", className)} viewBox="0 0 16 16" aria-hidden="true">
       <circle
         cx="8"
         cy="8"
@@ -65,7 +68,7 @@ function QuotaRing({
           strokeDasharray={c}
           strokeDashoffset={offset}
           className={cn(
-            "transition-[stroke-dashoffset] duration-300",
+            "quota-ring-arc",
             tone === "normal" && "text-primary",
             tone === "warning" && "text-warning",
             tone === "exhausted" && "text-destructive",
@@ -174,7 +177,7 @@ function QuotaTooltipBody({ data }: { data: QuotaData }) {
     );
   }
   if (quotaError && !hasData) {
-    return <span dir="auto">{quotaError}</span>;
+    return <span dir="auto">{agyErrorMessage(quotaError)}</span>;
   }
   if (hasData && activeGroup && activeSummary) {
     return (
@@ -194,7 +197,7 @@ function QuotaTooltipBody({ data }: { data: QuotaData }) {
             />
           )}
         </span>
-        {limitingReset && <span className="text-[0.6875rem] opacity-85">{limitingReset}</span>}
+        {limitingReset && <span className="text-xs">{limitingReset}</span>}
       </>
     );
   }
@@ -247,40 +250,32 @@ function QuotaPopoverBody({
     <>
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-foreground">
+        <span className="text-sm font-semibold text-foreground">
           <Trans i18nKey="quota.title" components={{ agy: <bdi dir="ltr" /> }} />
         </span>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              disabled={quotaLoading || !hasAgy}
-              aria-label={t("quota.refresh")}
-              onClick={() => void loadQuota(bin)}
-              className="rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-            >
-              <RefreshCw className={cn("size-3.5", quotaLoading && "animate-spin")} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t("quota.refresh")}</TooltipContent>
-        </Tooltip>
+        <IconButton
+          size="icon-sm"
+          label={t("quota.refresh")}
+          disabled={quotaLoading || !hasAgy}
+          onClick={() => void loadQuota(bin)}
+        >
+          <RefreshCw className={cn(quotaLoading && "animate-spin motion-reduce:animate-none")} />
+        </IconButton>
       </div>
 
       {/* Body */}
       {quota && quota.groups.length > 0 ? (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           {quota.groups.map((group) => {
             const isCurrent = group === activeGroup;
             return (
               <div
                 key={group.name}
                 className={cn(
-                  "flex flex-col gap-2 rounded-xl border p-2.5 transition-colors",
+                  "flex flex-col gap-2 rounded-lg border p-2 transition-colors",
                   isCurrent
-                    ? "border-primary/25 bg-primary/6"
-                    : "border-border/60 bg-foreground/[0.025]",
+                    ? "border-primary/30 bg-primary/10"
+                    : "border-border bg-muted/50",
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -288,7 +283,7 @@ function QuotaPopoverBody({
                     {group.name}
                   </bdi>
                   {isCurrent && (
-                    <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[0.625rem] font-medium text-primary">
+                    <span className="shrink-0 inline-flex h-5 items-center rounded-full bg-primary/15 px-2 text-xs font-medium text-primary">
                       {t("quota.currentModel")}
                     </span>
                   )}
@@ -304,11 +299,11 @@ function QuotaPopoverBody({
                     return (
                       <div key={bucket.id || `${group.name}-${bucket.window}`} className="flex flex-col gap-1">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate text-foreground/85">{bucketLabelFa(bucket)}</span>
+                          <span className="truncate text-foreground">{bucketLabelFa(bucket)}</span>
                           <span
                             className={cn(
                               "shrink-0 font-medium tabular-nums",
-                              bTone === "normal" && "text-foreground/90",
+                              bTone === "normal" && "text-foreground",
                               bTone === "warning" && "text-warning",
                               bTone === "exhausted" && "text-destructive",
                             )}
@@ -316,24 +311,13 @@ function QuotaPopoverBody({
                             {bTone === "exhausted" ? t("quota.exhausted") : t("common.percent", { value: fa(bPct) })}
                           </span>
                         </div>
-                        <div
-                          className={cn(
-                            "h-1.5 w-full overflow-hidden rounded-full",
-                            bTone === "exhausted" ? "bg-destructive/15" : "bg-foreground/10",
-                          )}
-                        >
-                          <div
-                            className={cn(
-                              "h-full rounded-full transition-[width] duration-300",
-                              bTone === "normal" && "bg-primary",
-                              bTone === "warning" && "bg-warning",
-                              bTone === "exhausted" && "bg-destructive",
-                            )}
-                            style={{ width: `${Math.round(bFraction * 100)}%` }}
-                          />
-                        </div>
+                        <Progress
+                          value={Math.round(bFraction * 100)}
+                          tone={bTone === "exhausted" ? "destructive" : bTone === "warning" ? "warning" : "primary"}
+                          aria-label={bucketLabelFa(bucket)}
+                        />
                         {resetText && (
-                          <span className="text-[0.6875rem] text-muted-foreground">{resetText}</span>
+                          <span className="text-xs text-muted-foreground">{resetText}</span>
                         )}
                       </div>
                     );
@@ -344,18 +328,18 @@ function QuotaPopoverBody({
           })}
         </div>
       ) : isLoading ? (
-        <div className="flex items-center justify-center gap-2 py-5 text-xs text-muted-foreground">
-          <Spinner className="size-3.5" />
+        <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
+          <Spinner className="size-4" />
           <span>{t("quota.loading")}</span>
         </div>
       ) : signedIn === false ? (
-        <div className="flex flex-col items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2.5 text-xs leading-5 text-foreground/85">
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-foreground">
           <span>
             <Trans i18nKey="setup.cards.notSignedInTitle" components={{ google: <bdi dir="ltr" /> }} />
           </span>
           <Button
             type="button"
-            size="xs"
+            size="sm"
             onClick={() => {
               onClose();
               openSetupDialog("login");
@@ -367,10 +351,10 @@ function QuotaPopoverBody({
         </div>
       ) : quotaError ? (
         <div
-          className="rounded-xl border border-warning/25 bg-warning/8 px-2.5 py-2 text-xs leading-5 text-foreground/85"
+          className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-2 text-xs leading-5 text-foreground"
           dir="auto"
         >
-          {quotaError}
+          {agyErrorMessage(quotaError)}
         </div>
       ) : (
         <div className="py-3 text-center text-xs text-muted-foreground">
@@ -384,34 +368,34 @@ function QuotaPopoverBody({
         (hasAgy && (signedIn === true || !!quota) && !apiKeyMode)) && (
         <>
           <Separator />
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             {quotaUpdatedAt && (
-              <div className="text-[0.6875rem] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {t("quota.lastUpdated", { time: formatUpdatedAt(quotaUpdatedAt, now) })}
               </div>
             )}
             {quotaError && quota && (
               <div
-                className="flex items-start gap-1.5 text-[0.6875rem] leading-4 text-warning"
+                className="flex items-start gap-2 text-xs leading-4 text-warning"
                 dir="auto"
               >
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                <span>{quotaError}</span>
+                <AlertTriangle className="h-5 w-4 shrink-0" />
+                <span>{agyErrorMessage(quotaError)}</span>
               </div>
             )}
             {googleSignedIn && (
-              <div className="flex flex-col gap-1 pt-0.5">
+              <div className="flex flex-col gap-1">
                 {account?.email && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <div className="max-w-full truncate px-1.5 text-[0.6875rem] text-muted-foreground select-text">
+                      <div className="max-w-full truncate px-2 text-xs text-muted-foreground select-text">
                         <bdi dir="ltr" className="font-mono">
                           {account.email}
                         </bdi>
                         {accountPlan && (
                           <>
                             <span className="mx-1 opacity-70">·</span>
-                            <bdi dir="ltr" className="font-medium text-foreground/80">
+                            <bdi dir="ltr" className="font-medium text-foreground">
                               {accountPlan}
                             </bdi>
                           </>
@@ -433,9 +417,9 @@ function QuotaPopoverBody({
                           <Button
                             type="button"
                             variant="ghost"
-                            size="xs"
+                            size="sm"
                             disabled
-                            className="h-6 px-1.5 text-[0.7rem] text-destructive"
+                            className="text-destructive"
                           >
                             <LogOut data-icon="inline-start" />
                             {t("setup.actions.signOut")}
@@ -448,12 +432,12 @@ function QuotaPopoverBody({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       onClick={() => {
                         onClose();
                         requestLogout();
                       }}
-                      className="h-6 px-1.5 text-[0.7rem] text-destructive/85 hover:bg-destructive/10 hover:text-destructive"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
                       <LogOut data-icon="inline-start" />
                       {t("setup.actions.signOut")}
@@ -537,17 +521,18 @@ export const QuotaIndicator = memo(function QuotaIndicator() {
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
+            {/* ui-lint-allow: usage trigger that takes the quota tone (normal, warning, exhausted) */}
             <button
               type="button"
               dir={uiDir}
               aria-label={t("quota.usageAria")}
               className={cn(
-                "inline-flex h-7 items-center justify-center gap-1.5 rounded-full text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                iconOnly ? "w-7 px-0" : "px-2.5",
-                hasData && tone === "normal" && "text-muted-foreground hover:bg-foreground/8 hover:text-foreground",
-                hasData && tone === "warning" && "bg-warning/10 text-warning hover:bg-warning/16",
-                hasData && tone === "exhausted" && "bg-destructive/10 text-destructive hover:bg-destructive/16",
-                !hasData && "text-muted-foreground/75 hover:bg-foreground/8 hover:text-foreground",
+                "inline-flex h-control-sm items-center justify-center gap-2 rounded-md text-xs font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:opacity-80",
+                iconOnly ? "w-control-sm px-0" : "px-2",
+                hasData && tone === "normal" && "text-muted-foreground hover:bg-accent hover:text-foreground",
+                hasData && tone === "warning" && "bg-warning/10 text-warning hover:bg-warning/15",
+                hasData && tone === "exhausted" && "bg-destructive/10 text-destructive hover:bg-destructive/15",
+                !hasData && "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
               {hasData && activeSummary ? (
@@ -568,7 +553,7 @@ export const QuotaIndicator = memo(function QuotaIndicator() {
           align="start"
           collisionPadding={8}
           dir={uiDir}
-          className="max-w-xs flex-col items-start gap-0.5 whitespace-pre-line"
+          className="max-w-xs flex-col items-start gap-1 whitespace-pre-line"
         >
           <QuotaTooltipBody data={data} />
         </TooltipContent>

@@ -82,6 +82,39 @@ export function formatShortSeconds(s: number): string {
   return i18n.t("units.shortMinSec", { m: fa(m), s: fa(r) });
 }
 
+/** The Intl locale used for dates in each UI language. */
+export function dateLocale(lang = i18n.language || "fa"): string {
+  if (lang.startsWith("en")) return "en-US";
+  if (lang.startsWith("ar")) return "ar-u-nu-arab";
+  return "fa-IR";
+}
+
+/**
+ * A long date in the UI language: "Wednesday, December 2, 2026", "چهارشنبه، ۱۱ آذر ۱۴۰۵",
+ * "الأربعاء، ٢ ديسمبر ٢٠٢٦". For Persian and Arabic the parts are put in reading order with the
+ * Arabic comma, because browsers disagree on (and Chromium gets wrong) the order for fa-IR.
+ */
+export function formatDate(date: Date | number, opts: { weekday?: boolean; lang?: string } = {}): string {
+  const d = typeof date === "number" ? new Date(date) : date;
+  const lang = opts.lang ?? (i18n.language || "fa");
+  const fields: Intl.DateTimeFormatOptions = {
+    ...(opts.weekday ? { weekday: "long" as const } : {}),
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  };
+  try {
+    const fmt = new Intl.DateTimeFormat(dateLocale(lang), fields);
+    if (lang.startsWith("en")) return fmt.format(d);
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      fmt.formatToParts(d).find((p) => p.type === type)?.value ?? "";
+    const dayMonthYear = `${part("day")} ${part("month")} ${part("year")}`;
+    return opts.weekday ? `${part("weekday")}، ${dayMonthYear}` : dayMonthYear;
+  } catch {
+    return d.toLocaleDateString();
+  }
+}
+
 const CJK_CHAR_RE = /[぀-ヿ㐀-䶿一-鿿가-힯豈-﫿]/g;
 
 /**

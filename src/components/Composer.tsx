@@ -11,8 +11,9 @@ import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { IconButton } from "@/components/app/IconButton";
 import { AttachmentChip, DropOverlay } from "@/components/Attachments";
-import { Chip } from "@/components/Chip";
+import { Chip } from "@/components/app/Chip";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
 import { RecordBar, RecordButton } from "@/components/RecordBar";
@@ -27,7 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Kbd } from "@/components/ui/kbd";
+import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isRtlLang } from "@/i18n";
 import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
@@ -38,8 +39,7 @@ import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 function SendButton({ ready }: { ready: boolean }) {
-  const { t, i18n } = useTranslation();
-  const uiDir = isRtlLang(i18n.language) ? "rtl" : "ltr";
+  const { t } = useTranslation();
   const busy = useApp((s) => !!s.running);
   const here = useApp((s) => !!s.running && s.running.sessionId === s.activeSessionId);
   // While a recording runs, the record bar's own Stop is the only stop: a second one beside it
@@ -50,62 +50,48 @@ function SendButton({ ready }: { ready: boolean }) {
 
   if (busy && !here) {
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            tabIndex={0}
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground outline-none"
-          >
-            <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="top" align="end" collisionPadding={8} dir={uiDir}>
-          {t("composer.busyOtherChat")}
-        </TooltipContent>
-      </Tooltip>
+      <IconButton
+        label={t("composer.busyOtherChat")}
+        side="top"
+        variant="secondary"
+        size="icon-sm"
+        aria-disabled
+        aria-busy
+        className="shrink-0 cursor-default text-muted-foreground"
+      >
+        <Spinner aria-hidden />
+      </IconButton>
     );
   }
 
   if (busy) {
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            onClick={() => void cancelActiveRun()}
-            aria-label={t("composer.stop")}
-            className="relative grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background transition-opacity outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
-          >
-            <span className="absolute -inset-0.5 animate-spin rounded-full border-2 border-transparent border-t-primary" />
-            <Square className="size-3 fill-current" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="top" align="end" collisionPadding={8} dir={uiDir}>
-          {t("composer.stop")} <Kbd dir="ltr">Ctrl+Enter</Kbd>
-        </TooltipContent>
-      </Tooltip>
+      <IconButton
+        label={t("composer.stop")}
+        shortcut="Ctrl+Enter"
+        side="top"
+        variant="secondary"
+        size="icon-sm"
+        onClick={() => void cancelActiveRun()}
+        className="shrink-0"
+      >
+        <Square className="size-3 fill-current" />
+      </IconButton>
     );
   }
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={() => void runFromComposer()}
-          aria-label={t("composer.run")}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-lg bg-primary-solid text-primary-foreground transition-[opacity,background-color] outline-none hover:bg-primary-solid/90 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95",
-            !ready && "opacity-60 hover:opacity-100",
-          )}
-        >
-          <CornerDownLeft className="size-4" strokeWidth={2.1} />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" align="end" collisionPadding={8} dir={uiDir}>
-        {t("composer.run")} <Kbd dir="ltr">Ctrl+Enter</Kbd>
-      </TooltipContent>
-    </Tooltip>
+    <IconButton
+      label={t("composer.run")}
+      shortcut="Ctrl+Enter"
+      side="top"
+      variant="default"
+      size="icon-sm"
+      onClick={() => void runFromComposer()}
+      className={cn("shrink-0", !ready && "opacity-60 hover:opacity-100")}
+    >
+      <CornerDownLeft />
+    </IconButton>
   );
 }
 
@@ -222,12 +208,17 @@ export function Composer({ large = false }: { large?: boolean }) {
       ref={rootRef}
       data-composer-root=""
       onKeyDown={onComposerKeyDown}
-      className={cn("mx-auto w-full", large ? "max-w-[52rem]" : "max-w-3xl")}
+      className={cn("mx-auto w-full", large ? "max-w-4xl" : "max-w-3xl")}
     >
       {/* Main rounded input box */}
-      <section className={cn("composer relative w-full overflow-hidden", dragging && "min-h-28")}>
+      <section
+        className={cn(
+          "relative w-full overflow-hidden rounded-lg border border-input bg-card transition-colors duration-150 ease-out focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25",
+          dragging && "min-h-28",
+        )}
+      >
         {isAudio && <RecordBar />}
-        <div dir="ltr" className="flex flex-col gap-1 px-2 pt-2.5 pb-2">
+        <div dir="ltr" className="flex flex-col gap-1 px-2 pt-2 pb-2">
           <textarea
             id={INPUT_ID}
             ref={box}
@@ -243,7 +234,7 @@ export function Composer({ large = false }: { large?: boolean }) {
             placeholder={placeholder}
             spellCheck={false}
             rows={1}
-            className="block w-full resize-none bg-transparent px-1.5 py-1 text-[0.9375rem] leading-6 outline-none placeholder:text-muted-foreground/75"
+            className="block w-full resize-none bg-transparent px-2 py-1 text-sm leading-6 outline-none placeholder:text-muted-foreground"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 if (e.nativeEvent.isComposing) return;
@@ -254,20 +245,12 @@ export function Composer({ large = false }: { large?: boolean }) {
               }
             }}
           />
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <DropdownMenu>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild disabled={busy}>
-                    <Chip
-                      className={cn(
-                        "size-8 shrink-0 justify-center rounded-full p-0",
-                        needFile
-                          ? "bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary aria-expanded:bg-primary/18"
-                          : "text-muted-foreground hover:bg-foreground/6 hover:text-foreground aria-expanded:bg-foreground/6 aria-expanded:text-foreground",
-                      )}
-                      aria-label={t("composer.addAria")}
-                    >
+                    <Chip shape="icon" tone={needFile ? "primary" : "default"} aria-label={t("composer.addAria")}>
                       <Plus className="size-4" />
                     </Chip>
                   </DropdownMenuTrigger>
@@ -322,18 +305,18 @@ export function Composer({ large = false }: { large?: boolean }) {
       </section>
 
       {/* Minimal ghost toolbar row below the box */}
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           <TaskPicker />
           {isAudio && <SttEnginePicker />}
           <LanguagePicker />
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           {words > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="hidden cursor-default px-1 text-[0.7rem] text-muted-foreground/80 tabular-nums sm:inline">
+                <span className="hidden cursor-default px-1 text-xs text-muted-foreground tabular-nums sm:inline">
                   {t("units.word", { count: words, n: fa(words) })}
                 </span>
               </TooltipTrigger>

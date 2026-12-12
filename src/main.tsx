@@ -1,13 +1,14 @@
 import "@fontsource-variable/vazirmatn"
-import "@fontsource-variable/geist"
+import "@fontsource-variable/inter"
 import "@fontsource-variable/geist-mono"
 import "./index.css"
 import "./i18n"
 
-import { StrictMode } from "react"
+import { StrictMode, lazy, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 
 import App from "./App"
+import { ErrorBoundary, ErrorFallback } from "./components/app/ErrorBoundary"
 import { inTauri } from "./lib/agy"
 
 if (inTauri) {
@@ -21,8 +22,22 @@ if (inTauri) {
   })
 }
 
+// Dev-only component gallery (see docs/design-system.md): `pnpm dev` then `/?ui-kit`, or a standalone
+// kit build with `VITE_UI_KIT=1 pnpm vite build` (for screenshots). Tree-shaken from normal builds.
+const showUiKit =
+  import.meta.env.VITE_UI_KIT === "1" || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("ui-kit"))
+const UiKit = showUiKit ? lazy(() => import("./dev/UiKit")) : null
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary fallback={(caught) => <ErrorFallback {...caught} />}>
+      {UiKit ? (
+        <Suspense fallback={null}>
+          <UiKit />
+        </Suspense>
+      ) : (
+        <App />
+      )}
+    </ErrorBoundary>
   </StrictMode>,
 )

@@ -1,5 +1,6 @@
 mod agy;
 mod export;
+mod files;
 mod install;
 mod pty;
 mod skills;
@@ -48,6 +49,8 @@ pub fn run() {
             agy::write_text_file,
             agy::file_info,
             export::export_docx,
+            files::open_file,
+            files::reveal_file,
             export::export_text,
             export::temp_export_path,
             export::pdf::export_pdf,
@@ -76,6 +79,7 @@ pub fn run() {
             stt::stt_groq_transcribe,
             stt::record_devices,
             stt::record_default_folder,
+            stt::record_cleanup,
             stt::record_start,
             stt::record_pause,
             stt::record_stop,
