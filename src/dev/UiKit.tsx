@@ -34,6 +34,8 @@ import { toast } from "sonner";
 import { Chip } from "@/components/app/Chip";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
+import { LiveSessionErrorFallback } from "@/components/LiveSessionView";
+import { SttProgressText } from "@/components/chat/SttProgressText";
 import { ErrorDetails } from "@/components/app/ErrorDetails";
 import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
@@ -868,6 +870,21 @@ function CardsAlerts({ c }: { c: Copy }) {
 function ProgressKit({ c }: { c: Copy }) {
   return (
     <div className="flex flex-col gap-4">
+      <Row label="Speech-to-text progress line: the model name stays whole in RTL">
+        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <bdi>
+            <SttProgressText p={{ stage: "live", model: "Gemini Transcribe Live 1", state: "listening", percent: 0, mic: true }} />
+          </bdi>
+          <bdi>
+            <SttProgressText
+              p={{ stage: "live", model: "Gemini Transcribe Live 1", state: "listening", percent: 40, waitingSecs: 12 }}
+            />
+          </bdi>
+          <bdi className="text-warning">
+            <SttProgressText p={{ stage: "live", model: "Gemini Transcribe Live 1", state: "retrying", percent: 0, attempt: 2 }} />
+          </bdi>
+        </div>
+      </Row>
       <Row label="Progress: 0 · 40 · 100 · unknown · tones">
         <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-4">
           <Progress value={0} />
@@ -1014,6 +1031,9 @@ function Boundaries({ c }: { c: Copy }) {
       </div>
       <div className="flex flex-col gap-4">
         <MessageErrorCard {...sample} />
+        <div className="flex rounded-lg border border-dashed border-border">
+          <LiveSessionErrorFallback {...sample} />
+        </div>
         <ErrorDetails error="not_found: `agy` was not found in PATH. Install the Antigravity CLI or enter its full path in Settings." />
         <ErrorBoundary resetKeys={[broken]} fallback={(caught) => <MessageErrorCard {...caught} />}>
           {broken ? <Boom /> : null}

@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
   CircleCheck,
   Download,
   Info,
@@ -24,6 +25,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/settings/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -426,7 +428,18 @@ function GeminiLiveOptions() {
   const stt = useApp((s) => s.settings.stt);
   return (
     <>
-      <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.live.about")}</p>
+      <div className="flex flex-col gap-1 py-3 text-sm text-muted-foreground">
+        <p>{t("stt.gemini.live.about")}</p>
+        <Collapsible>
+          <CollapsibleTrigger className="group inline-flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            {t("stt.gemini.live.howTitle")}
+            <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <p className="mt-1">{t("stt.gemini.live.howBody")}</p>
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
       <SettingsRow
         flush
         label={t("stt.gemini.live.language")}
@@ -1147,6 +1160,7 @@ export function SttTab() {
                   reload={reload}
                   dashboardUrl="https://aistudio.google.com/apikey"
                 />
+                <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.freeTierNote")}</p>
               </Section>
               <Section title={t("stt.gemini.modelsTitle")} hint={t("stt.gemini.modelsHint")}>
                 <GeminiModels keyCount={keys.gemini.length} />

@@ -23,7 +23,6 @@ import {
   X,
 } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
-import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -60,6 +59,7 @@ import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 import { ErrorDetails } from "@/components/app/ErrorDetails";
+import { SttProgressText } from "@/components/chat/SttProgressText";
 
 const Markdown = lazy(() => import("@/components/markdown").then((m) => ({ default: m.Markdown })));
 const DiffView = lazy(() => import("@/components/diff-view").then((m) => ({ default: m.DiffView })));
@@ -80,35 +80,6 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 }
 
 /* ─── waiting for the first response chunks ─── */
-export function sttProgressText(t: TFunction, p: SttProgress): string {
-  switch (p.stage) {
-    case "prepare":
-      return t("stt.progress.prepare");
-    case "upload":
-      return t("stt.progress.upload", { model: p.model, key: p.key });
-    case "transcribe":
-      return p.parts && p.parts > 1
-        ? t("stt.progress.part", { model: p.model, part: fa(p.part ?? 1), parts: fa(p.parts) })
-        : t("stt.progress.transcribe", { model: p.model });
-    case "retry":
-      return t("stt.progress.retry", { model: p.model, n: fa(p.attempt) });
-    case "wait":
-      return t("stt.progress.wait", { n: fa(p.seconds) });
-    case "local":
-      return t("stt.progress.local", { model: p.model, percent: fa(p.percent) });
-    case "live": {
-      const state =
-        p.state === "retrying" && p.attempt
-          ? t("stt.progress.live.retryingN", { model: p.model, n: fa(p.attempt) })
-          : p.mic && p.state === "listening"
-            ? t("stt.progress.live.listeningMic", { model: p.model })
-            : t(`stt.progress.live.${p.state}` as const, { model: p.model, percent: fa(p.percent) });
-      const waiting = p.waitingSecs ? t("stt.progress.live.waiting", { n: fa(Math.round(p.waitingSecs)) }) : "";
-      return waiting ? t("stt.progress.live.withWaiting", { state, waiting }) : state;
-    }
-  }
-}
-
 function Thinking({ tool, startedAt, progress }: { tool?: string; startedAt: number; progress?: SttProgress }) {
   const { t } = useTranslation();
   return (
@@ -119,7 +90,9 @@ function Thinking({ tool, startedAt, progress }: { tool?: string; startedAt: num
         <i />
       </span>
       {progress ? (
-        <bdi className="shimmer-text font-medium">{sttProgressText(t, progress)}</bdi>
+        <bdi className="shimmer-text font-medium">
+          <SttProgressText p={progress} />
+        </bdi>
       ) : tool ? (
         <span className="flex items-center gap-2 font-medium">
           <span className="shimmer-text">{t("chat.assistant.usingToolPrefix")}</span>

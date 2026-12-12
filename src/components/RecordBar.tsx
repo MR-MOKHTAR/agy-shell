@@ -86,7 +86,7 @@ export function RecordBar() {
         aria-hidden
       />
       <span dir="ltr" className="shrink-0 font-mono text-sm tabular-nums">
-        {clock(secs)}
+        {fa(clock(secs))}
       </span>
       <Progress
         value={Math.round(meter(paused ? 0 : level) * 100)}
