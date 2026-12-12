@@ -46,7 +46,7 @@ import { isRtlLang } from "@/i18n";
 import { retryMessage, runQuickAction, sendFollowUp } from "@/lib/agy";
 import { exportFormatLabel, openAnswerInWord, saveAnswer } from "@/lib/export/exporting";
 import { copyText } from "@/lib/io";
-import { fa, formatSeconds } from "@/lib/rtl";
+import { fa, formatSeconds, formatShortSeconds } from "@/lib/rtl";
 import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind } from "@/lib/store";
 import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
@@ -854,6 +854,7 @@ export const AssistantMessage = memo(function AssistantMessage({
               </ActionButton>
             )}
 
+            {!msg.sttEngine && (
             <ActionButton
               label={detailsOpen ? t("chat.assistant.closeCliDetails") : t("chat.assistant.cliDetails")}
               active={detailsOpen}
@@ -866,6 +867,7 @@ export const AssistantMessage = memo(function AssistantMessage({
                 )}
               </span>
             </ActionButton>
+            )}
 
             {isLatest && (
               <ActionButton
@@ -876,6 +878,22 @@ export const AssistantMessage = memo(function AssistantMessage({
                 <RefreshCw />
               </ActionButton>
             )}
+
+
+            {durationSeconds > 0 && (
+              <span
+                title={formatSeconds(durationSeconds)}
+                className="ms-2 text-[0.6875rem] text-muted-foreground/80 tabular-nums"
+              >
+                {formatShortSeconds(durationSeconds)}
+              </span>
+            )}
+
+            {showSuggest && (
+              <SuggestionsToggle open={suggestOpen} onToggle={() => setSuggestOpen((o) => !o)} />
+            )}
+
+            {showNextSteps && <NextStepActions sessionId={sessionId} msg={msg} />}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -922,23 +940,12 @@ export const AssistantMessage = memo(function AssistantMessage({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-
-            {durationSeconds > 0 && (
-              <span className="ms-2 text-[0.6875rem] text-muted-foreground/80 tabular-nums">
-                {formatSeconds(durationSeconds)}
-              </span>
-            )}
-
-            {showSuggest && (
-              <SuggestionsToggle open={suggestOpen} onToggle={() => setSuggestOpen((o) => !o)} />
-            )}
-
-            {showNextSteps && <NextStepActions sessionId={sessionId} msg={msg} />}
           </div>
         )}
 
         {!live && !hasContent && (status === "error" || status === "canceled") && (
           <div className="mt-1.5 flex items-center gap-0.5">
+            {!msg.sttEngine && (
             <ActionButton
               label={detailsOpen ? t("chat.assistant.closeCliDetails") : t("chat.assistant.cliDetails")}
               active={detailsOpen}
@@ -951,6 +958,7 @@ export const AssistantMessage = memo(function AssistantMessage({
                 )}
               </span>
             </ActionButton>
+            )}
             <ActionButton
               label={t("chat.assistant.deleteExchange")}
               onClick={() => deleteExchange(sessionId, msg.id)}

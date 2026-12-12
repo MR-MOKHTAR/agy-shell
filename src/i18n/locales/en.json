@@ -37,7 +37,10 @@
     "token_other": "{{n}} tokens",
     "line_one": "{{n}} line",
     "line_other": "{{n}} lines",
-    "shortSec": "{{n}}s"
+    "shortSec": "{{n}}s",
+    "shortMin": "{{m}}m",
+    "shortMinSec": "{{m}}m {{s}}s",
+    "shortHourMin": "{{h}}h {{m}}m"
   },
   "languages": {
     "fa": "Persian",

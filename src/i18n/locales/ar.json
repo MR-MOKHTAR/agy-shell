@@ -65,7 +65,10 @@
     "line_few": "{{n}} أسطر",
     "line_many": "{{n}} سطرًا",
     "line_other": "{{n}} سطر",
-    "shortSec": "{{n}} ث"
+    "shortSec": "{{n}} ث",
+    "shortMin": "{{m}} د",
+    "shortMinSec": "{{m}} د {{s}} ث",
+    "shortHourMin": "{{h}} س {{m}} د"
   },
   "languages": {
     "fa": "الفارسية",

@@ -68,6 +68,20 @@ export function formatSeconds(s: number): string {
   return i18n.t("units.minutesAndSeconds", { minutes, seconds });
 }
 
+/** A compact duration for small labels: 17s, 1m 17s, 2m, 1h 05m. */
+export function formatShortSeconds(s: number): string {
+  s = Math.max(0, Math.round(s));
+  if (s < 60) return i18n.t("units.shortSec", { n: fa(s) });
+  const m = Math.floor(s / 60);
+  if (m >= 60) {
+    const h = Math.floor(m / 60);
+    return i18n.t("units.shortHourMin", { h: fa(h), m: fa(String(m % 60).padStart(2, "0")) });
+  }
+  const r = s % 60;
+  if (!r) return i18n.t("units.shortMin", { m: fa(m) });
+  return i18n.t("units.shortMinSec", { m: fa(m), s: fa(r) });
+}
+
 const CJK_CHAR_RE = /[぀-ヿ㐀-䶿一-鿿가-힯豈-﫿]/g;
 
 /**

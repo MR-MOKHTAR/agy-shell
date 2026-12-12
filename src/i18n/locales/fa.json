@@ -37,7 +37,10 @@
     "token_other": "{{n}} توکن",
     "line_one": "{{n}} خط",
     "line_other": "{{n}} خط",
-    "shortSec": "{{n}}s"
+    "shortSec": "{{n}}s",
+    "shortMin": "{{m}}m",
+    "shortMinSec": "{{m}}m {{s}}s",
+    "shortHourMin": "{{h}}h {{m}}m"
   },
   "languages": {
     "fa": "فارسی",
