@@ -15,11 +15,6 @@
     "core:webview:allow-print",
     "opener:default",
     "opener:allow-open-url",
-    {
-      "identifier": "opener:allow-open-path",
-      "allow": [{ "path": "**" }]
-    },
-    "opener:allow-reveal-item-in-dir",
     "dialog:default",
     "dialog:allow-save",
     "clipboard-manager:allow-write-text",

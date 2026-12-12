@@ -4,12 +4,11 @@ import vazirLatinUrl from "@fontsource-variable/vazirmatn/files/vazirmatn-latin-
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { documentDir, homeDir, join } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
-import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { toast } from "sonner";
 
 import i18n from "@/i18n";
 import { type Block, type Para, type Run, readDocument, toPrintHtml, toText } from "@/lib/export/docmodel";
-import { nameOf } from "@/lib/io";
+import { nameOf, openFile, revealFile } from "@/lib/io";
 import { markdownToBlocks } from "@/lib/export/markdown";
 import { formatDate, isRtl } from "@/lib/rtl";
 import { type ChatMessage, type ExportFormat, useApp } from "@/lib/store";
@@ -418,7 +417,7 @@ export async function openDocumentInWord(target: SaveDocumentTarget): Promise<bo
       size: state.settings.exportFontSize || 14,
       justify: state.settings.exportJustify,
     });
-    await openPath(path);
+    await openFile(path);
     toast.success(i18n.t("export.toasts.openedInWord"), {
       id: toastId,
       duration: 10000,
@@ -507,7 +506,7 @@ export async function saveDocument(format: ExportFormat, target: SaveDocumentTar
         action: {
           label: i18n.t("export.actions.open"),
           onClick: () => {
-            void openPath(path).catch((err) => {
+            void openFile(path).catch((err) => {
               toast.error(i18n.t("export.toasts.openFailed"), { description: String(err) });
             });
           },
@@ -515,7 +514,7 @@ export async function saveDocument(format: ExportFormat, target: SaveDocumentTar
         cancel: {
           label: i18n.t("export.actions.revealInFolder"),
           onClick: () => {
-            void revealItemInDir(path).catch((err) => {
+            void revealFile(path).catch((err) => {
               toast.error(i18n.t("export.toasts.revealFailed"), { description: String(err) });
             });
           },
@@ -589,7 +588,7 @@ export async function saveDocument(format: ExportFormat, target: SaveDocumentTar
       action: {
         label: i18n.t("export.actions.open"),
         onClick: () => {
-          void openPath(path).catch((err) => {
+          void openFile(path).catch((err) => {
             toast.error(i18n.t("export.toasts.openFailed"), { description: String(err) });
           });
         },
@@ -597,7 +596,7 @@ export async function saveDocument(format: ExportFormat, target: SaveDocumentTar
       cancel: {
         label: i18n.t("export.actions.revealInFolder"),
         onClick: () => {
-          void revealItemInDir(path).catch((err) => {
+          void revealFile(path).catch((err) => {
             toast.error(i18n.t("export.toasts.revealFailed"), { description: String(err) });
           });
         },
