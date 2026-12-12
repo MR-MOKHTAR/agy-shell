@@ -286,7 +286,7 @@ export function PromptsTab() {
                         type="button"
                         onClick={() => insertVar(v.key)}
                         title={t("settings.prompts.promptCard.insertVariableTitle", { label: varLabel })}
-                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs transition-colors hover:bg-primary/20"
+                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs transition-colors hover:bg-primary/20 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="text-muted-foreground">{varLabel}</span>
                         <code dir="ltr" className="font-mono text-primary bidi-isolate">

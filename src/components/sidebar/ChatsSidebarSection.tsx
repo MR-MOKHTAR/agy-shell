@@ -38,6 +38,7 @@ import { isRtlLang } from "@/i18n";
 import { fa } from "@/lib/rtl";
 import { useApp, type ChatGroup, type ChatSession, type GroupColor } from "@/lib/store";
 import { taskText } from "@/lib/tasks";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { SidebarGroupHeader } from "./SidebarGroupHeader";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
@@ -461,22 +462,27 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
           <button
             type="button"
             onClick={() => openNewGroup()}
-            className="rounded-sm px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
+            className="rounded-sm px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t("sidebar.activeView.addGroup")}
           </button>
         )}
-        <button
-          type="button"
-          aria-label={t("sidebar.activeView.resetAria")}
-          onClick={() => {
-            setView("time");
-            setTaskFilter("all");
-          }}
-          className="grid size-5 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <X className="size-3" />
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={t("sidebar.activeView.resetAria")}
+            onClick={() => {
+              setView("time");
+              setTaskFilter("all");
+            }}
+            className="grid size-5 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="size-3" />
+          </button>
+          </TooltipTrigger>
+          <TooltipContent>{t("sidebar.activeView.resetAria")}</TooltipContent>
+        </Tooltip>
       </div>
     </div>
   ) : undefined;
@@ -543,15 +549,20 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
                   trailing={
                     sec.group ? (
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            aria-label={t("sidebar.groupMenu.optionsAria")}
-                            className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity group-hover/sec:opacity-100 hover:bg-accent hover:text-foreground aria-expanded:opacity-100"
-                          >
-                            <Ellipsis className="size-4" />
-                          </button>
-                        </DropdownMenuTrigger>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label={t("sidebar.groupMenu.optionsAria")}
+                              className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity group-hover/sec:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <Ellipsis className="size-4" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          </TooltipTrigger>
+                          <TooltipContent>{t("sidebar.groupMenu.optionsAria")}</TooltipContent>
+                        </Tooltip>
                         <DropdownMenuContent align="start" className="w-40">
                           <DropdownMenuItem onSelect={() => openEditGroup(sec.group!)}>
                             <Pencil />
@@ -646,7 +657,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
                     aria-label={t(c.labelKey)}
                     onClick={() => setGroupColor(c.id)}
                     className={cn(
-                      "grid size-6 place-items-center rounded-full transition-transform",
+                      "grid size-6 place-items-center rounded-full transition-transform outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover",
                       c.dot,
                       groupColor === c.id
                         ? "scale-110 ring-2 ring-ring ring-offset-2 ring-offset-background"

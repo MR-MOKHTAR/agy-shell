@@ -143,14 +143,19 @@ export function SidebarSectionHeader({
                   }}
                   className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
-                <button
-                  type="button"
-                  aria-label={t("sidebar.clearSearch")}
-                  onClick={closeSearch}
-                  className="grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <X className="size-4" />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t("sidebar.clearSearch")}
+                    onClick={closeSearch}
+                    className="grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <X className="size-4" />
+                  </button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("sidebar.clearSearch")}</TooltipContent>
+                </Tooltip>
               </label>
             </div>
           </motion.div>
