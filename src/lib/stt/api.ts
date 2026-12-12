@@ -221,14 +221,19 @@ export interface LiveResult {
 export interface LiveRequest {
   keyIds: string[];
   runId: string;
-  path: string;
+  /** The audio file, or null for the recording that `record_start` started with `live`. */
+  path: string | null;
   model: string;
   languageCodes: string[];
   mode: "VERBATIM" | "SMART";
   pace: number;
 }
 
-/** Transcribes a file with Gemini Transcribe Live. Stop it with `geminiStreamCancel(runId)`. */
+/**
+ * Transcribes a file, or the running recording, with Gemini Transcribe Live; for a recording it
+ * returns once the recording has stopped and its last words are written. Stop it with
+ * `geminiStreamCancel(runId)`.
+ */
 export function geminiLive(req: LiveRequest, onEvent: (ev: LiveEvent) => void): Promise<LiveResult> {
   const ch = new Channel<LiveEvent>();
   ch.onmessage = onEvent;

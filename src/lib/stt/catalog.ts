@@ -22,7 +22,8 @@ export interface GeminiModelDef {
   perMinute: number;
   /**
    * `generate` = generateContent with a prompt; `interactions` = the transcription model's API;
-   * `live` = the Live API, fed the file over a WebSocket (src-tauri/src/stt/live.rs).
+   * `live` = the Live API, fed the file (or the recording while it runs) over a WebSocket
+   *   (src-tauri/src/stt/live.rs and live_core.rs).
    */
   api: "generate" | "interactions" | "live";
 }

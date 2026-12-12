@@ -3,12 +3,11 @@ import { useEffect, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { startRecordingFromComposer, stopRecordingFromComposer } from "@/lib/agy";
+import { discardRecordingFromComposer, startRecordingFromComposer, stopRecordingFromComposer } from "@/lib/agy";
 import { fa } from "@/lib/rtl";
 import {
   addMarker,
   clock,
-  discardRecording,
   recordedMs,
   setRecordingPaused,
   useRecorder,
@@ -153,7 +152,7 @@ export function RecordBar() {
       </IconButton>
       <IconButton
         label={t("stt.record.discard")}
-        onClick={() => void discardRecording()}
+        onClick={() => void discardRecordingFromComposer()}
         disabled={busy}
         className="hover:text-destructive"
       >

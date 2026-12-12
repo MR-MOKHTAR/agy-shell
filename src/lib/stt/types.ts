@@ -14,10 +14,14 @@ export type SttProgress =
   | { stage: "retry"; model: string; key: string; attempt: number }
   | { stage: "wait"; model: string; seconds: number }
   | { stage: "local"; model: string; percent: number }
-  | { stage: "live"; model: string; state: LiveStage; percent: number; attempt?: number };
+  | { stage: "live"; model: string; state: LiveStage; percent: number; attempt?: number; mic?: boolean };
 
-/** Where a Gemini Transcribe Live run stands, as the chat shows it. */
-export type LiveStage = "connecting" | "listening" | "rotating" | "retrying" | "finishing";
+/**
+ * Where a Gemini Transcribe Live run stands, as the chat shows it. `mic` runs (written while
+ * recording) have no percent; `stopped` is a recording whose live run gave up while the
+ * recording goes on.
+ */
+export type LiveStage = "connecting" | "listening" | "rotating" | "retrying" | "finishing" | "stopped";
 
 export interface SttResult {
   text: string;

@@ -1153,7 +1153,7 @@
       "sessionsToday": "Today {{used}} sessions",
       "live": {
         "title": "Gemini Transcribe Live 1",
-        "about": "This model hears audio the way it hears live speech: the file is sent in 100 ms pieces. A session lasts at most 10 minutes, so near 9 minutes a fresh one starts at the next pause. After a dropped connection, a busy moment or a refused key, the audio not written yet is sent again and the next key takes over.",
+        "about": "This model hears audio the way it hears live speech: the file is sent in 100 ms pieces. A session lasts at most 10 minutes, so near 9 minutes a fresh one starts at the next pause. After a dropped connection, a busy moment or a refused key, the audio not written yet is sent again and the next key takes over. When you record with this model picked, the words appear in the chat as you speak, and the recording is kept as the message's file.",
         "language": "Audio language",
         "languageHint": "If you know the spoken language, pick it for better accuracy.",
         "languages": {
@@ -1249,10 +1249,12 @@
       "live": {
         "connecting": "Connecting to {{model}}…",
         "listening": "{{model}} is writing… {{percent}}%",
-        "rotating": "{{model}}: starting a fresh session at the next pause…",
+        "rotating": "{{model}}: starting a fresh session (10-minute limit)…",
         "retrying": "{{model}}: connection lost; reconnecting…",
         "retryingN": "{{model}}: connection lost; reconnect try {{n}}…",
-        "finishing": "{{model}}: writing the last sentences…"
+        "finishing": "{{model}}: writing the last sentences…",
+        "listeningMic": "{{model}} is writing as you speak…",
+        "stopped": "{{model}} stopped writing. The recording goes on and will be kept."
       }
     },
     "errors": {
@@ -1291,6 +1293,8 @@
       "stop": "Stop recording",
       "autoStoppedSilence": "Recording stopped after a long silence.",
       "autoStoppedMax": "Recording reached its time limit and stopped.",
+      "liveUnavailable": "No Gemini key can be used for live writing right now, so the recording will be attached to the message when it stops.",
+      "stillRecording": "This recording is still running. Stop it first.",
       "markersNote": "Markers: {{list}}",
       "listSeparator": ", ",
       "device": "Microphone",

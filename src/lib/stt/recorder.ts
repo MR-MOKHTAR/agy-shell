@@ -1,6 +1,8 @@
 /**
  * Microphone recording (src-tauri/src/stt/record.rs). A finished recording is an ordinary WAV
  * file that the composer attaches like an upload; any engine and model can then transcribe it.
+ * With Gemini Transcribe Live picked, the recording is written while it runs instead (see
+ * `startRecordingFromComposer` in agy.ts); the WAV is still saved as the source.
  *
  * `useRecorder` holds what the record bar shows: status, time, level and markers.
  */
@@ -13,6 +15,8 @@ export interface RecordOptions {
   name: string;
   denoise: boolean;
   autoGain: boolean;
+  /** Also hand the blocks to Gemini Transcribe Live as they are recorded (`geminiLive` without a path). */
+  live?: boolean;
 }
 
 export interface InputDevice {

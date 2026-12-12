@@ -22,9 +22,20 @@ import {
   LOCAL_MODEL_LABELS,
   SttError,
   transcribe,
+  type SttProgress,
+  type SttResult,
   type SttRunControl,
 } from "./stt";
-import { clock, recordingFileName, startRecording, stopRecording, useRecorder } from "./stt/recorder";
+import { liveRecordingReady, transcribeRecordingLive } from "./stt/gemini";
+import {
+  clock,
+  discardRecording,
+  recordingFileName,
+  type RecordSummary,
+  startRecording,
+  stopRecording,
+  useRecorder,
+} from "./stt/recorder";
 
 export type { QuotaBucket, QuotaGroup, QuotaInfo };
 
@@ -373,6 +384,12 @@ const sttRuns = new Map<string, SttRunControl>();
 export async function cancelActiveRun() {
   const running = useApp.getState().running;
   if (!running) return;
+  // Stop on a turn that is written while recording ends the recording; its last words follow.
+  const rec = useRecorder.getState().status;
+  if (liveRecording?.turn?.runId === running.runId && (rec === "recording" || rec === "paused")) {
+    await stopRecordingFromComposer();
+    return;
+  }
   const stt = sttRuns.get(running.runId);
   if (stt) {
     stt.cancelled = true;
@@ -445,6 +462,8 @@ interface ExecuteOptions {
   quickAction?: QuickActionMeta;
   /** Text the prompt carries ahead of the user's own (an earlier transcript agy never saw). */
   context?: string;
+  /** The turn is a recording that Gemini Transcribe Live writes while it runs; `file` is its WAV. */
+  live?: LiveRecording;
 }
 
 async function executeTurn({
@@ -457,6 +476,7 @@ async function executeTurn({
   fresh,
   quickAction,
   context,
+  live,
 }: ExecuteOptions) {
   const st = useApp.getState();
   if (st.running) {
@@ -472,7 +492,8 @@ async function executeTurn({
 
   // The bookish-correction task needs the bundled skill: make sure it is installed and
   // tell agy exactly where it lives (and allow reading that folder below).
-  const needsSkill = usesBookishSkill(task);
+  // (A live recording's turn must start at once; its words never go to agy.)
+  const needsSkill = !live && usesBookishSkill(task);
   let skillDir: string | null = null;
   if (needsSkill) {
     skillDir = useAgyStatus.getState().skillsDir;
@@ -563,6 +584,7 @@ async function executeTurn({
       : { activeSessionId: targetSessionId }),
     running: { runId, sessionId: targetSessionId, messageId: assistantMsgId, startedAt: now },
   });
+  if (live) live.turn = { runId, sessionId: targetSessionId, userMsgId: userMsg.id, assistantMsgId };
 
   const patchMsg = (fn: (m: ChatMessage) => Partial<ChatMessage>) =>
     useApp.getState().patchMessage(targetSessionId, assistantMsgId, fn);
@@ -615,18 +637,19 @@ async function executeTurn({
     const control: SttRunControl = { cancelled: false };
     sttRuns.set(runId, control);
     try {
-      const res = await transcribe({
-        engine: sttEngine,
-        path: file.path,
-        note: text,
+      const sttArgs = {
         settings: useApp.getState().settings.stt,
         runId,
         control,
-        onProgress: (p) => patchMsg(() => ({ sttProgress: p })),
-        onText: (partial) => {
+        onProgress: (p: SttProgress) => patchMsg(() => ({ sttProgress: p })),
+        onText: (partial: string) => {
           if (!control.cancelled) patchMsg(() => ({ text: partial }));
         },
-      });
+      };
+      const res =
+        live && sttEngine === "gemini"
+          ? await transcribeLiveTurn(live, sttArgs, text)
+          : await transcribe({ engine: sttEngine, path: file.path, note: text, ...sttArgs });
       if (control.cancelled) {
         finish("canceled", { sttProgress: undefined });
       } else if (!res.text.trim()) {
@@ -839,23 +862,64 @@ function recordErrorText(e: unknown): string {
 }
 
 /**
- * The record button of an audio task. Recording is only a way to get an audio file: when it
- * stops, the file is attached to the message like an uploaded one, and Send transcribes it with
- * whichever engine and model are picked.
+ * A recording that Gemini Transcribe Live writes while it runs. Its turn (the user message with
+ * the WAV, and the assistant message the words go into) starts with the recording; Stop ends
+ * the recording and the turn ends once the last words are written.
+ */
+interface LiveRecording {
+  path: string;
+  /** Resolves when the recording has stopped: the finished file, or null when it was thrown away. */
+  stopped: Promise<RecordSummary | null>;
+  settle: (summary: RecordSummary | null) => void;
+  /** Set once the turn has started. */
+  turn?: { runId: string; sessionId: string; userMsgId: string; assistantMsgId: string };
+}
+
+let liveRecording: LiveRecording | null = null;
+
+/**
+ * The live run of a recording. If the recording stopped before the run could join it, the
+ * whole file is transcribed with the same model instead.
+ */
+async function transcribeLiveTurn(
+  live: LiveRecording,
+  args: Parameters<typeof transcribeRecordingLive>[0],
+  note: string,
+): Promise<SttResult> {
+  try {
+    return await transcribeRecordingLive(args);
+  } catch (e) {
+    if (!(e instanceof SttError && e.code === "not_recording")) throw e;
+  }
+  const summary = await live.stopped;
+  if (!summary || args.control.cancelled) throw new SttError("cancelled");
+  return transcribe({ engine: "gemini", path: summary.path, note, ...args });
+}
+
+/**
+ * The record button of an audio task. Recording is a way to get an audio file, accepted like an
+ * uploaded one: when it stops, the file is attached to the message, and Send transcribes it with
+ * whichever engine and model are picked. With Gemini Transcribe Live picked, the turn starts
+ * with the recording instead: the words are written into the chat as they are spoken, and the
+ * WAV is kept as the turn's file.
  */
 export async function startRecordingFromComposer() {
   const st = useApp.getState();
   const task = st.tasks.find((t) => t.id === st.taskId) ?? st.tasks[0];
   if (!task || task.input !== "audio" || useRecorder.getState().status !== "idle") return;
   const stt = st.settings.stt;
+  const wantsLive = !st.running && stt.engine === "gemini" && geminiModel(stt.geminiModel)?.api === "live";
+  const live = wantsLive && (await liveRecordingReady(stt).catch(() => false));
+  if (wantsLive && !live) toast.info(i18n.t("stt.record.liveUnavailable"));
   try {
-    await startRecording(
+    const { path } = await startRecording(
       {
         device: stt.recordDevice || undefined,
         folder: stt.recordFolder || undefined,
         name: recordingFileName(),
         denoise: stt.recordDenoise,
         autoGain: stt.recordAutoGain,
+        live,
       },
       () => void stopRecordingFromComposer(),
       {
@@ -867,31 +931,83 @@ export async function startRecordingFromComposer() {
         },
       },
     );
+    if (!live) return;
+    let settle: (s: RecordSummary | null) => void = () => {};
+    const stopped = new Promise<RecordSummary | null>((resolve) => (settle = resolve));
+    const rec: LiveRecording = { path, stopped, settle };
+    liveRecording = rec;
+    // The note typed so far goes with the turn, as Send would take it.
+    const text = useApp.getState().text;
+    useApp.getState().setText("");
+    const language = task.useLanguage ? st.languages[task.id] || task.defaultLanguage || LANGUAGES[0] : undefined;
+    const file: FileAttachment = { path, name: nameOf(path), ext: "wav", size: 0 };
+    void executeTurn({ task, text, file, language, sessionId: st.activeSessionId, live: rec });
   } catch (e) {
     toast.error(recordErrorText(e));
   }
 }
 
-/** Stop on the record bar (or an automatic stop): finishes the file and attaches it to the message. */
+function markersNote(markers: number[]): string {
+  const list = markers.map((m) => clock(m)).join(i18n.t("stt.record.listSeparator"));
+  return i18n.t("stt.record.markersNote", { list });
+}
+
+/**
+ * Stop on the record bar (or an automatic stop): finishes the file and attaches it to the
+ * message. A recording written live keeps its file in its own turn instead, which ends once the
+ * last words are written.
+ */
 export async function stopRecordingFromComposer() {
   const status = useRecorder.getState().status;
   if (status !== "recording" && status !== "paused") return;
+  const live = liveRecording;
+  liveRecording = null;
   let result: Awaited<ReturnType<typeof stopRecording>>;
   try {
     result = await stopRecording();
   } catch (e) {
+    live?.settle(null);
     toast.error(recordErrorText(e));
     return;
   }
   const { summary, markers } = result;
   const st = useApp.getState();
+  if (live?.turn) {
+    const { sessionId, userMsgId } = live.turn;
+    st.patchMessage(sessionId, userMsgId, (m) => ({
+      file: { path: summary.path, name: nameOf(summary.path), ext: "wav", size: summary.size },
+      ...(markers.length ? { text: m.text.trim() ? `${m.text.trim()}\n${markersNote(markers)}` : markersNote(markers) } : {}),
+    }));
+    live.settle(summary);
+    return;
+  }
+  live?.settle(summary);
   if (markers.length) {
-    const list = markers.map((m) => clock(m)).join(i18n.t("stt.record.listSeparator"));
-    const note = i18n.t("stt.record.markersNote", { list });
+    const note = markersNote(markers);
     st.setText(st.text.trim() ? `${st.text.trim()}\n${note}` : note);
   }
   st.setFile({ path: summary.path, name: nameOf(summary.path), ext: "wav", size: summary.size });
   focusInput();
+}
+
+/**
+ * Discard on the record bar: deletes the recording. A recording written live takes its turn
+ * with it.
+ */
+export async function discardRecordingFromComposer() {
+  const live = liveRecording;
+  liveRecording = null;
+  const control = live?.turn ? sttRuns.get(live.turn.runId) : undefined;
+  if (control) {
+    control.cancelled = true;
+    control.onCancel?.();
+  }
+  try {
+    await discardRecording();
+  } finally {
+    live?.settle(null);
+    if (live?.turn) useApp.getState().deleteExchange(live.turn.sessionId, live.turn.assistantMsgId);
+  }
 }
 
 export async function sendFollowUp(promptText: string) {
@@ -959,6 +1075,10 @@ export async function retryMessage(sessionId: string, assistantMessageId: string
   if (!prevUser) return;
   const task = st.tasks.find((t) => t.id === (prevUser.taskId || sess.taskId)) ?? st.tasks[0];
   if (!task) return;
+  if (prevUser.file && liveRecording?.path === prevUser.file.path) {
+    toast.info(i18n.t("stt.record.stillRecording"));
+    return;
+  }
 
   // Trim from the retried assistant message onwards, keeping the user message via reuseUserMsgId.
   st.patchSession(sessionId, () => ({

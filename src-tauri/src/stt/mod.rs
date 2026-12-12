@@ -6,12 +6,13 @@
 pub mod audio;
 pub mod keys;
 pub mod live;
+pub mod live_core;
 pub mod local;
 pub mod record;
 pub mod remote;
 
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Mutex, mpsc};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -39,6 +40,9 @@ pub struct SttState {
     pub(crate) runs: Mutex<Vec<(String, Arc<AtomicBool>)>>,
     /// The microphone recording, when one is running.
     pub(crate) recording: Mutex<Option<record::Recording>>,
+    /// The blocks of a recording started for live transcription, until `stt_gemini_live`
+    /// takes them.
+    pub(crate) live_tap: Mutex<Option<mpsc::Receiver<live_core::Input>>>,
 }
 
 impl Default for SttState {
@@ -49,6 +53,7 @@ impl Default for SttState {
             download: Mutex::new(None),
             runs: Mutex::new(Vec::new()),
             recording: Mutex::new(None),
+            live_tap: Mutex::new(None),
         }
     }
 }
@@ -224,22 +229,29 @@ pub async fn stt_gemini_stream(
     result?
 }
 
-/// Transcribes an audio file with Gemini Transcribe Live: the keys in `key_ids` are tried in
-/// order, with retries and a new session before the 10-minute limit (see [`live`]). Cancel with
-/// `local_stt_cancel(run_id)`.
+/// Transcribes with Gemini Transcribe Live: the audio file at `path`, or, without a path, the
+/// recording that `record_start` started with `live` (until it stops). The keys in `key_ids`
+/// are tried in order, with retries and a new session before the 10-minute limit (see
+/// [`live`] and [`live_core`]). Cancel with `local_stt_cancel(run_id)`.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn stt_gemini_live(
     state: State<'_, SttState>,
     key_ids: Vec<String>,
     run_id: String,
-    path: String,
+    path: Option<String>,
     model: String,
     language_codes: Vec<String>,
     mode: String,
     pace: Option<f64>,
     on_event: Channel<live::LiveEvent>,
 ) -> Result<live::LiveResult, String> {
+    // A recording's blocks are taken first, so that they are let go whatever happens next.
+    let path = path.filter(|p| !p.trim().is_empty());
+    let stream = match path {
+        Some(_) => None,
+        None => Some(state.live_tap.lock().map_err(|e| e.to_string())?.take().ok_or("not_recording")?),
+    };
     let keys: Vec<live::LiveKey> = key_ids
         .iter()
         .filter_map(|id| {
@@ -255,8 +267,17 @@ pub async fn stt_gemini_live(
         g.push((run_id.clone(), cancel.clone()));
     }
     let flag = cancel.clone();
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        live::transcribe_file(cfg, std::path::Path::new(&path), pace.unwrap_or(1.0), flag, on_event)
+    // The sink is shared with the file feeder's thread.
+    let on_event = Mutex::new(on_event);
+    let sink: live::Sink = Arc::new(move |ev| {
+        if let Ok(ch) = on_event.lock() {
+            let _ = ch.send(ev);
+        }
+    });
+    let result = tauri::async_runtime::spawn_blocking(move || match (stream, path) {
+        (Some(rx), _) => live::transcribe_stream(cfg, rx, flag, sink),
+        (None, Some(path)) => live::transcribe_file(cfg, std::path::Path::new(&path), pace.unwrap_or(1.0), flag, sink),
+        (None, None) => Err("not_recording".into()),
     })
     .await
     .map_err(|e| e.to_string());
@@ -344,7 +365,8 @@ pub fn record_default_folder(app: tauri::AppHandle) -> Option<String> {
     default_recordings_dir(&app).map(|p| p.to_string_lossy().into_owned())
 }
 
-/// Starts recording from the microphone; the level goes to `on_event` every 100 ms.
+/// Starts recording from the microphone; the level goes to `on_event` every 100 ms. With
+/// `options.live`, the blocks are also kept for `stt_gemini_live` to transcribe as they come.
 #[tauri::command]
 pub async fn record_start(
     app: tauri::AppHandle,
@@ -360,8 +382,14 @@ pub async fn record_start(
         None => default_recordings_dir(&app).ok_or("no folder for recordings")?,
     };
     let path = record::unique_path(&dir, &record::safe_file_name(&options.name));
+    let (tap, tap_rx) = if options.live {
+        let (tx, rx) = mpsc::channel::<live_core::Input>();
+        (Some(tx), Some(rx))
+    } else {
+        (None, None)
+    };
     let (rec, started) =
-        tauri::async_runtime::spawn_blocking(move || record::start(path, &options, on_event))
+        tauri::async_runtime::spawn_blocking(move || record::start(path, &options, on_event, tap))
             .await
             .map_err(|e| e.to_string())??;
     let mut g = state.recording.lock().map_err(|e| e.to_string())?;
@@ -370,6 +398,9 @@ pub async fn record_start(
         return Err("busy".into());
     }
     *g = Some(rec);
+    if let Ok(mut t) = state.live_tap.lock() {
+        *t = tap_rx;
+    }
     Ok(started)
 }
 
@@ -384,9 +415,18 @@ pub fn record_pause(state: State<'_, SttState>, paused: bool) -> Result<(), Stri
     }
 }
 
-/// Stops the recording and returns the finished file.
+/// Blocks of a live recording that no transcription took are let go.
+fn drop_unclaimed_tap(state: &SttState) {
+    if let Ok(mut t) = state.live_tap.lock() {
+        t.take();
+    }
+}
+
+/// Stops the recording and returns the finished file. A live transcription of it then writes
+/// its last words and returns.
 #[tauri::command]
 pub async fn record_stop(state: State<'_, SttState>) -> Result<record::Summary, String> {
+    drop_unclaimed_tap(&state);
     let rec = state
         .recording
         .lock()
@@ -401,6 +441,7 @@ pub async fn record_stop(state: State<'_, SttState>) -> Result<record::Summary, 
 /// Stops the recording and deletes its file.
 #[tauri::command]
 pub async fn record_discard(state: State<'_, SttState>) -> Result<(), String> {
+    drop_unclaimed_tap(&state);
     let Some(rec) = state.recording.lock().map_err(|e| e.to_string())?.take() else {
         return Ok(());
     };
