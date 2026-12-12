@@ -9,6 +9,7 @@ import { useAgyStatus } from "@/hooks/use-agy-status";
 import { EFFORT_LIST } from "@/lib/models";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { ErrorDetails } from "@/components/app/ErrorDetails";
 
 export function ModelTab() {
   const { t } = useTranslation();
@@ -66,7 +67,7 @@ export function ModelTab() {
             </SelectContent>
           </Select>
 
-          {modelsError && <p className="text-xs text-destructive">{modelsError}</p>}
+          {modelsError && <ErrorDetails error={modelsError} />}
         </div>
 
         <Row

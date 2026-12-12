@@ -433,13 +433,14 @@ export function newCustomTask(): TaskPreset {
   return {
     id: `custom-${Date.now().toString(36)}`,
     name: i18n.t("settings.prompts.newTask"),
-    description: "پرامپت سفارشی شما",
-    placeholder: "متن خود را اینجا بنویسید…",
+    description: i18n.t("settings.prompts.newTaskDescription"),
+    placeholder: i18n.t("settings.prompts.newTaskPlaceholder"),
     icon: "sparkles",
     input: "text",
-    prompt: `دستور خود را این‌جا بنویسید.
+    // Prompts are written in English by design (see DEFAULT_PREAMBLE); the user edits this skeleton.
+    prompt: `Write your instructions here.
 
-متن:
+Text:
 """
 {{text}}
 """`,

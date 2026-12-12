@@ -46,6 +46,7 @@ import { isApiKeyModeError, isNotSignedInError } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { agyErrorMessage } from "@/lib/agyErrors";
 
 type FlowPhase = "running" | "verifying" | "success" | "failed";
 type LogoutStage =
@@ -576,7 +577,8 @@ export function AgySetupDialog() {
   }, [codeInput, flowPhase]);
 
   const handleStartError = useCallback((err: string) => {
-    setFlowErrorDetail(err);
+    console.error("[AgyShell] setup step failed to start", err);
+    setFlowErrorDetail(agyErrorMessage(err));
     setTerminalExpanded(true);
     setPhase("failed");
   }, []);

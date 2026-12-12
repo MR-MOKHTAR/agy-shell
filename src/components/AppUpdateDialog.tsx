@@ -27,7 +27,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { DownloadMeter, UpdateIconTile, VersionChange } from "@/components/update/UpdateParts";
 import { APP_RELEASES_URL, useAppUpdate } from "@/hooks/use-app-update";
 import { inTauri } from "@/lib/agy";
-import { formatSize } from "@/lib/rtl";
+import { formatDate, formatSize } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -39,19 +39,11 @@ function isLinuxPlatform(): boolean {
   return /linux/i.test(platform) || /linux/i.test(ua);
 }
 
-function formatReleaseDate(raw: string | undefined, locale: string): string | null {
+function formatReleaseDate(raw: string | undefined, lang: string): string | null {
   if (!raw?.trim()) return null;
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) return raw.trim();
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(parsed);
-  } catch {
-    return raw.trim();
-  }
+  return formatDate(parsed, { lang });
 }
 
 export function AppUpdateDialog() {

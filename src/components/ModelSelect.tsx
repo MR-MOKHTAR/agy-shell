@@ -29,6 +29,7 @@ import {
 import { useApp } from "@/lib/store";
 import type { TaskPreset } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
+import { agyErrorMessage } from "@/lib/agyErrors";
 
 export interface ModelValue {
   model: string;
@@ -294,7 +295,7 @@ export const ModelSelect = memo(function ModelSelect({
             className="mx-1 mb-2 rounded-lg bg-destructive/10 px-2 py-2 text-xs leading-5 text-destructive"
             dir="auto"
           >
-            {modelsError}
+            {agyErrorMessage(modelsError)}
           </div>
         )}
 

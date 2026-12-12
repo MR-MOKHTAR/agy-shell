@@ -16,7 +16,7 @@ import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useStickToBottom } from "@/hooks/useStickToBottom";
 import i18n, { isRtlLang } from "@/i18n";
 import { inTauri } from "@/lib/agy";
-import { fa } from "@/lib/rtl";
+import { fa, formatDate } from "@/lib/rtl";
 import { focusInput, useActiveSession, useApp, type ChatMessage } from "@/lib/store";
 import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
@@ -28,12 +28,6 @@ function dayKey(ts: number): string {
   return new Date(ts).toDateString();
 }
 
-function dateLocale(lang: string): string {
-  if (lang.startsWith("en")) return "en-US";
-  if (lang.startsWith("ar")) return "ar";
-  return "fa-IR";
-}
-
 function dayLabel(ts: number, lang: string): string {
   const d = new Date(ts);
   const now = new Date();
@@ -41,16 +35,7 @@ function dayLabel(ts: number, lang: string): string {
   const y = new Date(now);
   y.setDate(now.getDate() - 1);
   if (d.toDateString() === y.toDateString()) return i18n.t("sidebar.timeGroups.yesterday");
-  try {
-    return new Intl.DateTimeFormat(dateLocale(lang), {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(d);
-  } catch {
-    return d.toLocaleDateString();
-  }
+  return formatDate(d, { weekday: true, lang });
 }
 
 const DaySeparator = memo(function DaySeparator({ ts }: { ts: number }) {

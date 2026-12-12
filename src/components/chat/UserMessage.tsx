@@ -15,7 +15,8 @@ import { toast } from "sonner";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import i18n, { isRtlLang } from "@/i18n";
-import { editAndResend } from "@/lib/agy";
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { editAndResend, laterMessageCount } from "@/lib/agy";
 import { AUDIO_EXTENSIONS, copyText } from "@/lib/io";
 import { fa, formatSize } from "@/lib/rtl";
 import { useApp, type ChatMessage, type QuickActionKind } from "@/lib/store";
@@ -89,6 +90,25 @@ export const UserMessage = memo(function UserMessage({
   const [open, setOpen] = useState(false);
   const [showQuickText, setShowQuickText] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [confirmEdit, setConfirmEdit] = useState<number | null>(null);
+
+  // Edit and resend removes everything after this request; ask first when that is more than its own answer.
+  const requestEdit = () => {
+    const later = laterMessageCount(sessionId, msg.id);
+    if (later > 0) setConfirmEdit(later);
+    else editAndResend(sessionId, msg.id);
+  };
+  const editConfirm = (
+    <ConfirmDialog
+      open={confirmEdit !== null}
+      onOpenChange={(o) => !o && setConfirmEdit(null)}
+      icon={<PencilLine />}
+      title={t("chat.userMessage.editConfirm.title")}
+      description={t("chat.userMessage.editConfirm.description", { count: confirmEdit ?? 0, n: fa(confirmEdit ?? 0) })}
+      confirmLabel={t("chat.userMessage.editConfirm.confirm")}
+      onConfirm={() => editAndResend(sessionId, msg.id)}
+    />
+  );
 
   useLayoutEffect(() => {
     if (msg.quickAction) return;
@@ -163,11 +183,12 @@ export const UserMessage = memo(function UserMessage({
           <SmallAction
             label={t("chat.userMessage.editAndResend")}
             disabled={busy}
-            onClick={() => editAndResend(sessionId, msg.id)}
+            onClick={requestEdit}
           >
             <PencilLine />
           </SmallAction>
         </div>
+        {editConfirm}
       </div>
     );
   }
@@ -197,7 +218,7 @@ export const UserMessage = memo(function UserMessage({
       <SmallAction
         label={t("chat.userMessage.editAndResend")}
         disabled={busy}
-        onClick={() => editAndResend(sessionId, msg.id)}
+        onClick={requestEdit}
       >
         <PencilLine />
       </SmallAction>
@@ -273,6 +294,7 @@ export const UserMessage = memo(function UserMessage({
       )}
 
       {msg.text && actions}
+      {editConfirm}
     </div>
   );
 });

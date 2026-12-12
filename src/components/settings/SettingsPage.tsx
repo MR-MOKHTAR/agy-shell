@@ -52,7 +52,8 @@ export function SettingsPage() {
   const isRtl = isRtlLang(i18n.language);
   const open = useApp((s) => s.settingsOpen);
   const activeTab = useApp((s) => s.settingsTab);
-  const set = useApp((s) => s.set);
+  const closeSettings = useApp((s) => s.closeSettings);
+  const setSettingsTab = useApp((s) => s.setSettingsTab);
   const updateAvailable = useAgyStatus((s) => !!s.info?.version && !s.info.error && !!s.update?.available);
   const currentAppVersion = useAppUpdate((s) => s.currentVersion);
   const availableAppVersion = useAppUpdate((s) => s.availableVersion);
@@ -74,14 +75,14 @@ export function SettingsPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
-      set({ settingsOpen: false });
+      closeSettings();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [set]);
+  }, [closeSettings]);
 
   const appVersion = currentAppVersion || __APP_VERSION__;
-  const close = () => set({ settingsOpen: false });
+  const close = closeSettings;
 
   return (
     <div className="flex min-h-0 flex-1" aria-label={t("settings.title")} role="region">
@@ -119,7 +120,7 @@ export function SettingsPage() {
                 <button
                   type="button"
                   aria-current={active ? "page" : undefined}
-                  onClick={() => set({ settingsTab: tab.id })}
+                  onClick={() => setSettingsTab(tab.id)}
                   className={cn(
                     "flex h-control-sm items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
                     active
@@ -141,7 +142,7 @@ export function SettingsPage() {
         })}
         <button
           type="button"
-          onClick={() => set({ settingsTab: "updates" })}
+          onClick={() => setSettingsTab("updates")}
           className="mt-auto flex w-full flex-col items-start gap-1 rounded-md border-t border-border px-2 py-2 text-start text-xs text-muted-foreground transition-colors duration-150 ease-out outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <bdi dir="ltr">AgyShell {appVersion}</bdi>

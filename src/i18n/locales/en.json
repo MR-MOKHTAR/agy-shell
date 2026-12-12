@@ -240,6 +240,12 @@
         "translate": "Translation of the answer above to {{language}}",
         "translateNoLang": "Translation of the answer above",
         "summarize": "Summary of the answer above"
+      },
+      "editConfirm": {
+        "title": "Edit and resend this message?",
+        "description_one": "This removes 1 later message from the chat, along with this message's answer.",
+        "description_other": "This removes {{n}} later messages from the chat, along with this message's answer.",
+        "confirm": "Edit and resend"
       }
     },
     "assistant": {
@@ -687,7 +693,15 @@
         "title": "Delete \"{{name}}\"?",
         "description": "This task and its prompt will be permanently deleted and cannot be undone.",
         "confirm": "Delete task"
-      }
+      },
+      "discardDialog": {
+        "title": "Discard changes?",
+        "description": "“{{name}}” has edits that aren't saved. Save them first, or discard them.",
+        "discard": "Discard",
+        "save": "Save"
+      },
+      "newTaskDescription": "Your own prompt",
+      "newTaskPlaceholder": "Type your text here…"
     },
     "backup": {
       "title": "Backup",
@@ -1359,5 +1373,18 @@
     "sectionDescription": "Something went wrong here. The rest of the app still works, and your chats are saved.",
     "backToChat": "Back to chat",
     "messageFailed": "This message couldn't be shown."
+  },
+  "errors": {
+    "agy": {
+      "not_found": "agy wasn't found. Install the Antigravity CLI, or enter its full path in Settings.",
+      "timeout": "The command took too long and was stopped.",
+      "cwd_missing": "The working folder doesn't exist. Choose another folder in Settings.",
+      "spawn_failed": "agy couldn't be started.",
+      "pty_failed": "The terminal for this step couldn't be opened.",
+      "api_key_mode": "This account is connected with an API key, so it has no account quota.",
+      "quota_failed": "The quota couldn't be read.",
+      "file_too_large": "The file is larger than 20 MB."
+    },
+    "details": "Details"
   }
 }

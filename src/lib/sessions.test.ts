@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diffSourceText, evictSessions, slimSessionsForStorage } from "./sessions";
+import { buildChatContext, diffSourceText, evictSessions, removesSeenTurns, slimSessionsForStorage } from "./sessions";
 import type { ChatMessage, ChatSession } from "./store";
 
 function session(id: string, updatedAt: number, extra: Partial<ChatSession> = {}): ChatSession {
@@ -70,5 +70,37 @@ describe("diffSourceText", () => {
 
   it("has nothing to compare without a user message before it", () => {
     expect(diffSourceText([reply], reply)).toBeUndefined();
+  });
+});
+
+describe("buildChatContext", () => {
+  const user = (id: string, text: string): ChatMessage => ({ id, role: "user", text, timestamp: 0 });
+  const reply = (id: string, text: string): ChatMessage => ({ ...answer(id, 0), text });
+
+  it("labels turns in order and keeps the newest ones", () => {
+    const msgs = [user("u1", "one"), reply("a1", "two"), user("u2", "three")];
+    expect(buildChatContext(msgs)).toBe("User: one\n\nAssistant: two\n\nUser: three");
+    expect(buildChatContext(msgs, { maxMessages: 2, maxChars: 1000 })).toBe("Assistant: two\n\nUser: three");
+  });
+
+  it("cuts the oldest kept message from its start when over the size limit", () => {
+    const out = buildChatContext([user("u1", "abcdefghij"), user("u2", "new")], { maxMessages: 8, maxChars: 20 });
+    expect(out?.endsWith("User: new")).toBe(true);
+    expect(out?.startsWith("User: …")).toBe(true);
+    expect(out!.length).toBeLessThanOrEqual(20);
+  });
+
+  it("returns nothing for an empty chat", () => {
+    expect(buildChatContext([])).toBeUndefined();
+  });
+});
+
+describe("removesSeenTurns", () => {
+  it("is true only when a removed agy answer belongs to the conversation", () => {
+    const seen = { ...answer("a", 0), conversationId: "c1" };
+    expect(removesSeenTurns([seen], "c1")).toBe(true);
+    expect(removesSeenTurns([seen], "c2")).toBe(false);
+    expect(removesSeenTurns([{ ...seen, sttEngine: "gemini" } as ChatMessage], "c1")).toBe(false);
+    expect(removesSeenTurns([seen], undefined)).toBe(false);
   });
 });

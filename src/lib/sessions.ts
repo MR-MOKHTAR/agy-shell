@@ -68,3 +68,45 @@ export function diffSourceText(messages: ChatMessage[], msg: ChatMessage): strin
   const prev = messages[idx - 1];
   return prev.role === "user" && prev.text.trim() ? prev.text : undefined;
 }
+
+export interface ChatContextLimits {
+  /** At most this many of the latest messages. */
+  maxMessages: number;
+  /** At most this many characters in all. */
+  maxChars: number;
+}
+
+export const CHAT_CONTEXT_LIMITS: ChatContextLimits = { maxMessages: 8, maxChars: 20_000 };
+
+/**
+ * A short transcript of the latest messages, for a turn that goes to agy in a chat whose
+ * earlier turns agy has not seen (no conversation id). Newest messages win: when the limit
+ * is reached, the oldest message kept is cut from its start. Returns undefined when there is
+ * nothing to send.
+ */
+export function buildChatContext(
+  messages: ChatMessage[],
+  limits: ChatContextLimits = CHAT_CONTEXT_LIMITS,
+): string | undefined {
+  const usable = messages.filter((m) => m.text.trim() && (m.role === "user" || m.status !== "running"));
+  const picked: string[] = [];
+  let budget = limits.maxChars;
+  for (let i = usable.length - 1; i >= 0 && picked.length < limits.maxMessages && budget > 0; i--) {
+    const m = usable[i];
+    const label = m.role === "user" ? "User" : "Assistant";
+    let body = m.text.trim();
+    const room = budget - label.length - 2;
+    if (room <= 0) break;
+    if (body.length > room) body = `…${body.slice(body.length - room + 1)}`;
+    const entry = `${label}: ${body}`;
+    picked.unshift(entry);
+    budget -= entry.length + 2;
+  }
+  return picked.length ? picked.join("\n\n") : undefined;
+}
+
+/** True when any of `removed` is an answer that agy's conversation `conversationId` holds. */
+export function removesSeenTurns(removed: ChatMessage[], conversationId: string | undefined): boolean {
+  if (!conversationId) return false;
+  return removed.some((m) => m.role === "assistant" && !m.sttEngine && m.conversationId === conversationId);
+}

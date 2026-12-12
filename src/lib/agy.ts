@@ -16,6 +16,7 @@ import {
   type StepInfo,
   flushPersist,
 } from "./store";
+import { buildChatContext, removesSeenTurns } from "./sessions";
 import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset, usesBookishSkill } from "./tasks";
 import {
   geminiModel,
@@ -380,6 +381,9 @@ export async function ptyKill(id: string): Promise<void> {
   await invoke("pty_kill", { id });
 }
 
+/** Set while a turn is being started, so a second send can't start alongside it. */
+let startLock = false;
+
 /** How long streamed words wait before they are written into the answer, in ms. */
 const TEXT_DELTA_FLUSH_MS = 80;
 
@@ -465,8 +469,14 @@ interface ExecuteOptions {
   reuseUserMsgId?: string;
   fresh?: boolean;
   quickAction?: QuickActionMeta;
-  /** Text the prompt carries ahead of the user's own (an earlier transcript agy never saw). */
+  /**
+   * Earlier messages that agy never saw, sent ahead of the user's text. When left out, a turn
+   * that goes into a chat with earlier messages but no agy conversation gets a short transcript
+   * of the latest ones (see buildChatContext).
+   */
   context?: string;
+  /** Called once the turn has started; a turn that is refused never calls it. */
+  onStart?: () => void;
   /** The turn is a recording that Gemini Transcribe Live writes while it runs; `file` is its WAV. */
   live?: LiveRecording;
 }
@@ -481,42 +491,55 @@ async function executeTurn({
   fresh,
   quickAction,
   context,
+  onStart,
   live,
-}: ExecuteOptions) {
-  const st = useApp.getState();
-  if (st.running) {
+}: ExecuteOptions): Promise<boolean> {
+  if (useApp.getState().running || startLock) {
     toast.info(i18n.t("agy.toasts.alreadyRunning"));
-    return;
+    return false;
   }
 
+  // The bookish-correction task needs the bundled skill: make sure it is installed and
+  // tell agy exactly where it lives (and allow reading that folder below).
+  // (A live recording's turn must start at once; its words never go to agy.)
+  // The lock is taken before the first await, so a second send can't start alongside this one.
+  // Everything from the end of this block to `running` being set is synchronous.
+  const needsSkill = !live && usesBookishSkill(task);
+  let skillDir: string | null = null;
+  startLock = true;
+  try {
+    if (needsSkill) {
+      skillDir = useAgyStatus.getState().skillsDir;
+      if (!skillDir) {
+        await useAgyStatus.getState().ensureSkills();
+        skillDir = useAgyStatus.getState().skillsDir;
+      }
+      if (useApp.getState().running) {
+        toast.info(i18n.t("agy.toasts.alreadyRunning"));
+        return false;
+      }
+    }
+  } finally {
+    startLock = false;
+  }
+
+  const st = useApp.getState();
   const now = Date.now();
   const runId = crypto.randomUUID();
   const existingSession = sessionId ? st.sessions.find((x) => x.id === sessionId) : undefined;
   const targetSessionId = existingSession ? existingSession.id : crypto.randomUUID();
   const existingConvId = fresh ? undefined : existingSession?.conversationId;
-
-  // The bookish-correction task needs the bundled skill: make sure it is installed and
-  // tell agy exactly where it lives (and allow reading that folder below).
-  // (A live recording's turn must start at once; its words never go to agy.)
-  const needsSkill = !live && usesBookishSkill(task);
-  let skillDir: string | null = null;
-  if (needsSkill) {
-    skillDir = useAgyStatus.getState().skillsDir;
-    if (!skillDir) {
-      await useAgyStatus.getState().ensureSkills();
-      skillDir = useAgyStatus.getState().skillsDir;
-    }
-    if (useApp.getState().running) {
-      toast.info(i18n.t("agy.toasts.alreadyRunning"));
-      return;
-    }
-  }
+  const earlier = existingSession
+    ? existingSession.messages.filter((m) => m.id !== reuseUserMsgId)
+    : [];
+  const turnContext =
+    context ?? (!fresh && !existingConvId && earlier.length > 0 ? buildChatContext(earlier) : undefined);
 
   // For follow-up turns in an existing agy conversation under the free task, skip repeating the preamble.
   const preamble = existingConvId && task.id === FOLLOW_UP_TASK ? "" : st.settings.preamble;
   const prompt = buildPrompt(preamble, task.prompt, {
-    text: context
-      ? `Transcript from earlier in this chat (made by another speech engine, for reference):\n"""\n${context}\n"""\n\n${text}`
+    text: turnContext
+      ? `Earlier messages in this chat, for reference (this conversation has not seen them):\n"""\n${turnContext}\n"""\n\n${text}`
       : text,
     file: file?.path,
     language,
@@ -589,6 +612,7 @@ async function executeTurn({
       : { activeSessionId: targetSessionId }),
     running: { runId, sessionId: targetSessionId, messageId: assistantMsgId, startedAt: now },
   });
+  onStart?.();
   if (live) live.turn = { runId, sessionId: targetSessionId, userMsgId: userMsg.id, assistantMsgId };
 
   const patchMsg = (fn: (m: ChatMessage) => Partial<ChatMessage>) =>
@@ -707,7 +731,7 @@ async function executeTurn({
     } finally {
       sttRuns.delete(runId);
     }
-    return;
+    return true;
   }
 
   let seenJson = false;
@@ -838,7 +862,7 @@ async function executeTurn({
 
   if (!inTauri) {
     mockRun(runId, task, text, language, model, effort, handle);
-    return;
+    return true;
   }
 
   const channel = new Channel<RunEvent>();
@@ -876,6 +900,7 @@ async function executeTurn({
   } catch (e) {
     finish("error", { error: String(e) });
   }
+  return true;
 }
 
 export async function runFromComposer() {
@@ -892,8 +917,8 @@ export async function runFromComposer() {
   const language = task.useLanguage ? st.languages[task.id] || task.defaultLanguage || LANGUAGES[0] : undefined;
   const sessionId = st.activeSessionId;
 
-  st.clearInput();
-  await executeTurn({ task, text, file, language, sessionId });
+  // The composer is cleared only once the turn has started, so a refused send keeps the text.
+  await executeTurn({ task, text, file, language, sessionId, onStart: () => useApp.getState().clearInput() });
 }
 
 function recordErrorText(e: unknown): string {
@@ -1063,20 +1088,9 @@ export async function sendFollowUp(promptText: string) {
   const st = useApp.getState();
   const freeTask = st.tasks.find((t) => t.id === FOLLOW_UP_TASK) ?? st.tasks[0];
   if (!freeTask || !st.activeSessionId) return;
-  // A transcript written by Gemini, Groq or the local engine is not in agy's conversation:
-  // until agy has one for this chat, hand it the latest such transcript with the question.
-  const sess = st.sessions.find((x) => x.id === st.activeSessionId);
-  const sttAnswer = sess?.conversationId
-    ? undefined
-    : [...(sess?.messages ?? [])]
-        .reverse()
-        .find((m) => m.role === "assistant" && m.sttEngine && m.status === "done" && m.text.trim());
-  await executeTurn({
-    task: freeTask,
-    text: promptText,
-    sessionId: st.activeSessionId,
-    context: sttAnswer?.text.trim(),
-  });
+  // Until agy has a conversation for this chat (for example after a transcript written by
+  // Gemini, Groq or the local engine), executeTurn sends the latest messages along.
+  await executeTurn({ task: freeTask, text: promptText, sessionId: st.activeSessionId });
 }
 
 export async function runQuickAction(
@@ -1146,6 +1160,21 @@ export async function retryMessage(sessionId: string, assistantMessageId: string
   });
 }
 
+/** How many messages "Edit and resend" on `userMessageId` removes besides that request's own answer. */
+export function laterMessageCount(sessionId: string, userMessageId: string): number {
+  const sess = useApp.getState().sessions.find((x) => x.id === sessionId);
+  if (!sess) return 0;
+  const idx = sess.messages.findIndex((m) => m.id === userMessageId);
+  if (idx < 0) return 0;
+  const ownAnswer = sess.messages[idx + 1]?.role === "assistant" ? 1 : 0;
+  return Math.max(0, sess.messages.length - idx - 1 - ownAnswer);
+}
+
+/**
+ * Puts a request back in the composer and removes it and everything after it. When agy's
+ * conversation already holds removed turns, the chat leaves that conversation, and the next
+ * turn sends the remaining messages along instead.
+ */
 export function editAndResend(sessionId: string, userMessageId: string) {
   const st = useApp.getState();
   if (st.running) return;
@@ -1155,11 +1184,17 @@ export function editAndResend(sessionId: string, userMessageId: string) {
   if (idx < 0) return;
   const msg = sess.messages[idx];
   const kept = sess.messages.slice(0, idx);
+  const removed = sess.messages.slice(idx);
+  const leaveConversation = removesSeenTurns(removed, sess.conversationId);
 
   if (kept.length === 0) {
     st.deleteSession(sessionId);
   } else {
-    st.patchSession(sessionId, () => ({ messages: kept, updatedAt: Date.now() }));
+    st.patchSession(sessionId, () => ({
+      messages: kept,
+      updatedAt: Date.now(),
+      ...(leaveConversation ? { conversationId: undefined } : {}),
+    }));
   }
   const nextTaskId = msg.taskId && st.tasks.some((t) => t.id === msg.taskId) ? msg.taskId : st.taskId;
   st.set({

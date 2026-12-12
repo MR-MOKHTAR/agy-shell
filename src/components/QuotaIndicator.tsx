@@ -27,6 +27,7 @@ import {
 import { fa } from "@/lib/rtl";
 import { useActiveTask, useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { agyErrorMessage } from "@/lib/agyErrors";
 
 function QuotaRing({
   fraction,
@@ -176,7 +177,7 @@ function QuotaTooltipBody({ data }: { data: QuotaData }) {
     );
   }
   if (quotaError && !hasData) {
-    return <span dir="auto">{quotaError}</span>;
+    return <span dir="auto">{agyErrorMessage(quotaError)}</span>;
   }
   if (hasData && activeGroup && activeSummary) {
     return (
@@ -353,7 +354,7 @@ function QuotaPopoverBody({
           className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-2 text-xs leading-5 text-foreground"
           dir="auto"
         >
-          {quotaError}
+          {agyErrorMessage(quotaError)}
         </div>
       ) : (
         <div className="py-3 text-center text-xs text-muted-foreground">
@@ -379,7 +380,7 @@ function QuotaPopoverBody({
                 dir="auto"
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <span>{quotaError}</span>
+                <span>{agyErrorMessage(quotaError)}</span>
               </div>
             )}
             {googleSignedIn && (

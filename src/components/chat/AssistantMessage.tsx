@@ -57,6 +57,7 @@ import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind } fro
 import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
+import { ErrorDetails } from "@/components/app/ErrorDetails";
 
 const Markdown = lazy(() => import("@/components/markdown").then((m) => ({ default: m.Markdown })));
 const DiffView = lazy(() => import("@/components/diff-view").then((m) => ({ default: m.DiffView })));
@@ -403,11 +404,7 @@ function ErrorNote({
             <Trans i18nKey="chat.assistant.errorTitle" components={{ agy: <bdi dir="ltr" /> }} />
           )}
         </p>
-        {msg.error && (
-          <p className="mt-1 text-xs leading-6 break-words whitespace-pre-wrap text-muted-foreground select-text" dir="auto">
-            {msg.error}
-          </p>
-        )}
+        {msg.error && <ErrorDetails error={msg.error} className="mt-1 leading-6 text-muted-foreground select-text" />}
         {isLatest && (
           <div className="mt-2 flex flex-wrap gap-2">
             <Button

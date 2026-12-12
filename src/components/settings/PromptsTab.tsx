@@ -1,9 +1,10 @@
-import { ChevronDown, Copy, Eye, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, Eye, Plus, RotateCcw, Save, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { setLeaveGuard } from "@/lib/leaveGuard";
 import { NONE, PageHeader } from "@/components/settings/shared";
 import { TASK_ICON_LIST, TaskIcon } from "@/components/TaskIcon";
 import { Button } from "@/components/ui/button";
@@ -104,6 +105,21 @@ export function PromptsTab() {
   const patchForm = (patch: Partial<TaskPreset>) => setForm((f) => (f ? { ...f, ...patch } : f));
 
   const dirty = !!form && !!selected && !tasksEqual(form, selected);
+
+  // While there are unsaved edits, leaving them (another task, another section, closing Settings,
+  // a new or other chat) waits for the user to save or discard them first.
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+  useEffect(() => {
+    if (!dirty) return;
+    return setLeaveGuard((proceed) => {
+      setPendingLeave(() => proceed);
+      return true;
+    });
+  }, [dirty]);
+  const guarded = (action: () => void) => {
+    if (dirty) setPendingLeave(() => action);
+    else action();
+  };
   const builtInDef = form ? DEFAULT_TASKS.find((d) => d.id === form.id) : undefined;
 
   const insertVar = (key: string) => {
@@ -131,7 +147,8 @@ export function PromptsTab() {
     });
   };
 
-  const handleCreateTask = () => {
+  const handleCreateTask = () => guarded(createTask);
+  const createTask = () => {
     const created = newCustomTask();
     upsertTask(created);
     setSelectedId(created.id);
@@ -140,19 +157,33 @@ export function PromptsTab() {
     toast.success(t("settings.prompts.toasts.created"));
   };
 
-  const handleSaveTask = () => {
-    if (!form) return;
+  /** Saves the form; returns false when a required field is empty. */
+  const handleSaveTask = (): boolean => {
+    if (!form) return false;
     const name = form.name.trim();
     if (!name) {
       toast.error(t("settings.prompts.toasts.nameRequired"));
-      return;
+      return false;
     }
     if (!form.prompt.trim()) {
       toast.error(t("settings.prompts.toasts.promptRequired"));
-      return;
+      return false;
     }
     upsertTask({ ...form, name });
     toast.success(t("settings.prompts.toasts.saved"));
+    return true;
+  };
+
+  const leave = (keep: boolean) => {
+    const proceed = pendingLeave;
+    if (keep) {
+      // A failed save keeps the dialog open; the toast says which field is missing.
+      if (!handleSaveTask()) throw new Error("save failed");
+    } else if (selected) {
+      setForm({ ...selected });
+    }
+    setPendingLeave(null);
+    proceed?.();
   };
 
   const handleDuplicate = () => {
@@ -215,7 +246,7 @@ export function PromptsTab() {
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  onClick={() => setSelectedId(item.id)}
+                  onClick={() => !isSelected && guarded(() => setSelectedId(item.id))}
                   className={cn(
                     "inline-flex items-center gap-2 rounded-lg border px-2 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isSelected
@@ -721,6 +752,20 @@ export function PromptsTab() {
         description={t("settings.prompts.deleteDialog.description")}
         confirmLabel={t("settings.prompts.deleteDialog.confirm")}
         onConfirm={handleDelete}
+      />
+
+      <ConfirmDialog
+        open={pendingLeave !== null}
+        onOpenChange={(open) => !open && setPendingLeave(null)}
+        icon={<TriangleAlert />}
+        tone="destructive"
+        title={t("settings.prompts.discardDialog.title")}
+        description={t("settings.prompts.discardDialog.description", {
+          name: form ? taskText(form, "name").trim() || t("settings.prompts.taskFallback") : "",
+        })}
+        confirmLabel={t("settings.prompts.discardDialog.discard")}
+        onConfirm={() => leave(false)}
+        secondaryAction={{ label: t("settings.prompts.discardDialog.save"), onSelect: () => leave(true) }}
       />
     </div>
   );

@@ -117,7 +117,7 @@
 .dark {
   color-scheme: dark;
 
-  --background: oklch(0.17 0.004 180);
+  --background: oklch(0.17 0.004 180); /* = #0e100f, the window backgroundColor in src-tauri/tauri.conf.json */
   --foreground: oklch(0.96 0.003 180);
   --card: oklch(0.205 0.005 180);
   --card-foreground: var(--foreground);

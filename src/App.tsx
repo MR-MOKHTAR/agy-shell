@@ -164,6 +164,17 @@ function useShortcuts() {
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
 
       const s = useApp.getState();
+      // In Settings only Ctrl+, (close), Ctrl+B and Esc do anything; the rest act on the hidden chat.
+      if (s.settingsOpen) {
+        if (e.code === "KeyB" && !e.shiftKey) {
+          e.preventDefault();
+          s.toggleSidebar();
+        } else if (e.key === "," || (e.code === "Comma" && !e.shiftKey)) {
+          e.preventDefault();
+          s.closeSettings();
+        }
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         if (s.running) {
@@ -179,7 +190,7 @@ function useShortcuts() {
         s.toggleSidebar();
       } else if (e.key === "," || (e.code === "Comma" && !e.shiftKey)) {
         e.preventDefault();
-        s.openSettings("agy");
+        s.openSettings();
       } else if (e.code === "KeyS" && !e.shiftKey) {
         const target = e.target as HTMLElement | null;
         if (
@@ -267,7 +278,7 @@ export default function App() {
                   {...caught}
                   onBack={() => {
                     caught.reset();
-                    useApp.getState().set({ settingsOpen: false });
+                    useApp.getState().closeSettings();
                   }}
                 />
               )}

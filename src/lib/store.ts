@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { toast } from "sonner";
 import i18n from "@/i18n";
 import type { FileAttachment } from "./io";
+import { runGuarded } from "./leaveGuard";
 import { createDebouncedStorage } from "./persistStorage";
 import { evictSessions, slimSessionsForStorage } from "./sessions";
 import { DEFAULT_STT_SETTINGS, normalizeSttSettings, type SttSettings } from "./stt/catalog";
@@ -239,7 +240,12 @@ interface AppState {
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
+  /** Opens Settings on `tab`, or on the section used last when no tab is given. */
   openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
+  /** Closes Settings, after asking about unsaved changes. */
+  closeSettings: () => void;
+  /** Switches the Settings section, after asking about unsaved changes. */
+  setSettingsTab: (tab: SettingsTab) => void;
 
   newChat: () => void;
   selectSession: (id: string) => void;
@@ -414,25 +420,43 @@ export const useApp = create<AppState>()(
 
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
       toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-      openSettings: (tab = "model", taskId = null) =>
-        set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
-
-      newChat: () => {
-        set({ activeSessionId: null, settingsOpen: false });
-        focusInput();
+      openSettings: (tab, taskId = null) => {
+        const s = get();
+        const next = tab ?? s.settingsTab;
+        const apply = () => set({ settingsOpen: true, settingsTab: next, editingTaskId: taskId });
+        if (s.settingsOpen && (next !== s.settingsTab || taskId)) runGuarded(apply);
+        else apply();
       },
 
-      selectSession: (id) =>
-        set((s) => {
-          const sess = s.sessions.find((x) => x.id === id);
-          if (!sess) return {};
-          const taskExists = s.tasks.some((t) => t.id === sess.taskId);
-          return {
-            activeSessionId: id,
-            taskId: taskExists ? sess.taskId : s.taskId,
-            settingsOpen: false,
-          };
+      closeSettings: () => {
+        if (!get().settingsOpen) return;
+        runGuarded(() => set({ settingsOpen: false }));
+      },
+
+      setSettingsTab: (tab) => {
+        if (get().settingsTab === tab) return;
+        runGuarded(() => set({ settingsTab: tab }));
+      },
+
+      newChat: () =>
+        runGuarded(() => {
+          set({ activeSessionId: null, settingsOpen: false });
+          focusInput();
         }),
+
+      selectSession: (id) =>
+        runGuarded(() =>
+          set((s) => {
+            const sess = s.sessions.find((x) => x.id === id);
+            if (!sess) return {};
+            const taskExists = s.tasks.some((t) => t.id === sess.taskId);
+            return {
+              activeSessionId: id,
+              taskId: taskExists ? sess.taskId : s.taskId,
+              settingsOpen: false,
+            };
+          }),
+        ),
 
       renameSession: (id, title) => {
         const clean = title.trim();

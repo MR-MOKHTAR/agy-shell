@@ -28,6 +28,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { ErrorDetails } from "@/components/app/ErrorDetails";
 import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { IconButton } from "@/components/app/IconButton";
@@ -931,6 +932,7 @@ function Boundaries({ c }: { c: Copy }) {
       </div>
       <div className="flex flex-col gap-4">
         <MessageErrorCard {...sample} />
+        <ErrorDetails error="not_found: `agy` was not found in PATH. Install the Antigravity CLI or enter its full path in Settings." />
         <ErrorBoundary resetKeys={[broken]} fallback={(caught) => <MessageErrorCard {...caught} />}>
           {broken ? <Boom /> : null}
         </ErrorBoundary>

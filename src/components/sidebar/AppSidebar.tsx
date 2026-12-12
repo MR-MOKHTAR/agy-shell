@@ -62,7 +62,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip={t("header.settings")} onClick={() => openSettings("model")}>
+            <SidebarMenuButton tooltip={t("header.settings")} onClick={() => openSettings()}>
               <Settings />
               <span>{t("header.settings")}</span>
             </SidebarMenuButton>

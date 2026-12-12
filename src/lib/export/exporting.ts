@@ -11,7 +11,7 @@ import i18n from "@/i18n";
 import { type Block, type Para, type Run, readDocument, toPrintHtml, toText } from "@/lib/export/docmodel";
 import { nameOf } from "@/lib/io";
 import { markdownToBlocks } from "@/lib/export/markdown";
-import { isRtl } from "@/lib/rtl";
+import { formatDate, isRtl } from "@/lib/rtl";
 import { type ChatMessage, type ExportFormat, useApp } from "@/lib/store";
 import { taskTitleForMessage } from "@/lib/tasks";
 
@@ -142,17 +142,7 @@ function formatTimestamp(date = new Date()): string {
 }
 
 function formatPrintDate(date = new Date()): string {
-  const lang = i18n.language || "fa";
-  const locale = lang.startsWith("en") ? "en-US" : lang.startsWith("ar") ? "ar" : "fa-IR";
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(date);
-  } catch {
-    return date.toLocaleDateString();
-  }
+  return formatDate(date);
 }
 
 function sanitizeFileName(name: string): string {

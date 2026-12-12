@@ -22,6 +22,7 @@ import { inTauri } from "@/lib/agy";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { ErrorDetails } from "@/components/app/ErrorDetails";
 
 function MaybeDisabledTooltip({
   disabled,
@@ -207,7 +208,7 @@ export function AgyTab({ open }: { open: boolean }) {
               </bdi>
             </div>
           )}
-          {info?.error && <div className="text-xs leading-5 whitespace-pre-wrap text-destructive">{info.error}</div>}
+          {info?.error && <ErrorDetails error={info.error} />}
           <p className="pt-1 text-xs leading-5 text-muted-foreground">{t("settings.agy.greenHint")}</p>
         </div>
         <Button
