@@ -1155,11 +1155,17 @@
         "model_missing": "لم يُنزَّل أي نموذج",
         "unsupported": "غير مدعوم على هذا النظام"
       },
+      "title": {
+        "agy": "agy",
+        "gemini": "Gemini",
+        "groq": "Groq",
+        "local": "محرك محلي"
+      },
       "about": {
-        "agy": "بنموذج المهمة وموجّهها",
-        "gemini": "عدة مفاتيح وتبديل تلقائي للنموذج",
-        "groq": "Whisper Large v3 وTurbo",
-        "local": "Cohere Transcribe أو Whisper على هذا الحاسوب"
+        "agy": "بنموذج المهمة وموجّهها، كما في السابق",
+        "gemini": "بمفاتيح Google AI Studio والنموذج الذي تختاره",
+        "groq": "نماذج Whisper Large v3 وTurbo",
+        "local": "دون إنترنت، بـ Cohere Transcribe أو Whisper"
       }
     },
     "modelPicker": {

@@ -1083,11 +1083,17 @@
         "model_missing": "No model downloaded",
         "unsupported": "Not supported on this system"
       },
+      "title": {
+        "agy": "agy",
+        "gemini": "Gemini",
+        "groq": "Groq",
+        "local": "Local engine"
+      },
       "about": {
-        "agy": "Uses the task's model and prompt",
-        "gemini": "Several keys, automatic model switching",
+        "agy": "Uses the task's model and prompt, as before",
+        "gemini": "Google AI Studio keys, with the model you pick",
         "groq": "Whisper Large v3 and Turbo",
-        "local": "Cohere Transcribe or Whisper on this computer"
+        "local": "Offline, with Cohere Transcribe or Whisper"
       }
     },
     "modelPicker": {

@@ -1083,11 +1083,17 @@
         "model_missing": "مدلی دانلود نشده است",
         "unsupported": "روی این سیستم پشتیبانی نمی‌شود"
       },
+      "title": {
+        "agy": "agy",
+        "gemini": "Gemini",
+        "groq": "Groq",
+        "local": "موتور محلی"
+      },
       "about": {
-        "agy": "با مدل و پرامپت وظیفه",
-        "gemini": "چند کلید، تعویض خودکار مدل",
-        "groq": "Whisper Large v3 و Turbo",
-        "local": "Cohere Transcribe یا Whisper روی همین رایانه"
+        "agy": "با مدل و پرامپت همین وظیفه، مثل قبل",
+        "gemini": "با کلیدهای Google AI Studio و همان مدلی که انتخاب می‌کنید",
+        "groq": "مدل‌های Whisper Large v3 و Turbo",
+        "local": "بدون اینترنت، با Cohere Transcribe یا Whisper"
       }
     },
     "modelPicker": {

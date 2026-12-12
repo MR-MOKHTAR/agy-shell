@@ -76,25 +76,32 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
         align="start"
         sideOffset={8}
         collisionPadding={8}
-        className="w-72"
+        className="w-80"
         onCloseAutoFocus={(e) => {
           e.preventDefault();
           focusInput();
         }}
       >
-        <DropdownMenuLabel>{t("stt.picker.heading")}</DropdownMenuLabel>
+        <DropdownMenuLabel className="ps-2.5 pb-1.5 text-xs font-normal text-muted-foreground">{t("stt.picker.heading")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={engine} onValueChange={(v) => updateSttSettings({ engine: v as SttEngine })}>
           {STT_ENGINES.map((e) => (
-            <DropdownMenuRadioItem key={e} value={e} className="flex-col items-start gap-0">
-              <span>{t(`stt.engine.${e}`)}</span>
-              <span className={cn("text-xs", missing[e] ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
-                {missing[e] ? t(`stt.picker.missing.${missing[e]}` as "stt.picker.missing.no_keys") : t(`stt.picker.about.${e}`)}
+            <DropdownMenuRadioItem key={e} value={e} className="items-start py-2 ps-2.5">
+              <span className="flex min-w-0 flex-col gap-0.5 text-start">
+                <bdi className="text-sm leading-5 font-medium text-foreground">{t(`stt.picker.title.${e}`)}</bdi>
+                <span
+                  className={cn(
+                    "text-xs leading-5",
+                    missing[e] ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground",
+                  )}
+                >
+                  {missing[e] ? t(`stt.picker.missing.${missing[e]}` as "stt.picker.missing.no_keys") : t(`stt.picker.about.${e}`)}
+                </span>
               </span>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => openSettings("stt")}>
+        <DropdownMenuSeparator className="my-1.5" />
+        <DropdownMenuItem onSelect={() => openSettings("stt")} className="py-2 ps-2.5 text-muted-foreground">
           <Settings2 />
           {t("stt.picker.settings")}
         </DropdownMenuItem>
