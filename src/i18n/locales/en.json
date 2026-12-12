@@ -280,7 +280,8 @@
         "toolSteps": "Tool steps ({{n}})",
         "sentPrompt": "Sent prompt",
         "stderrLog": "stderr log ({{lines}})"
-      }
+      },
+      "dismissNotice": "Dismiss"
     },
     "diff": {
       "tooLong": "Text is too long to display a diff.",

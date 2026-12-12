@@ -280,7 +280,8 @@
         "toolSteps": "مراحل ابزار ({{n}})",
         "sentPrompt": "پرامپت ارسال‌شده",
         "stderrLog": "گزارش stderr ({{lines}})"
-      }
+      },
+      "dismissNotice": "بستن این پیام"
     },
     "diff": {
       "tooLong": "متن برای نمایش مقایسه بیش از حد طولانی است.",

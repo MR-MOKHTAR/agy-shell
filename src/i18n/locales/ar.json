@@ -312,7 +312,8 @@
         "toolSteps": "خطوات الأدوات ({{n}})",
         "sentPrompt": "الأمر المُرسَل",
         "stderrLog": "سجل stderr ({{lines}})"
-      }
+      },
+      "dismissNotice": "إغلاق هذه الرسالة"
     },
     "diff": {
       "tooLong": "النص أطول من اللازم لعرض المقارنة.",
