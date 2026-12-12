@@ -91,8 +91,9 @@ const GOAWAY_MARGIN: Duration = Duration::from_secs(2);
 const GOAWAY_DEFAULT: Duration = Duration::from_secs(10);
 /// Quiet blocks kept before speech when no session is open (3 s).
 const LEAD_IN: usize = 30;
-/// A pause this long (1.5 s) before speech starts a new paragraph.
-const PARAGRAPH_BLOCKS: usize = 15;
+/// A pause this long (4 s) before speech starts a new paragraph. Shorter pauses
+/// between phrases keep the text flowing in one paragraph.
+const PARAGRAPH_BLOCKS: usize = 40;
 /// Blocks kept while no session can take them (30 minutes); older ones are dropped.
 const PENDING_MAX: usize = 18_000;
 /// Quiet blocks that make a pause between phrases, for the guessed cover.

@@ -767,9 +767,10 @@ fn a_long_pause_starts_a_paragraph() {
     let mut audio = Vec::new();
     add(&mut audio, Kind::Quiet, 10, 0.002);
     add(&mut audio, Kind::Speech, 20, 0.2);
-    add(&mut audio, Kind::Quiet, 8, 0.002);
-    add(&mut audio, Kind::Speech, 20, 0.2);
+    // A 2 s pause between phrases stays in the same paragraph.
     add(&mut audio, Kind::Quiet, 20, 0.002);
+    add(&mut audio, Kind::Speech, 20, 0.2);
+    add(&mut audio, Kind::Quiet, 50, 0.002);
     add(&mut audio, Kind::Speech, 20, 0.2);
     add(&mut audio, Kind::Quiet, 10, 0.002);
     let mut sim = Sim::mic(audio, &[], Server::default());
