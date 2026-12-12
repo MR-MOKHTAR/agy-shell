@@ -106,8 +106,16 @@ export async function ensureSkills(): Promise<SkillsInfo> {
   return invoke<SkillsInfo>("ensure_skills");
 }
 
+/** Path the browser preview reports for `agy`. It is translated when shown (see agyPathLabel), not when stored. */
+export const BROWSER_PREVIEW_AGY_PATH = "browser-preview:agy";
+
+/** The `agy` path as shown to the user; the browser preview's placeholder follows the UI language. */
+export function agyPathLabel(path: string): string {
+  return path === BROWSER_PREVIEW_AGY_PATH ? i18n.t("agy.browserPreviewPath") : path;
+}
+
 export async function detectAgy(bin: string): Promise<AgyInfo> {
-  if (!inTauri) return { path: i18n.t("agy.browserPreviewPath"), version: "agy 0.0.0-demo" };
+  if (!inTauri) return { path: BROWSER_PREVIEW_AGY_PATH, version: "agy 0.0.0-demo" };
   return invoke<AgyInfo>("detect_agy", { bin });
 }
 

@@ -20,7 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { useAgyStatus } from "@/hooks/use-agy-status";
-import { inTauri } from "@/lib/agy";
+import { agyPathLabel, inTauri } from "@/lib/agy";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -205,11 +205,11 @@ export function AgyTab({ open }: { open: boolean }) {
           {info?.path && (
             <div
               className="truncate text-xs text-muted-foreground"
-              title={info.path} // ui-lint-allow: whole path of a truncated line
+              title={agyPathLabel(info.path)} // ui-lint-allow: whole path of a truncated line
             >
               {t("header.status.pathLabel")}{" "}
               <bdi dir="ltr" className="font-mono">
-                {info.path}
+                {agyPathLabel(info.path)}
               </bdi>
             </div>
           )}

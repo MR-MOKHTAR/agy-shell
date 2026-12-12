@@ -14,6 +14,7 @@ import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/us
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
 import { isRtlLang } from "@/i18n";
+import { agyPathLabel } from "@/lib/agy";
 import { resolveTaskModel } from "@/lib/models";
 import { findQuotaGroupForModel, formatResetRelative, groupRemaining } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
@@ -200,7 +201,7 @@ function AgyStatusDot() {
               <span className="break-all opacity-75">
                 {t("header.status.pathLabel")}{" "}
                 <bdi dir="ltr" className="font-mono">
-                  {info.path}
+                  {agyPathLabel(info.path)}
                 </bdi>
               </span>
             )}
@@ -228,7 +229,7 @@ function AgyStatusDot() {
               <span className="break-all opacity-80">
                 {t("header.status.pathLabel")}{" "}
                 <bdi dir="ltr" className="font-mono">
-                  {info.path}
+                  {agyPathLabel(info.path)}
                 </bdi>
               </span>
             )}

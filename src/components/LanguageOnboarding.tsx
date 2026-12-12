@@ -114,7 +114,13 @@ export function LanguageOnboarding() {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-2" role="group" aria-label="Language selection">
+        <div className="flex flex-col gap-2" role="group"
+          aria-label={[
+            resources.fa.translation.languagePicker.groupAria,
+            resources.ar.translation.languagePicker.groupAria,
+            resources.en.translation.languagePicker.groupAria,
+          ].join(" / ")}
+        >
           {OPTIONS.map((opt, idx) => {
             const ArrowIcon = opt.dir === "rtl" ? ArrowLeft : ArrowRight;
             return (

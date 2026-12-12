@@ -32,3 +32,23 @@ describe("agy error codes", () => {
     expect(isApiKeyModeError("quota_failed: could not read agy's quota output")).toBe(false);
   });
 });
+
+describe("agyPathLabel", () => {
+  it("translates the browser preview path when shown, not when stored", async () => {
+    const { BROWSER_PREVIEW_AGY_PATH, agyPathLabel } = await import("@/lib/agy");
+    const { default: i18n } = await import("@/i18n");
+    await i18n.changeLanguage("en");
+    expect(agyPathLabel(BROWSER_PREVIEW_AGY_PATH)).toContain("browser preview");
+    await i18n.changeLanguage("fa");
+    expect(agyPathLabel(BROWSER_PREVIEW_AGY_PATH)).not.toContain("browser preview");
+    expect(agyPathLabel("/usr/bin/agy")).toBe("/usr/bin/agy");
+    await i18n.changeLanguage("en");
+  });
+});
+
+describe("i18n fallback", () => {
+  it("falls back to English for a missing key", async () => {
+    const { default: i18n } = await import("@/i18n");
+    expect(i18n.options.fallbackLng).toEqual(["en"]);
+  });
+});

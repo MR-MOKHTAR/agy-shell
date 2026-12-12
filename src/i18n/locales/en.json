@@ -7,8 +7,6 @@
     "listSeparator": ", ",
     "copy": "Copy",
     "copied": "Copied",
-    "saved": "Saved",
-    "saveFailed": "Save failed",
     "toasts": {
       "noAudioTask": "No audio task is configured",
       "fileSelected": "Selected \"{{name}}\"",
@@ -23,9 +21,6 @@
     "loading": "Loading",
     "close": "Close",
     "retry": "Try again",
-    "more": "More",
-    "previous": "Previous",
-    "next": "Next",
     "undo": "Undo"
   },
   "units": {
@@ -258,14 +253,12 @@
       "tryAgain": "Try again",
       "stoppedDefault": "Response stopped.",
       "resend": "Resend",
-      "saveToFile": "Save to file",
       "normalView": "Normal view",
       "compareOriginal": "Compare with original",
       "closeCliDetails": "Hide CLI details",
       "cliDetails": "CLI details",
       "regenerate": "Regenerate",
       "moreOptions": "More options",
-      "saveMarkdown": "Save as Markdown",
       "sendToInput": "Send response to input",
       "sendToTask": "Send to another task",
       "deleteExchange": "Delete this exchange",
@@ -382,8 +375,6 @@
     }
   },
   "sidebar": {
-    "brandAria": "AgyShell — Smart text & audio assistant",
-    "brandTooltip": "<brand>AgyShell</brand> — Smart text & audio assistant",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "newChat": "New chat",
@@ -396,26 +387,15 @@
     "resetFilters": "Clear filters",
     "searchPlaceholder": "Search…",
     "clearSearch": "Clear search",
-    "viewOptionsAria": "Archive layout and grouping",
-    "viewOptionsTooltip": "Layout, filter, and groups",
     "chatsAria": "Chats",
     "otherTasks": "Other tasks",
     "ungrouped": "Ungrouped",
     "emptyGroup": "No chats in this group",
     "showMore_one": "Show {{n}} more chat…",
     "showMore_other": "Show {{n}} more chats…",
-    "chatCount_one": "{{n}} chat",
-    "chatCount_other": "{{n}} chats",
-    "groupCount_one": "{{n}} group",
-    "groupCount_other": "{{n}} groups",
-    "clearAll": "Clear all",
     "timeGroups": {
-      "pinned": "Pinned",
       "today": "Today",
-      "yesterday": "Yesterday",
-      "last7Days": "Last 7 days",
-      "last30Days": "Last 30 days",
-      "older": "Older"
+      "yesterday": "Yesterday"
     },
     "colors": {
       "indigo": "Indigo",
@@ -454,7 +434,6 @@
     },
     "empty": {
       "title": "No chats yet",
-      "hint": "Your chats will appear here after you send a message.",
       "noMatches": "No matching chats found."
     },
     "groupMenu": {
@@ -481,7 +460,8 @@
   "languagePicker": {
     "heading": "Choose your language",
     "subtitle": "You can change this anytime in Settings",
-    "cardSubline": "Left-to-right interface"
+    "cardSubline": "Left-to-right interface",
+    "groupAria": "Language selection"
   },
   "settings": {
     "title": "Settings",
@@ -778,7 +758,6 @@
       },
       "appUpdates": {
         "title": "<brand>AgyShell</brand> updates",
-        "hint": "Check for and install new versions of the app.",
         "currentVersion": "Current version: <ver>{{version}}</ver>",
         "checkNow": "Check now",
         "updateTo": "Update to <ver>{{version}}</ver>",
@@ -826,7 +805,6 @@
     "actions": {
       "installAgy": "Install <agy>agy</agy>",
       "connectAccount": "Connect account",
-      "switchAccount": "Switch account",
       "signOut": "Sign out",
       "updateAgy": "Update <agy>agy</agy>",
       "retry": "Retry"
@@ -924,7 +902,6 @@
     "update": {
       "title": "Update <agy>agy</agy>",
       "description": "The latest version of <agy>agy</agy> will be downloaded and installed. Your chats and settings will stay untouched.",
-      "descriptionWithVersions": "Updating from <cur>{{current}}</cur> to <lat>{{latest}}</lat>. Your chats and settings will stay untouched.",
       "running": "Updating <agy>agy</agy>…",
       "success": "<agy>agy</agy> updated to <ver>{{version}}</ver>",
       "failed": "Updating <agy>agy</agy> failed. Please try again.",
@@ -934,9 +911,6 @@
       "checkFailedToast": "Could not check for agy updates",
       "waitForRun": "Wait until the current run finishes before updating agy.",
       "confirmTitle": "Update <agy>agy</agy>?",
-      "confirmDescriptionWithSize": "Download <agy>agy</agy> <lat>{{latest}}</lat> (about {{size}}) and replace <cur>{{current}}</cur>?",
-      "confirmDescription": "Download <agy>agy</agy> <lat>{{latest}}</lat> and replace <cur>{{current}}</cur>?",
-      "confirmDescriptionFallback": "Download the latest version of <agy>agy</agy> and replace the current version?",
       "confirmAction": "Download and update",
       "successToast": "agy updated to {{version}}",
       "fallbackHint": "If the automatic update failed, you can try the official <agy>agy</agy> updater:",
@@ -1020,7 +994,6 @@
     "checkFailed": "Failed to check for updates",
     "dialog": {
       "title": "Update <brand>AgyShell</brand>",
-      "versions": "From <cur>{{current}}</cur> to <lat>{{latest}}</lat>",
       "releasedOn": "Released {{date}}",
       "releaseNotes": "Release notes",
       "activeRunWarning": "A task is currently running; starting the update will stop it.",
@@ -1287,7 +1260,6 @@
       "no_speech": "No speech was heard in this audio."
     },
     "record": {
-      "title": "Recording",
       "hint": "The microphone button in the message box records audio and saves it in the folder below. When you stop, the file is attached to the message like an uploaded one, and Send transcribes it with the engine and model you picked.",
       "start": "Record audio",
       "starting": "Starting the microphone…",

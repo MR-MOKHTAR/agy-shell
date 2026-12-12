@@ -7,8 +7,6 @@
     "listSeparator": "، ",
     "copy": "کپی",
     "copied": "کپی شد",
-    "saved": "ذخیره شد",
-    "saveFailed": "ذخیره ناموفق بود",
     "toasts": {
       "noAudioTask": "هیچ وظیفه‌ی صوتی تعریف نشده است",
       "fileSelected": "«{{name}}» انتخاب شد",
@@ -23,9 +21,6 @@
     "loading": "در حال بارگذاری",
     "close": "بستن",
     "retry": "دوباره امتحان کنید",
-    "more": "بیشتر",
-    "previous": "قبلی",
-    "next": "بعدی",
     "undo": "برگرداندن"
   },
   "units": {
@@ -46,16 +41,16 @@
     "token_other": "{{n}} توکن",
     "line_one": "{{n}} خط",
     "line_other": "{{n}} خط",
-    "shortSec": "{{n}}s",
-    "shortMin": "{{m}}m",
-    "shortMinSec": "{{m}}m {{s}}s",
-    "shortHourMin": "{{h}}h {{m}}m"
+    "shortSec": "{{n}} ث",
+    "shortMin": "{{m}} د",
+    "shortMinSec": "{{m}} د {{s}} ث",
+    "shortHourMin": "{{h}} س {{m}} د"
   },
   "languages": {
     "fa": "فارسی",
     "prs": "دری",
     "ps": "پشتو",
-    "en": "English",
+    "en": "انگلیسی",
     "ar": "العربية",
     "tr": "Türkçe",
     "ur": "اردو",
@@ -113,7 +108,7 @@
       "unknownCode": "نامشخص"
     },
     "mock": {
-      "translate": "This is a **demo translation** ({{language}}) produced by the browser preview.\n\nRun the desktop app with `pnpm tauri dev` to execute the real `agy` CLI.",
+      "translate": "این یک **ترجمهٔ نمایشی** ({{language}}) است که پیش‌نمایش مرورگر ساخته است.\n\nبرای اجرای `agy` واقعی، برنامهٔ دسکتاپ را با `pnpm tauri dev` اجرا کنید.",
       "transcribe": "**گوینده ۱:** سلام و وقت بخیر. امروز درباره‌ی رابط کاربری جدید AgyShell و هماهنگی آن با Antigravity CLI صحبت می‌کنیم.\n\n**گوینده ۲:** بسیار عالی؛ در حالت واقعی، فایل صوتی از طریق `agy` خوانده و رونویسی می‌شود.",
       "correct": "سلام! امروز درباره‌ی برنامه‌ی جدید **AgyShell** صحبت می‌کنیم.\n\nاین خروجی نمایشی در حالت پیش‌نمایش مرورگر تولید شده است؛ برای اجرای واقعی از دستور `pnpm tauri dev` استفاده کنید.",
       "default": "این یک **پاسخ نمایشی** در حالت پیش‌نمایش مرورگر است.\n\n- خروجی به‌صورت زنده و تدریجی از `agy` دریافت می‌شود.\n- برای اتصال واقعی، برنامه‌ی دسکتاپ را با `pnpm tauri dev` اجرا کنید."
@@ -258,14 +253,12 @@
       "tryAgain": "دوباره امتحان کن",
       "stoppedDefault": "پاسخ متوقف شد.",
       "resend": "دوباره بفرست",
-      "saveToFile": "ذخیره در فایل",
       "normalView": "نمای عادی",
       "compareOriginal": "مقایسه با متن اصلی",
       "closeCliDetails": "بستن جزئیات CLI",
       "cliDetails": "جزئیات CLI",
       "regenerate": "پاسخ دوباره",
       "moreOptions": "گزینه‌های بیشتر",
-      "saveMarkdown": "ذخیره به‌صورت Markdown",
       "sendToInput": "انتقال پاسخ به ورودی",
       "sendToTask": "ارسال به وظیفهٔ دیگر",
       "deleteExchange": "حذف این پرسش و پاسخ",
@@ -382,8 +375,6 @@
     }
   },
   "sidebar": {
-    "brandAria": "AgyShell — دستیار هوشمند متن و صوت",
-    "brandTooltip": "<brand>AgyShell</brand> — دستیار هوشمند متن و صوت",
     "collapse": "بستن نوار کناری",
     "expand": "باز کردن نوار کناری",
     "newChat": "گفتگوی جدید",
@@ -396,26 +387,15 @@
     "resetFilters": "پاک کردن فیلترها",
     "searchPlaceholder": "جستجو…",
     "clearSearch": "پاک کردن جستجو",
-    "viewOptionsAria": "چیدمان و دسته‌بندی آرشیو",
-    "viewOptionsTooltip": "چیدمان، فیلتر و گروه‌ها",
     "chatsAria": "گفتگوها",
     "otherTasks": "سایر کارها",
     "ungrouped": "بدون گروه",
     "emptyGroup": "گفتگویی در این گروه نیست",
     "showMore_one": "نمایش {{n}} گفتگوی دیگر…",
     "showMore_other": "نمایش {{n}} گفتگوی دیگر…",
-    "chatCount_one": "{{n}} گفتگو",
-    "chatCount_other": "{{n}} گفتگو",
-    "groupCount_one": "{{n}} گروه",
-    "groupCount_other": "{{n}} گروه",
-    "clearAll": "پاک کردن همه",
     "timeGroups": {
-      "pinned": "سنجاق‌شده",
       "today": "امروز",
-      "yesterday": "دیروز",
-      "last7Days": "۷ روز گذشته",
-      "last30Days": "۳۰ روز گذشته",
-      "older": "قدیمی‌تر"
+      "yesterday": "دیروز"
     },
     "colors": {
       "indigo": "نیلی",
@@ -454,7 +434,6 @@
     },
     "empty": {
       "title": "هنوز گفتگویی نیست",
-      "hint": "گفتگوها پس از ارسال پیام اینجا ذخیره می‌شوند.",
       "noMatches": "گفتگویی پیدا نشد."
     },
     "groupMenu": {
@@ -481,7 +460,8 @@
   "languagePicker": {
     "heading": "زبان برنامه را انتخاب کنید",
     "subtitle": "هر زمان از تنظیمات قابل تغییر است",
-    "cardSubline": "رابط کاربری راست‌به‌چپ با ارقام فارسی"
+    "cardSubline": "رابط کاربری راست‌به‌چپ با ارقام فارسی",
+    "groupAria": "انتخاب زبان"
   },
   "settings": {
     "title": "تنظیمات",
@@ -778,7 +758,6 @@
       },
       "appUpdates": {
         "title": "به‌روزرسانی‌های <brand>AgyShell</brand>",
-        "hint": "بررسی و نصب نسخه‌های جدید برنامه.",
         "currentVersion": "نسخه‌ی فعلی: <ver>{{version}}</ver>",
         "checkNow": "بررسی اکنون",
         "updateTo": "به‌روزرسانی به <ver>{{version}}</ver>",
@@ -826,7 +805,6 @@
     "actions": {
       "installAgy": "نصب <agy>agy</agy>",
       "connectAccount": "اتصال به حساب",
-      "switchAccount": "تغییر حساب",
       "signOut": "خروج از حساب",
       "updateAgy": "به‌روزرسانی <agy>agy</agy>",
       "retry": "تلاش دوباره"
@@ -924,7 +902,6 @@
     "update": {
       "title": "به‌روزرسانی <agy>agy</agy>",
       "description": "نسخه‌ی جدید <agy>agy</agy> دانلود و جایگزین می‌شود. گفتگوها و تنظیمات شما دست‌نخورده باقی می‌مانند.",
-      "descriptionWithVersions": "نسخه‌ی فعلی <cur>{{current}}</cur> به نسخه‌ی جدید <lat>{{latest}}</lat> به‌روزرسانی می‌شود. گفتگوها و تنظیمات شما دست‌نخورده باقی می‌مانند.",
       "running": "در حال به‌روزرسانی <agy>agy</agy>…",
       "success": "<agy>agy</agy> به نسخه‌ی <ver>{{version}}</ver> به‌روزرسانی شد",
       "failed": "به‌روزرسانی <agy>agy</agy> ناموفق بود. دوباره تلاش کنید.",
@@ -934,9 +911,6 @@
       "checkFailedToast": "بررسی به‌روزرسانی agy ممکن نشد",
       "waitForRun": "تا پایان اجرای فعلی صبر کنید؛ هنگام اجرا نمی‌توان agy را به‌روزرسانی کرد.",
       "confirmTitle": "به‌روزرسانی <agy>agy</agy>؟",
-      "confirmDescriptionWithSize": "نسخه‌ی <lat>{{latest}}</lat> از <agy>agy</agy> (حدود {{size}}) دانلود و جایگزین نسخه‌ی فعلی <cur>{{current}}</cur> شود؟",
-      "confirmDescription": "نسخه‌ی <lat>{{latest}}</lat> از <agy>agy</agy> دانلود و جایگزین نسخه‌ی فعلی <cur>{{current}}</cur> شود؟",
-      "confirmDescriptionFallback": "آخرین نسخه‌ی <agy>agy</agy> دانلود و جایگزین نسخه‌ی فعلی شود؟",
       "confirmAction": "دانلود و به‌روزرسانی",
       "successToast": "agy به نسخه‌ی {{version}} به‌روزرسانی شد",
       "fallbackHint": "اگر به‌روزرسانی خودکار ممکن نشد، می‌توانید به‌روزرسان رسمی <agy>agy</agy> را امتحان کنید:",
@@ -1020,7 +994,6 @@
     "checkFailed": "بررسی به‌روزرسانی ناموفق بود",
     "dialog": {
       "title": "به‌روزرسانی <brand>AgyShell</brand>",
-      "versions": "از <cur>{{current}}</cur> به <lat>{{latest}}</lat>",
       "releasedOn": "انتشار در {{date}}",
       "releaseNotes": "تغییرات این نسخه",
       "activeRunWarning": "یک درخواست در حال اجراست؛ با شروع به‌روزرسانی، اجرای فعلی متوقف می‌شود.",
@@ -1066,7 +1039,7 @@
         "agy": "agy",
         "gemini": "Gemini",
         "groq": "Groq",
-        "local": "Local"
+        "local": "محلی"
       }
     },
     "picker": {
@@ -1083,7 +1056,7 @@
         "agy": "agy",
         "gemini": "Gemini",
         "groq": "Groq",
-        "local": "Local"
+        "local": "محلی"
       },
       "about": {
         "agy": "با مدل و پرامپت همین وظیفه، مثل قبل",
@@ -1287,7 +1260,6 @@
       "no_speech": "در این صوت صحبتی شنیده نشد."
     },
     "record": {
-      "title": "ضبط صدا",
       "hint": "با دکمهٔ میکروفون در کادر پیام صدا ضبط و در پوشهٔ زیر ذخیره می‌شود. پس از پایان ضبط، فایل مثل یک فایل بارگذاری‌شده کنار پیام قرار می‌گیرد و با ارسال، با موتور و مدلی که انتخاب کرده‌اید به متن تبدیل می‌شود.",
       "start": "ضبط صدا",
       "starting": "روشن کردن میکروفون…",
