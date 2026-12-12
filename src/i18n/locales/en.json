@@ -1052,6 +1052,7 @@
     "desktopOnly": "This section works only in the desktop app.",
     "errorTitle": "Transcription with {{engine}} failed",
     "incomplete": "No complete transcript came back; this is the best result, and part of the audio may be missing. (Reason: {{reason}})",
+    "noSpeech": "No speech was heard in this recording, so nothing was written.",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "engine": {
@@ -1276,7 +1277,8 @@
       "engine_unknown": "The chosen engine build is unknown.",
       "model_unknown": "The chosen model is unknown.",
       "engine_start_failed": "The local engine couldn't start.",
-      "engine_failed": "The local engine stopped with an error."
+      "engine_failed": "The local engine stopped with an error.",
+      "no_speech": "No speech was heard in this audio."
     },
     "record": {
       "title": "Recording",
@@ -1333,6 +1335,14 @@
       "local": "Local engine",
       "record": "Recording",
       "inUse": "In use"
+    },
+    "liveView": {
+      "aria": "Live transcription",
+      "finishing": "Writing the last sentences…",
+      "ended": "Recording ended",
+      "words": "Words",
+      "markers": "Markers",
+      "empty": "Start speaking; the text appears here."
     }
   }
 }

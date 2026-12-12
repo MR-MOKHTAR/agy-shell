@@ -13,6 +13,7 @@ import {
   FileType2,
   GitCompareArrows,
   ListPlus,
+  MicOff,
   RefreshCw,
   RotateCcw,
   Terminal,
@@ -70,7 +71,7 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 }
 
 /* ─── waiting for the first response chunks ─── */
-function sttProgressText(t: TFunction, p: SttProgress): string {
+export function sttProgressText(t: TFunction, p: SttProgress): string {
   switch (p.stage) {
     case "prepare":
       return t("stt.progress.prepare");
@@ -730,7 +731,14 @@ export const AssistantMessage = memo(function AssistantMessage({
             </div>
           )}
 
-          {msg.notice && !live && (
+          {msg.notice && !live && msg.noticeTone === "info" && (
+            <div className={cn("flex items-center gap-2 text-sm text-muted-foreground", hasContent && "mt-3")}>
+              <MicOff className="size-4 shrink-0 opacity-70" />
+              <span dir="auto">{msg.notice}</span>
+            </div>
+          )}
+
+          {msg.notice && !live && msg.noticeTone !== "info" && (
             <div className="mt-3 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-xs leading-6 text-foreground/85">
               <TriangleAlert className="mt-1 size-3.5 shrink-0 text-amber-500" />
               <span dir="auto">{msg.notice}</span>
@@ -747,7 +755,7 @@ export const AssistantMessage = memo(function AssistantMessage({
             <StoppedNote sessionId={sessionId} msg={msg} isLatest={isLatest} hasContent={hasContent} />
           )}
 
-          {streaming && (
+          {streaming && !msg.sttProgress && (
             <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
               <span className="shimmer-text">{t("chat.assistant.writingResponse")}</span>
               <Elapsed startedAt={startedAt} />

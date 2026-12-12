@@ -6,6 +6,7 @@ import { AgySetupCard } from "@/components/AgySetupCard";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { formatQuickActionLabel, UserMessage } from "@/components/chat/UserMessage";
 import { Composer } from "@/components/Composer";
+import { LiveSessionView } from "@/components/LiveSessionView";
 import { Logo } from "@/components/TaskIcon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAgyStatus } from "@/hooks/use-agy-status";
@@ -327,8 +328,19 @@ function EmptyChatSetupNotice() {
   return null;
 }
 
+/** The answer being written live from the microphone in the open chat, if there is one. */
+function useLiveMicMessage(): ChatMessage | null {
+  return useApp((s) => {
+    const r = s.running;
+    if (!r || r.sessionId !== s.activeSessionId) return null;
+    const m = s.sessions.find((x) => x.id === r.sessionId)?.messages.find((x) => x.id === r.messageId);
+    return m?.sttProgress?.stage === "live" && m.sttProgress.mic ? m : null;
+  });
+}
+
 export function ChatView() {
   const session = useActiveSession();
+  const liveMic = useLiveMicMessage();
   const messages = session?.messages ?? [];
   const last = messages[messages.length - 1];
   const growth =
@@ -477,7 +489,11 @@ export function ChatView() {
   }
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
+    <>
+      {/* While a recording is written live, only that work is shown. The chat stays mounted
+          underneath so its scroll position and state survive. */}
+      {liveMic && <LiveSessionView msg={liveMic} />}
+    <main className={cn("flex min-h-0 flex-1 flex-col", liveMic && "hidden")}>
       <div className="relative flex min-h-0 flex-1">
         <div
           ref={scrollRef}
@@ -502,5 +518,6 @@ export function ChatView() {
 
       <ComposerDock atBottom={atBottom} scrollToBottom={scrollToBottom} />
     </main>
+    </>
   );
 }

@@ -159,6 +159,8 @@ export interface ChatMessage {
   sttProgress?: SttProgress;
   /** A caution shown under a finished answer (e.g. a transcript that may be incomplete). */
   notice?: string;
+  /** "info" draws the notice as a quiet note instead of a warning. */
+  noticeTone?: "info";
 }
 
 export interface ChatSession {
