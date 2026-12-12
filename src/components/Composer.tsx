@@ -149,7 +149,7 @@ export function Composer({ large = false }: { large?: boolean }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useAutoGrow(box, text, large ? 3 : 1, large ? 9 : 8);
+  useAutoGrow(box, text, large ? 2 : 1, large ? 9 : 8);
 
   const trimmed = text.trim();
   const words = countWords(trimmed);
@@ -227,60 +227,7 @@ export function Composer({ large = false }: { large?: boolean }) {
       {/* Main rounded input box */}
       <section className={cn("composer relative w-full overflow-hidden", dragging && "min-h-28")}>
         {isAudio && <RecordBar />}
-        <div dir="ltr" className="flex items-end gap-1.5 py-2 pl-2 pr-2">
-          <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild disabled={busy}>
-                  <Chip
-                    className={cn(
-                      "size-8 shrink-0 justify-center rounded-full p-0",
-                      needFile
-                        ? "bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary aria-expanded:bg-primary/18"
-                        : "text-muted-foreground hover:bg-foreground/6 hover:text-foreground aria-expanded:bg-foreground/6 aria-expanded:text-foreground",
-                    )}
-                    aria-label={t("composer.addAria")}
-                  >
-                    <Plus className="size-4" />
-                  </Chip>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent side="top" align="start" collisionPadding={8}>
-                {isAudio ? t("composer.addTooltipAudio") : t("composer.addTooltipText")}
-              </TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={8} className="w-64">
-              {isAudio && (
-                <DropdownMenuItem onSelect={() => void attachAudio()}>
-                  <AudioLines />
-                  {file ? t("composer.replaceAudioEllipsis") : t("composer.selectAudioEllipsis")}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onSelect={() => void loadTextFile()}>
-                <FileText />
-                {t("composer.readTextFile")}
-                <span className="ms-auto text-xs text-muted-foreground">
-                  {t("composer.textExtensionsHint")}
-                </span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void paste()}>
-                <ClipboardPaste />
-                {t("composer.pasteClipboard")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={!text && !file}
-                onSelect={() => {
-                  clearInput();
-                  focusInput();
-                }}
-              >
-                <Eraser />
-                {t("composer.clearInput")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <div dir="ltr" className="flex flex-col gap-1 px-2 pt-2.5 pb-2">
           <textarea
             id={INPUT_ID}
             ref={box}
@@ -296,7 +243,7 @@ export function Composer({ large = false }: { large?: boolean }) {
             placeholder={placeholder}
             spellCheck={false}
             rows={1}
-            className="block min-w-0 flex-1 resize-none bg-transparent py-1 text-[0.9375rem] leading-6 outline-none placeholder:text-muted-foreground/75"
+            className="block w-full resize-none bg-transparent px-1.5 py-1 text-[0.9375rem] leading-6 outline-none placeholder:text-muted-foreground/75"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 if (e.nativeEvent.isComposing) return;
@@ -307,13 +254,68 @@ export function Composer({ large = false }: { large?: boolean }) {
               }
             }}
           />
+          <div className="flex items-center gap-1.5">
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild disabled={busy}>
+                    <Chip
+                      className={cn(
+                        "size-8 shrink-0 justify-center rounded-full p-0",
+                        needFile
+                          ? "bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary aria-expanded:bg-primary/18"
+                          : "text-muted-foreground hover:bg-foreground/6 hover:text-foreground aria-expanded:bg-foreground/6 aria-expanded:text-foreground",
+                      )}
+                      aria-label={t("composer.addAria")}
+                    >
+                      <Plus className="size-4" />
+                    </Chip>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="top" align="start" collisionPadding={8}>
+                  {isAudio ? t("composer.addTooltipAudio") : t("composer.addTooltipText")}
+                </TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={8} className="w-64">
+                {isAudio && (
+                  <DropdownMenuItem onSelect={() => void attachAudio()}>
+                    <AudioLines />
+                    {file ? t("composer.replaceAudioEllipsis") : t("composer.selectAudioEllipsis")}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onSelect={() => void loadTextFile()}>
+                  <FileText />
+                  {t("composer.readTextFile")}
+                  <span className="ms-auto text-xs text-muted-foreground">
+                    {t("composer.textExtensionsHint")}
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void paste()}>
+                  <ClipboardPaste />
+                  {t("composer.pasteClipboard")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={!text && !file}
+                  onSelect={() => {
+                    clearInput();
+                    focusInput();
+                  }}
+                >
+                  <Eraser />
+                  {t("composer.clearInput")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="min-w-0 flex-1" />
+            {isAudio && file && (
+              <AttachmentChip file={file} disabled={busy} onRemove={() => setFile(null)} className="shrink-0" />
+            )}
 
-          {isAudio && file && (
-            <AttachmentChip file={file} disabled={busy} onRemove={() => setFile(null)} className="shrink-0" />
-          )}
-
-          {isAudio && !file && inTauri && <RecordButton disabled={busy} />}
-          <SendButton ready={ready} />
+            {isAudio && !file && inTauri && <RecordButton disabled={busy} />}
+            <SendButton ready={ready} />
+          </div>
         </div>
 
         {dragging && <DropOverlay task={task} />}
