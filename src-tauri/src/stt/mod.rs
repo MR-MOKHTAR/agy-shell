@@ -245,6 +245,8 @@ pub async fn stt_gemini_live(
     language_codes: Vec<String>,
     mode: Option<String>,
     pace: Option<f64>,
+    // Words to recognise (`customVocabulary`); older callers send none.
+    vocabulary: Option<Vec<String>>,
     on_event: Channel<live::LiveEvent>,
 ) -> Result<live::LiveResult, String> {
     // A recording's blocks are taken first, so that they are let go whatever happens next.
@@ -264,7 +266,7 @@ pub async fn stt_gemini_live(
     }
     // Older callers send a style; the live model always writes word for word (`live::LIVE_MODE`).
     let _ = mode;
-    let cfg = live::LiveConfig { keys, model, language_codes };
+    let cfg = live::LiveConfig { keys, model, language_codes, vocabulary: vocabulary.unwrap_or_default() };
     let cancel = Arc::new(AtomicBool::new(false));
     if let Ok(mut g) = state.runs.lock() {
         g.push((run_id.clone(), cancel.clone()));

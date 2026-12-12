@@ -1136,12 +1136,13 @@
         "title": "Gemini Transcribe Live 1",
         "about": "This model hears audio the way it hears live speech: the file is sent in 100 ms pieces. A session lasts at most 10 minutes, so near 9 minutes a fresh one starts at the next pause. After a dropped connection, a busy moment or a refused key, the audio not written yet is sent again and the next key takes over. When you record with this model picked, the words appear in the chat as you speak, and the recording is kept as the message's file.",
         "language": "Audio language",
-        "languageHint": "If you know the spoken language, pick it for better accuracy.",
+        "languageHint": "Detect automatically already handles a lesson that moves between languages. Pick a language, or Persian + Arabic, only if it writes better on your recordings. Google lists only Egyptian Arabic, so Arabic is sent as an Egyptian hint.",
         "languages": {
           "auto": "Detect automatically",
           "fa": "Persian",
-          "ar": "Arabic",
-          "en": "English"
+          "ar": "Arabic (Egyptian hint)",
+          "en": "English",
+          "fa_ar": "Persian + Arabic"
         },
         "pace": "Sending speed",
         "paceHint": "The model is made for live speech; normal speed is the safest. Faster is experimental and may lower accuracy.",
@@ -1149,7 +1150,11 @@
           "1": "Normal (as fast as spoken)",
           "2": "Twice as fast (experimental)",
           "4": "Four times as fast (experimental)"
-        }
+        },
+        "vocabulary": "Words to recognise",
+        "vocabularyHint_one": "Names and terms the model should spell right, one per line ({{n}} saved). Up to 1,000; about 100 works best.",
+        "vocabularyHint_other": "Names and terms the model should spell right, one per line ({{n}} saved). Up to 1,000; about 100 works best.",
+        "vocabularyPlaceholder": "One word or name per line"
       }
     },
     "groq": {

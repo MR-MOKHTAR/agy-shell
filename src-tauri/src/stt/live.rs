@@ -76,6 +76,22 @@ pub struct LiveConfig {
     pub keys: Vec<LiveKey>,
     pub model: String,
     pub language_codes: Vec<String>,
+    /// Words to recognise (`customVocabulary`), at most [`VOCABULARY_MAX`].
+    pub vocabulary: Vec<String>,
+}
+
+/// Google takes up to 1,000 custom vocabulary terms.
+pub const VOCABULARY_MAX: usize = 1_000;
+
+/// Trimmed terms without empties or repeats (case-insensitive), at most [`VOCABULARY_MAX`].
+pub fn clean_vocabulary(terms: &[String]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    terms
+        .iter()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty() && seen.insert(t.to_lowercase()))
+        .take(VOCABULARY_MAX)
+        .collect()
 }
 
 /// The live model always writes word for word. In `SMART` mode Google sends the whole cleaned
@@ -224,6 +240,10 @@ fn setup_message(cfg: &LiveConfig) -> Value {
         transcription["languageCodes"] = json!(cfg.language_codes);
     }
     transcription["mode"] = json!(LIVE_MODE);
+    let vocabulary = clean_vocabulary(&cfg.vocabulary);
+    if !vocabulary.is_empty() {
+        transcription["customVocabulary"] = json!(vocabulary);
+    }
     json!({
         "setup": {
             "model": format!("models/{}", cfg.model),
@@ -857,7 +877,7 @@ mod tests {
 
     #[test]
     fn setup_names_the_model() {
-        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec!["fa-IR".into()] };
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec!["fa-IR".into()], vocabulary: vec![] };
         let v = setup_message(&cfg);
         assert_eq!(v["setup"]["model"], "models/gemini-transcribe-live-1");
         assert_eq!(v["setup"]["inputAudioTranscription"]["languageCodes"][0], "fa-IR");
@@ -865,10 +885,24 @@ mod tests {
 
     #[test]
     fn setup_is_always_verbatim() {
-        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec![] };
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec![], vocabulary: vec![] };
         let v = setup_message(&cfg);
         assert_eq!(v["setup"]["inputAudioTranscription"]["mode"], "VERBATIM");
         assert!(!v.to_string().contains("SMART"));
+    }
+
+    #[test]
+    fn setup_carries_the_words_to_recognise() {
+        let words = ["  اصول ", "Kifayah", "", "kifayah", "Najaf"].map(String::from).to_vec();
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec![], vocabulary: words };
+        let v = setup_message(&cfg);
+        assert_eq!(v["setup"]["inputAudioTranscription"]["customVocabulary"], json!(["اصول", "Kifayah", "Najaf"]));
+        // No words, no field.
+        let cfg = LiveConfig { keys: vec![], model: "m".into(), language_codes: vec![], vocabulary: vec![" ".into()] };
+        assert!(setup_message(&cfg)["setup"]["inputAudioTranscription"].get("customVocabulary").is_none());
+        // At most 1,000 terms are sent.
+        let many: Vec<String> = (0..1_200).map(|i| format!("w{i}")).collect();
+        assert_eq!(clean_vocabulary(&many).len(), VOCABULARY_MAX);
     }
 
     #[test]
@@ -1010,6 +1044,54 @@ mod tests {
         assert_eq!(failure_code("models/x is not found for API version v1beta").0, "model_unavailable");
         assert_eq!(failure_code("last words missing").0, "network");
         assert_eq!(failure_code("connection reset by peer").0, "network");
+    }
+
+    /// A real run against Google, by hand: compares language hints and paces on one recording.
+    /// Needs a key and a file, and costs live sessions:
+    ///
+    /// ```sh
+    /// AGYSHELL_LIVE_KEY=... AGYSHELL_LIVE_WAV=/path/lesson.wav \
+    ///   cargo test --locked --lib live_eval -- --ignored --nocapture
+    /// ```
+    ///
+    /// Transcripts go to `src-tauri/target/live-eval/<language>-pace<n>.txt`. See AGENTS.md.
+    #[test]
+    #[ignore = "calls Google with a real key; run by hand"]
+    fn live_eval() {
+        let (Ok(secret), Ok(wav)) = (std::env::var("AGYSHELL_LIVE_KEY"), std::env::var("AGYSHELL_LIVE_WAV")) else {
+            panic!("set AGYSHELL_LIVE_KEY and AGYSHELL_LIVE_WAV");
+        };
+        let model = std::env::var("AGYSHELL_LIVE_MODEL").unwrap_or_else(|_| "gemini-transcribe-live-1".into());
+        let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/live-eval");
+        std::fs::create_dir_all(&out).unwrap();
+        let languages: [(&str, &[&str]); 4] =
+            [("auto", &[]), ("fa-IR", &["fa-IR"]), ("ar-EG", &["ar-EG"]), ("fa+ar", &["fa-IR", "ar-EG"])];
+        for (name, codes) in languages {
+            for pace in [1.0, 2.0] {
+                let cfg = LiveConfig {
+                    keys: vec![LiveKey { id: "eval".into(), secret: secret.clone() }],
+                    model: model.clone(),
+                    language_codes: codes.iter().map(|c| c.to_string()).collect(),
+                    vocabulary: vec![],
+                };
+                let started = Instant::now();
+                let sink: Sink = Arc::new(|_| {});
+                let res = transcribe_file(cfg, std::path::Path::new(&wav), pace, Arc::new(AtomicBool::new(false)), sink);
+                let file = out.join(format!("{name}-pace{pace}.txt"));
+                let body = match res {
+                    Ok(r) => format!(
+                        "language: {name}\npace: {pace}\naudio: {:.1} s\ntook: {:.1} s\nfailure: {}\n\n{}\n",
+                        r.duration_secs,
+                        started.elapsed().as_secs_f64(),
+                        r.failure.as_deref().unwrap_or("none"),
+                        r.text
+                    ),
+                    Err(e) => format!("language: {name}\npace: {pace}\nerror: {e}\n"),
+                };
+                std::fs::write(&file, body).unwrap();
+                println!("wrote {}", file.display());
+            }
+        }
     }
 
     #[test]

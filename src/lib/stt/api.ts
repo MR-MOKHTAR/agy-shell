@@ -235,6 +235,8 @@ export interface LiveRequest {
   /** Always `VERBATIM`; Rust ignores it and writes word for word (see live.rs `LIVE_MODE`). */
   mode: "VERBATIM";
   pace: number;
+  /** Words to recognise (`customVocabulary`). */
+  vocabulary?: string[];
 }
 
 /**

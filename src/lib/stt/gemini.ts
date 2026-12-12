@@ -598,6 +598,7 @@ async function runLive(
         // text would repeat. Bookish correction cleans it afterwards.
         mode: "VERBATIM",
         pace: settings.livePace,
+        vocabulary: settings.liveVocabulary,
       },
       (ev) => {
         switch (ev.type) {

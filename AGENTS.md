@@ -85,3 +85,16 @@ pnpm test           # آزمون‌های Vitest
 pnpm tauri build    # ساخت بسته‌ی نهایی
 cd src-tauri && cargo test
 ```
+
+### سنجش Gemini Transcribe Live با یک ضبط واقعی
+
+آزمون `live_eval` در `src-tauri/src/stt/live.rs` با `#[ignore]` کنار گذاشته شده، چون با کلید واقعی به گوگل وصل می‌شود و جلسهٔ Live مصرف می‌کند. یک فایل صوتی را با زبان‌های `auto`، `fa-IR`، `ar-EG` و `fa-IR` + `ar-EG` و سرعت ۱ و ۲ می‌نویسد و هر متن را در `src-tauri/target/live-eval/<زبان>-pace<سرعت>.txt` (با مدت صدا، زمان اجرا و علت توقف زودهنگام) ذخیره می‌کند:
+
+```bash
+cd src-tauri
+AGYSHELL_LIVE_KEY=... AGYSHELL_LIVE_WAV=/path/lesson.wav \
+  cargo test --locked --lib live_eval -- --ignored --nocapture
+# مدل دیگر: AGYSHELL_LIVE_MODEL=...
+```
+
+پیش‌فرض‌های زبان یا سرعت را فقط با نتیجهٔ همین سنجش روی درس‌های واقعی عوض کنید، نه با حدس.

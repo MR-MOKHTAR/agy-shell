@@ -28,6 +28,7 @@ import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { pickDirectory } from "@/lib/io";
 import { fa, formatSize } from "@/lib/rtl";
@@ -49,6 +50,7 @@ import {
   COHERE_LANGUAGES,
   GEMINI_MODELS,
   geminiModel,
+  cleanVocabulary,
   LIVE_LANGUAGES,
   LIVE_PACES,
   type LiveLanguage,
@@ -385,6 +387,40 @@ function GeminiPrompt() {
 }
 
 /** Language and speed for Gemini Transcribe Live; shown while that model is picked. */
+/** Names and terms for the live model, one per line; kept tidy when the field loses focus. */
+function LiveVocabulary() {
+  const { t } = useTranslation();
+  const words = useApp((s) => s.settings.stt.liveVocabulary);
+  const [text, setText] = useState(() => words.join("\n"));
+  useEffect(() => setText(words.join("\n")), [words]);
+  const save = () => {
+    const next = cleanVocabulary(text.split("\n"));
+    setText(next.join("\n"));
+    if (next.join("\n") !== words.join("\n")) updateSttSettings({ liveVocabulary: next });
+  };
+  return (
+    <SettingsRow
+      flush
+      stacked
+      htmlFor="live-vocabulary"
+      label={t("stt.gemini.live.vocabulary")}
+      description={t("stt.gemini.live.vocabularyHint", { count: words.length, n: fa(words.length) })}
+      control={
+        <Textarea
+          id="live-vocabulary"
+          dir="auto"
+          rows={4}
+          className="max-h-60"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          placeholder={t("stt.gemini.live.vocabularyPlaceholder")}
+        />
+      }
+    />
+  );
+}
+
 function GeminiLiveOptions() {
   const { t } = useTranslation();
   const stt = useApp((s) => s.settings.stt);
@@ -433,6 +469,7 @@ function GeminiLiveOptions() {
           </>
         }
       />
+      <LiveVocabulary />
     </>
   );
 }

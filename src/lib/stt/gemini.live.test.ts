@@ -86,4 +86,11 @@ describe("Gemini Transcribe Live", () => {
     geminiLiveMock.mockRejectedValueOnce("socket closed");
     await expect(run({})).rejects.toMatchObject({ code: "unknown", detail: "socket closed" });
   });
+
+  it("sends the words to recognise", async () => {
+    await run({ liveVocabulary: ["Najaf", "اصول"], liveLanguage: "fa_ar" });
+    const req = geminiLiveMock.mock.calls[0][0];
+    expect(req.vocabulary).toEqual(["Najaf", "اصول"]);
+    expect(req.languageCodes).toEqual(["fa-IR", "ar-EG"]);
+  });
 });
