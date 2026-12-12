@@ -85,11 +85,11 @@ pub fn resolve_dirs(text: &str, para_rtl: bool) -> Vec<bool> {
     for (i, &c) in chars.iter().enumerate() {
         if let Some(cl) = closing(c) {
             stack.push((i, cl));
-        } else if matches!(c, ')' | ']' | '}') {
-            if let Some(pos) = stack.iter().rposition(|&(_, cl)| cl == c) {
-                pairs.push((stack[pos].0, i));
-                stack.truncate(pos);
-            }
+        } else if matches!(c, ')' | ']' | '}')
+            && let Some(pos) = stack.iter().rposition(|&(_, cl)| cl == c)
+        {
+            pairs.push((stack[pos].0, i));
+            stack.truncate(pos);
         }
     }
     pairs.sort_unstable();

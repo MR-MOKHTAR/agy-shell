@@ -11,14 +11,10 @@
     "core:window:allow-is-maximized",
     "core:window:allow-start-dragging",
     "core:window:allow-close",
+    "core:window:allow-set-theme",
     "core:webview:allow-print",
     "opener:default",
     "opener:allow-open-url",
-    {
-      "identifier": "opener:allow-open-path",
-      "allow": [{ "path": "**" }]
-    },
-    "opener:allow-reveal-item-in-dir",
     "dialog:default",
     "dialog:allow-save",
     "clipboard-manager:allow-write-text",

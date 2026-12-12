@@ -9,6 +9,7 @@ pub mod live;
 pub mod live_core;
 pub mod local;
 pub mod record;
+pub mod recordings;
 pub mod remote;
 
 use std::path::PathBuf;
@@ -242,8 +243,10 @@ pub async fn stt_gemini_live(
     path: Option<String>,
     model: String,
     language_codes: Vec<String>,
-    mode: String,
+    mode: Option<String>,
     pace: Option<f64>,
+    // Words to recognise (`customVocabulary`); older callers send none.
+    vocabulary: Option<Vec<String>>,
     on_event: Channel<live::LiveEvent>,
 ) -> Result<live::LiveResult, String> {
     // A recording's blocks are taken first, so that they are let go whatever happens next.
@@ -261,7 +264,9 @@ pub async fn stt_gemini_live(
     if keys.is_empty() {
         return Err("no_keys".into());
     }
-    let cfg = live::LiveConfig { keys, model, language_codes, mode };
+    // Older callers send a style; the live model always writes word for word (`live::LIVE_MODE`).
+    let _ = mode;
+    let cfg = live::LiveConfig { keys, model, language_codes, vocabulary: vocabulary.unwrap_or_default() };
     let cancel = Arc::new(AtomicBool::new(false));
     if let Ok(mut g) = state.runs.lock() {
         g.push((run_id.clone(), cancel.clone()));
@@ -363,6 +368,23 @@ fn default_recordings_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
 #[tauri::command]
 pub fn record_default_folder(app: tauri::AppHandle) -> Option<String> {
     default_recordings_dir(&app).map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Deletes the app's recordings older than `keep_days` days (0: keeps them all) from the
+/// recordings folder and says what is left there.
+#[tauri::command]
+pub async fn record_cleanup(
+    app: tauri::AppHandle,
+    folder: Option<String>,
+    keep_days: u32,
+) -> Result<recordings::Usage, String> {
+    let dir = match folder.as_deref().map(str::trim).filter(|f| !f.is_empty()) {
+        Some(f) => PathBuf::from(f),
+        None => default_recordings_dir(&app).ok_or("no folder for recordings")?,
+    };
+    tauri::async_runtime::spawn_blocking(move || recordings::clean(&dir, keep_days, std::time::SystemTime::now()))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Starts recording from the microphone; the level goes to `on_event` every 100 ms. With

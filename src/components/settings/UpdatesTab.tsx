@@ -1,7 +1,8 @@
+import { SettingsRow } from "@/components/app/Settings";
 import { ArrowUpCircle, CheckCircle2, RefreshCw } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
-import { PageHeader, Row } from "@/components/settings/shared";
+import { PageHeader } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -40,30 +41,30 @@ export function UpdatesTab() {
   const agyUpdate = agyOk && !!update?.available;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-section">
       <PageHeader title={t("settings.updates.title")} hint={t("settings.updates.hint")} />
 
       {/* AgyShell itself */}
-      <div className={cn("settings-card px-4 pt-3.5 pb-1", availableAppVersion && "border-primary/40")}>
+      <div className={cn("panel px-card pt-card pb-1", availableAppVersion && "border-primary/30")}>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
           <div className="flex min-w-0 items-center gap-3">
             <div
               className={cn(
-                "grid size-9 shrink-0 place-items-center rounded-xl",
-                availableAppVersion ? "bg-primary/12 text-primary" : "bg-success/12 text-success",
+                "grid size-control shrink-0 place-items-center rounded-lg",
+                availableAppVersion ? "bg-primary/10 text-primary" : "bg-success/10 text-success",
               )}
             >
-              {availableAppVersion ? <ArrowUpCircle className="size-4.5" /> : <CheckCircle2 className="size-4.5" />}
+              {availableAppVersion ? <ArrowUpCircle className="size-5" /> : <CheckCircle2 className="size-5" />}
             </div>
             <div className="min-w-0">
               <div className="text-sm font-semibold">
                 <Trans i18nKey="settings.advanced.appUpdates.title" components={{ brand: <bdi dir="ltr" /> }} />
               </div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
+              <div className="mt-1 text-sm text-muted-foreground">
                 <Trans
                   i18nKey="settings.advanced.appUpdates.currentVersion"
                   values={{ version: appVersion }}
-                  components={{ ver: <bdi dir="ltr" className="font-mono text-foreground/85" /> }}
+                  components={{ ver: <bdi dir="ltr" className="font-mono text-foreground" /> }}
                 />
                 {availableAppVersion && (
                   <>
@@ -105,41 +106,45 @@ export function UpdatesTab() {
             </Button>
           </div>
         </div>
-        <div className="divide-y divide-border/45 border-t border-border/45">
-          <Row
+        <div className="divide-y divide-border border-t border-border">
+          <SettingsRow
+            flush
             label={t("settings.advanced.appUpdates.autoCheck.label")}
             htmlFor="settings-app-update-auto"
-            hint={t("settings.advanced.appUpdates.autoCheck.hint")}
-          >
-            <Switch
-              id="settings-app-update-auto"
-              checked={settings.appUpdateAutoCheck}
-              onCheckedChange={(v) => updateSettings({ appUpdateAutoCheck: v })}
-            />
-          </Row>
+            description={t("settings.advanced.appUpdates.autoCheck.hint")}
+            control={
+              <>
+                <Switch
+                  id="settings-app-update-auto"
+                  checked={settings.appUpdateAutoCheck}
+                  onCheckedChange={(v) => updateSettings({ appUpdateAutoCheck: v })}
+                />
+              </>
+            }
+          />
         </div>
       </div>
 
       {/* The agy command-line tool */}
-      <div className={cn("settings-card flex flex-wrap items-center justify-between gap-3 p-4", agyUpdate && "border-primary/40")}>
+      <div className={cn("panel flex flex-wrap items-center justify-between gap-3 p-card", agyUpdate && "border-primary/30")}>
         <div className="flex min-w-0 items-center gap-3">
           <div
             className={cn(
-              "grid size-9 shrink-0 place-items-center rounded-xl",
-              agyUpdate ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground",
+              "grid size-control shrink-0 place-items-center rounded-lg",
+              agyUpdate ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
             )}
           >
-            {agyUpdate ? <ArrowUpCircle className="size-4.5" /> : <RefreshCw className="size-4.5" />}
+            {agyUpdate ? <ArrowUpCircle className="size-5" /> : <RefreshCw className="size-5" />}
           </div>
           <div className="min-w-0">
             <div className="text-sm font-semibold">
               <Trans i18nKey="settings.updates.agyTitle" components={{ agy: <bdi dir="ltr" /> }} />
             </div>
-            <div className="mt-0.5 text-xs text-muted-foreground">
+            <div className="mt-1 text-sm text-muted-foreground">
               {agyOk ? (
                 <>
                   {t("header.status.versionLabel")}{" "}
-                  <bdi dir="ltr" className="font-mono text-foreground/85">
+                  <bdi dir="ltr" className="font-mono text-foreground">
                     {info?.version}
                   </bdi>
                   {agyUpdate && update?.latest && (
@@ -168,7 +173,7 @@ export function UpdatesTab() {
             <Button type="button" size="sm" variant="default" onClick={() => requestUpdate()}>
               {agyDownloading ? (
                 <>
-                  <Spinner className="size-3.5" />
+                  <Spinner className="size-4" />
                   {t("setup.background.viewDownload")}
                   {agyPercent !== null && (
                     <span className="tabular-nums">{t("common.percent", { value: fa(agyPercent) })}</span>

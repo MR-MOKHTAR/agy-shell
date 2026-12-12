@@ -7,8 +7,6 @@
     "listSeparator": ", ",
     "copy": "Copy",
     "copied": "Copied",
-    "saved": "Saved",
-    "saveFailed": "Save failed",
     "toasts": {
       "noAudioTask": "No audio task is configured",
       "fileSelected": "Selected \"{{name}}\"",
@@ -16,8 +14,14 @@
       "fileReadFailed": "Failed to read file",
       "copiedResponse": "Response copied to clipboard",
       "copyFailed": "Copy failed",
-      "dropSingleFile": "Drop one file at a time. Folders and multiple files aren't supported."
-    }
+      "dropSingleFile": "Drop one file at a time. Folders and multiple files aren't supported.",
+      "storageFull": "Couldn't save your chats",
+      "storageFullHint": "Storage is full. Delete a few old chats or export the ones you need."
+    },
+    "loading": "Loading",
+    "close": "Close",
+    "retry": "Try again",
+    "undo": "Undo"
   },
   "units": {
     "bytes_one": "{{n}} B",
@@ -37,7 +41,10 @@
     "token_other": "{{n}} tokens",
     "line_one": "{{n}} line",
     "line_other": "{{n}} lines",
-    "shortSec": "{{n}}s"
+    "shortSec": "{{n}}s",
+    "shortMin": "{{m}}m",
+    "shortMinSec": "{{m}}m {{s}}s",
+    "shortHourMin": "{{h}}h {{m}}m"
   },
   "languages": {
     "fa": "Persian",
@@ -201,7 +208,7 @@
     }
   },
   "chat": {
-    "welcomeSubtitle": "Proofread text, transcribe audio, translate, and summarize with <cli>Antigravity CLI</cli>",
+    "welcomeSubtitle": "Proofread, translate, and summarize with <cli>agy</cli>. Transcribe audio with <cli>agy</cli>, <cli>Gemini</cli>, <cli>Whisper</cli> on <cli>Groq</cli>, or an offline local engine, even live as you record",
     "closedBeforeFinish": "App was closed before the response finished",
     "followUpHint": {
       "sendingWithTask": "Sending with \"{{task}}\".",
@@ -228,6 +235,12 @@
         "translate": "Translation of the answer above to {{language}}",
         "translateNoLang": "Translation of the answer above",
         "summarize": "Summary of the answer above"
+      },
+      "editConfirm": {
+        "title": "Edit and resend this message?",
+        "description_one": "This removes 1 later message from the chat, along with this message's answer.",
+        "description_other": "This removes {{n}} later messages from the chat, along with this message's answer.",
+        "confirm": "Edit and resend"
       }
     },
     "assistant": {
@@ -240,14 +253,12 @@
       "tryAgain": "Try again",
       "stoppedDefault": "Response stopped.",
       "resend": "Resend",
-      "saveToFile": "Save to file",
       "normalView": "Normal view",
       "compareOriginal": "Compare with original",
       "closeCliDetails": "Hide CLI details",
       "cliDetails": "CLI details",
       "regenerate": "Regenerate",
       "moreOptions": "More options",
-      "saveMarkdown": "Save as Markdown",
       "sendToInput": "Send response to input",
       "sendToTask": "Send to another task",
       "deleteExchange": "Delete this exchange",
@@ -276,15 +287,20 @@
         "totalTokens": "Total",
         "toolSteps": "Tool steps ({{n}})",
         "sentPrompt": "Sent prompt",
-        "stderrLog": "stderr log ({{lines}})"
-      }
+        "stderrLog": "stderr log ({{lines}})",
+        "model": "Model"
+      },
+      "dismissNotice": "Dismiss"
     },
     "diff": {
       "tooLong": "Text is too long to display a diff.",
       "added": "+{{n}} added",
       "removed": "−{{n}} removed",
       "noDiff": "No differences found"
-    }
+    },
+    "deletedToast": "Chat deleted",
+    "exchangeDeletedToast": "Message deleted",
+    "viewAria": "Chat"
   },
   "windowControls": {
     "minimize": "Minimize",
@@ -359,8 +375,6 @@
     }
   },
   "sidebar": {
-    "brandAria": "AgyShell — Smart text & audio assistant",
-    "brandTooltip": "<brand>AgyShell</brand> — Smart text & audio assistant",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "newChat": "New chat",
@@ -373,26 +387,15 @@
     "resetFilters": "Clear filters",
     "searchPlaceholder": "Search…",
     "clearSearch": "Clear search",
-    "viewOptionsAria": "Archive layout and grouping",
-    "viewOptionsTooltip": "Layout, filter, and groups",
     "chatsAria": "Chats",
     "otherTasks": "Other tasks",
     "ungrouped": "Ungrouped",
     "emptyGroup": "No chats in this group",
     "showMore_one": "Show {{n}} more chat…",
     "showMore_other": "Show {{n}} more chats…",
-    "chatCount_one": "{{n}} chat",
-    "chatCount_other": "{{n}} chats",
-    "groupCount_one": "{{n}} group",
-    "groupCount_other": "{{n}} groups",
-    "clearAll": "Clear all",
     "timeGroups": {
-      "pinned": "Pinned",
       "today": "Today",
-      "yesterday": "Yesterday",
-      "last7Days": "Last 7 days",
-      "last30Days": "Last 30 days",
-      "older": "Older"
+      "yesterday": "Yesterday"
     },
     "colors": {
       "indigo": "Indigo",
@@ -431,7 +434,6 @@
     },
     "empty": {
       "title": "No chats yet",
-      "hint": "Your chats will appear here after you send a message.",
       "noMatches": "No matching chats found."
     },
     "groupMenu": {
@@ -458,33 +460,8 @@
   "languagePicker": {
     "heading": "Choose your language",
     "subtitle": "You can change this anytime in Settings",
-    "cardSubline": "Left-to-right interface"
-  },
-  "backdrop": {
-    "github": {
-      "title": "<bdi>GitHub</bdi>",
-      "hint": "Official <bdi>GitHub</bdi> palette; crisp contrast and clean borders"
-    },
-    "dracula": {
-      "title": "<bdi>Dracula</bdi>",
-      "hint": "Classic dark purple & pink; warm <bdi>Alucard</bdi> light variant"
-    },
-    "catppuccin": {
-      "title": "<bdi>Catppuccin</bdi>",
-      "hint": "Soothing pastel palette; <bdi>Latte</bdi> for light and <bdi>Mocha</bdi> for dark"
-    },
-    "nord": {
-      "title": "<bdi>Nord</bdi>",
-      "hint": "Arctic north-bluish palette; calm for long reading sessions"
-    },
-    "one": {
-      "title": "<bdi>One</bdi>",
-      "hint": "Iconic <bdi>Atom</bdi> One palette; balanced and easy on the eyes"
-    },
-    "neutral": {
-      "title": "Neutral (<bdi>Tailwind</bdi>)",
-      "hint": "Pure zinc grayscale; minimal and distraction-free"
-    }
+    "cardSubline": "Left-to-right interface",
+    "groupAria": "Language selection"
   },
   "settings": {
     "title": "Settings",
@@ -505,7 +482,7 @@
       },
       "appearance": {
         "label": "Appearance",
-        "hint": "Theme, color mode, and text size"
+        "hint": "Color mode and text size"
       },
       "prompts": {
         "label": "Tasks",
@@ -564,7 +541,7 @@
     },
     "appearance": {
       "title": "Appearance",
-      "hint": "Choose light or dark mode, color theme, and text size.",
+      "hint": "Choose light or dark mode and the text size.",
       "language": {
         "title": "Interface language",
         "hint": "Display language, numerals, and layout direction"
@@ -575,11 +552,6 @@
         "light": "Light",
         "dark": "Dark",
         "system": "System"
-      },
-      "backdrop": {
-        "title": "Theme",
-        "hint": "Updates the palette for pages, cards, borders, and controls across the app.",
-        "ariaLabel": "Color theme"
       },
       "uiScale": {
         "label": "Text size"
@@ -702,7 +674,15 @@
         "title": "Delete \"{{name}}\"?",
         "description": "This task and its prompt will be permanently deleted and cannot be undone.",
         "confirm": "Delete task"
-      }
+      },
+      "discardDialog": {
+        "title": "Discard changes?",
+        "description": "“{{name}}” has edits that aren't saved. Save them first, or discard them.",
+        "discard": "Discard",
+        "save": "Save"
+      },
+      "newTaskDescription": "Your own prompt",
+      "newTaskPlaceholder": "Type your text here…"
     },
     "backup": {
       "title": "Backup",
@@ -778,7 +758,6 @@
       },
       "appUpdates": {
         "title": "<brand>AgyShell</brand> updates",
-        "hint": "Check for and install new versions of the app.",
         "currentVersion": "Current version: <ver>{{version}}</ver>",
         "checkNow": "Check now",
         "updateTo": "Update to <ver>{{version}}</ver>",
@@ -826,7 +805,6 @@
     "actions": {
       "installAgy": "Install <agy>agy</agy>",
       "connectAccount": "Connect account",
-      "switchAccount": "Switch account",
       "signOut": "Sign out",
       "updateAgy": "Update <agy>agy</agy>",
       "retry": "Retry"
@@ -924,7 +902,6 @@
     "update": {
       "title": "Update <agy>agy</agy>",
       "description": "The latest version of <agy>agy</agy> will be downloaded and installed. Your chats and settings will stay untouched.",
-      "descriptionWithVersions": "Updating from <cur>{{current}}</cur> to <lat>{{latest}}</lat>. Your chats and settings will stay untouched.",
       "running": "Updating <agy>agy</agy>…",
       "success": "<agy>agy</agy> updated to <ver>{{version}}</ver>",
       "failed": "Updating <agy>agy</agy> failed. Please try again.",
@@ -934,9 +911,6 @@
       "checkFailedToast": "Could not check for agy updates",
       "waitForRun": "Wait until the current run finishes before updating agy.",
       "confirmTitle": "Update <agy>agy</agy>?",
-      "confirmDescriptionWithSize": "Download <agy>agy</agy> <lat>{{latest}}</lat> (about {{size}}) and replace <cur>{{current}}</cur>?",
-      "confirmDescription": "Download <agy>agy</agy> <lat>{{latest}}</lat> and replace <cur>{{current}}</cur>?",
-      "confirmDescriptionFallback": "Download the latest version of <agy>agy</agy> and replace the current version?",
       "confirmAction": "Download and update",
       "successToast": "agy updated to {{version}}",
       "fallbackHint": "If the automatic update failed, you can try the official <agy>agy</agy> updater:",
@@ -1020,7 +994,6 @@
     "checkFailed": "Failed to check for updates",
     "dialog": {
       "title": "Update <brand>AgyShell</brand>",
-      "versions": "From <cur>{{current}}</cur> to <lat>{{latest}}</lat>",
       "releasedOn": "Released {{date}}",
       "releaseNotes": "Release notes",
       "activeRunWarning": "A task is currently running; starting the update will stop it.",
@@ -1061,7 +1034,7 @@
       "agy": "agy (as before)",
       "gemini": "Gemini with Google AI Studio keys",
       "groq": "Whisper on Groq",
-      "local": "Local engine (offline)",
+      "local": "Local (offline)",
       "short": {
         "agy": "agy",
         "gemini": "Gemini",
@@ -1079,11 +1052,17 @@
         "model_missing": "No model downloaded",
         "unsupported": "Not supported on this system"
       },
+      "title": {
+        "agy": "agy",
+        "gemini": "Gemini",
+        "groq": "Groq",
+        "local": "Local"
+      },
       "about": {
-        "agy": "Uses the task's model and prompt",
-        "gemini": "Several keys, automatic model switching",
+        "agy": "Uses the task's model and prompt, as before",
+        "gemini": "Google AI Studio keys, with the model you pick",
         "groq": "Whisper Large v3 and Turbo",
-        "local": "Cohere Transcribe or Whisper on this computer"
+        "local": "Offline, with Cohere Transcribe or Whisper"
       }
     },
     "modelPicker": {
@@ -1145,23 +1124,25 @@
         "classic": "Classic (correction prompt)"
       },
       "mode": {
-        "label": "Gemini Transcribe 1 and Live style",
+        "label": "Gemini Transcribe 1 style",
         "hint": "This model takes no prompt. Verbatim writes everything said; Clean drops repetitions and fillers.",
         "verbatim": "Verbatim",
-        "smart": "Clean"
+        "smart": "Clean",
+        "liveNote": "Gemini Transcribe Live 1 always writes word for word. Bookish correction cleans the text afterwards."
       },
       "liveNote": "Google publishes no daily limit",
       "sessionsToday": "Today {{used}} sessions",
       "live": {
         "title": "Gemini Transcribe Live 1",
-        "about": "This model hears audio the way it hears live speech: the file is sent in 100 ms pieces. A session lasts at most 10 minutes, so near 9 minutes a fresh one starts at the next pause. After a dropped connection, a busy moment or a refused key, the audio not written yet is sent again and the next key takes over. When you record with this model picked, the words appear in the chat as you speak, and the recording is kept as the message's file.",
+        "about": "Words appear in the chat as you speak, and the recording is kept with the message. Long recordings and dropped connections are handled for you.",
         "language": "Audio language",
-        "languageHint": "If you know the spoken language, pick it for better accuracy.",
+        "languageHint": "Detect automatically already handles a lesson that moves between languages. Pick a language, or Persian + Arabic, only if it writes better on your recordings. Google lists only Egyptian Arabic, so Arabic is sent as an Egyptian hint.",
         "languages": {
           "auto": "Detect automatically",
           "fa": "Persian",
-          "ar": "Arabic",
-          "en": "English"
+          "ar": "Arabic (Egyptian hint)",
+          "en": "English",
+          "fa_ar": "Persian + Arabic"
         },
         "pace": "Sending speed",
         "paceHint": "The model is made for live speech; normal speed is the safest. Faster is experimental and may lower accuracy.",
@@ -1169,8 +1150,15 @@
           "1": "Normal (as fast as spoken)",
           "2": "Twice as fast (experimental)",
           "4": "Four times as fast (experimental)"
-        }
-      }
+        },
+        "vocabulary": "Words to recognise",
+        "vocabularyHint_one": "Names and terms the model should spell right, one per line ({{n}} saved). Up to 1,000; about 100 works best.",
+        "vocabularyHint_other": "Names and terms the model should spell right, one per line ({{n}} saved). Up to 1,000; about 100 works best.",
+        "vocabularyPlaceholder": "One word or name per line",
+        "howTitle": "How it works",
+        "howBody": "This model hears audio the way it hears live speech: the audio is sent in 100 ms pieces. A session lasts at most 10 minutes, so near 9 minutes a fresh one starts at the next pause. After a dropped connection, a busy moment or a refused key, the audio not written yet is sent again and the next key takes over."
+      },
+      "freeTierNote": "On the free tier, Google may use the audio you send to improve its products."
     },
     "groq": {
       "title": "Whisper on Groq",
@@ -1241,21 +1229,23 @@
     },
     "progress": {
       "prepare": "Preparing the audio…",
-      "upload": "Sending the audio to {{model}} (key {{key}})…",
-      "transcribe": "{{model}} is writing the transcript…",
-      "part": "{{model}}: part {{part}} of {{parts}}…",
-      "retry": "{{model}} is busy; attempt {{n}}…",
-      "wait": "{{model}}: every key is busy or briefly at its limit; waiting {{n}} seconds before trying again…",
-      "local": "{{model}}: {{percent}}%",
+      "upload": "Sending the audio to <model>{{model}}</model> (key {{key}})…",
+      "transcribe": "<model>{{model}}</model> is writing the transcript…",
+      "part": "<model>{{model}}</model>: part {{part}} of {{parts}}…",
+      "retry": "<model>{{model}}</model> is busy; attempt {{n}}…",
+      "wait": "<model>{{model}}</model>: every key is busy or briefly at its limit; waiting {{n}} seconds before trying again…",
+      "local": "<model>{{model}}</model>: {{percent}}%",
       "live": {
-        "connecting": "Connecting to {{model}}…",
-        "listening": "{{model}} is writing… {{percent}}%",
-        "rotating": "{{model}}: starting a fresh session (10-minute limit)…",
-        "retrying": "{{model}}: connection lost; reconnecting…",
-        "retryingN": "{{model}}: connection lost; reconnect try {{n}}…",
-        "finishing": "{{model}}: writing the last sentences…",
-        "listeningMic": "{{model}} is writing as you speak…",
-        "stopped": "{{model}} stopped writing. The recording goes on and will be kept."
+        "connecting": "Connecting to <model>{{model}}</model>…",
+        "listening": "<model>{{model}}</model> is writing… {{percent}}%",
+        "rotating": "<model>{{model}}</model>: starting a fresh session (10-minute limit)…",
+        "retrying": "<model>{{model}}</model>: connection lost; reconnecting…",
+        "retryingN": "<model>{{model}}</model>: connection lost; reconnect try {{n}}…",
+        "finishing": "<model>{{model}}</model>: writing the last sentences…",
+        "listeningMic": "<model>{{model}}</model> is writing as you speak…",
+        "stopped": "<model>{{model}}</model> stopped writing. The recording goes on and will be kept.",
+        "waiting": "{{n}} s waiting to be sent",
+        "withWaiting": "<state/> · {{waiting}}"
       }
     },
     "errors": {
@@ -1278,10 +1268,10 @@
       "model_unknown": "The chosen model is unknown.",
       "engine_start_failed": "The local engine couldn't start.",
       "engine_failed": "The local engine stopped with an error.",
-      "no_speech": "No speech was heard in this audio."
+      "no_speech": "No speech was heard in this audio.",
+      "live_failed": "Gemini Transcribe Live stopped before writing anything."
     },
     "record": {
-      "title": "Recording",
       "hint": "The microphone button in the message box records audio and saves it in the folder below. When you stop, the file is attached to the message like an uploaded one, and Send transcribes it with the engine and model you picked.",
       "start": "Record audio",
       "starting": "Starting the microphone…",
@@ -1306,6 +1296,16 @@
       "folder": "Recordings folder:",
       "changeFolder": "Change folder",
       "defaultFolder": "Default folder",
+      "keep": "Keep recordings",
+      "keepHint": "Older recordings are deleted from the folder above. Each hour of recording takes about 115 MB.",
+      "keepUsage_one": "{{n}} recording in the folder, {{size}}. Older ones are deleted automatically.",
+      "keepUsage_other": "{{n}} recordings in the folder, {{size}}. Older ones are deleted automatically.",
+      "keepDays": {
+        "0": "Always",
+        "1": "1 day",
+        "7": "1 week",
+        "30": "1 month"
+      },
       "denoise": "Noise reduction",
       "denoiseHint": "Softens background sound such as fans and chatter (RNNoise).",
       "autoGain": "Automatic volume",
@@ -1326,7 +1326,21 @@
         "input": "Microphone and save folder",
         "sound": "Sound clean-up",
         "autoStop": "Automatic stop"
-      }
+      },
+      "discardConfirm": {
+        "title": "Delete this recording ({{length}}) and its text?",
+        "description": "This can't be undone.",
+        "confirm": "Delete recording"
+      },
+      "deviceErrors": {
+        "device_lost": "The microphone stopped working (unplugged?). The recording was saved up to {{time}}.",
+        "no_audio": "The microphone stopped sending sound (unplugged?). The recording was saved up to {{time}}.",
+        "write_failed": "The recording couldn't be written to disk. It was saved up to {{time}}. ({{detail}})",
+        "unknown": "The recording stopped. It was saved up to {{time}}. ({{detail}})"
+      },
+      "silenceSoon": "No speech for a while. Recording stops in 30 seconds.",
+      "keepRecording": "Keep recording",
+      "liveUnavailableBusy": "Another answer is being written, so this recording will be attached to the message when it stops instead of being written live."
     },
     "panes": {
       "aria": "Speech-to-text settings sections",
@@ -1342,7 +1356,46 @@
       "ended": "Recording ended",
       "words": "Words",
       "markers": "Markers",
-      "empty": "Start speaking; the text appears here."
+      "empty": "Start speaking; the text appears here.",
+      "paused": "Paused. Press Resume to continue.",
+      "jumpToLatest": "Jump to latest",
+      "failed": "The live text couldn't be shown. The recording goes on; stop it to keep it."
+    },
+    "retryWhole": "Transcribe the whole recording again",
+    "liveFailures": {
+      "location": "Google doesn't offer the live model in your current location. If you use a VPN, try another country or turn it off.",
+      "invalid_key": "Google refused the key. Test it in Settings › Speech to text.",
+      "quota": "Every key's allowance for the live model is used up.",
+      "network": "The connection to Google kept failing.",
+      "model_unavailable": "Google didn't accept the live model or its settings.",
+      "unanswered_audio": "{{n}} seconds of audio got no answer."
     }
+  },
+  "states": {
+    "errorTitle": "Something went wrong"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "AgyShell ran into an unexpected problem and couldn't show this window. Your chats are saved. Reload to carry on.",
+    "reload": "Reload",
+    "copyDetails": "Copy details",
+    "copied": "Error details copied",
+    "sectionTitle": "This part couldn't be shown",
+    "sectionDescription": "Something went wrong here. The rest of the app still works, and your chats are saved.",
+    "backToChat": "Back to chat",
+    "messageFailed": "This message couldn't be shown."
+  },
+  "errors": {
+    "agy": {
+      "not_found": "agy wasn't found. Install the Antigravity CLI, or enter its full path in Settings.",
+      "timeout": "The command took too long and was stopped.",
+      "cwd_missing": "The working folder doesn't exist. Choose another folder in Settings.",
+      "spawn_failed": "agy couldn't be started.",
+      "pty_failed": "The terminal for this step couldn't be opened.",
+      "api_key_mode": "This account is connected with an API key, so it has no account quota.",
+      "quota_failed": "The quota couldn't be read.",
+      "file_too_large": "The file is larger than 20 MB."
+    },
+    "details": "Details"
   }
 }

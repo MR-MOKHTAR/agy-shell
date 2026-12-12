@@ -94,15 +94,36 @@ export const LOCAL_ENGINE_LABELS: Record<string, string> = {
 export type GroqLanguage = "auto" | "fa" | "ar";
 export type LocalDevice = "auto" | "cpu" | "gpu";
 export type TranscribeMode = "verbatim" | "smart";
-export type LiveLanguage = "auto" | "fa" | "ar" | "en";
-export const LIVE_LANGUAGES: LiveLanguage[] = ["auto", "fa", "ar", "en"];
+export type LiveLanguage = "auto" | "fa" | "ar" | "fa_ar" | "en";
+export const LIVE_LANGUAGES: LiveLanguage[] = ["auto", "fa", "ar", "fa_ar", "en"];
 /** BCP-47 codes the Live API takes for each choice (it lists only Egyptian Arabic). */
 export const LIVE_LANGUAGE_CODES: Record<LiveLanguage, string[]> = {
   auto: [],
   fa: ["fa-IR"],
   ar: ["ar-EG"],
+  // Both hints, for lessons that move between Persian and Arabic.
+  fa_ar: ["fa-IR", "ar-EG"],
   en: ["en-US"],
 };
+
+/** Google takes up to 1,000 custom vocabulary terms (works best with about 100). */
+export const LIVE_VOCABULARY_MAX = 1_000;
+
+/** Words to recognise from lines of text: trimmed, without empties or repeats (case aside), at most 1,000. */
+export function cleanVocabulary(lines: readonly unknown[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const line of lines) {
+    if (typeof line !== "string") continue;
+    const word = line.trim();
+    const key = word.toLowerCase();
+    if (!word || seen.has(key)) continue;
+    seen.add(key);
+    out.push(word);
+    if (out.length === LIVE_VOCABULARY_MAX) break;
+  }
+  return out;
+}
 /** How fast a file is fed to the Live model: 1 = as fast as it was spoken. */
 export const LIVE_PACES = [1, 2, 4] as const;
 export type LivePace = (typeof LIVE_PACES)[number];
@@ -126,17 +147,24 @@ export interface SttSettings {
   liveLanguage: LiveLanguage;
   /** Feeding speed for Gemini Transcribe Live. */
   livePace: LivePace;
+  /** Words Gemini Transcribe Live should recognise (names, terms), one per entry. */
+  liveVocabulary: string[];
   /** Microphone name; "" = the system default. */
   recordDevice: string;
   /** Folder for recordings; "" = the app's default folder. */
   recordFolder: string;
   recordDenoise: boolean;
   recordAutoGain: boolean;
+  /** Recordings older than this many days are deleted; 0 = keep them all. */
+  recordKeepDays: number;
   /** Stop after this many minutes without speech; 0 = never. */
   autoStopSilenceMin: number;
   /** Stop after this many minutes of recording; 0 = never. */
   autoStopMaxMin: number;
 }
+
+/** Choices for how long recordings are kept, in days; 0 = always. */
+export const RECORD_KEEP_DAYS = [1, 7, 30, 0];
 
 export const DEFAULT_STT_SETTINGS: SttSettings = {
   engine: "agy",
@@ -152,11 +180,13 @@ export const DEFAULT_STT_SETTINGS: SttSettings = {
   localThreads: 0,
   liveLanguage: "auto",
   livePace: 1,
+  liveVocabulary: [],
   recordDevice: "",
   recordFolder: "",
   recordDenoise: true,
   recordAutoGain: true,
-  autoStopSilenceMin: 3,
+  recordKeepDays: 7,
+  autoStopSilenceMin: 10,
   autoStopMaxMin: 0,
 };
 
@@ -180,11 +210,13 @@ export function normalizeSttSettings(raw: Partial<SttSettings> | undefined): Stt
   if (merged.geminiStyle !== "classic") merged.geminiStyle = "tidy";
   if (!LIVE_LANGUAGES.includes(merged.liveLanguage)) merged.liveLanguage = "auto";
   if (!LIVE_PACES.includes(merged.livePace)) merged.livePace = 1;
+  merged.liveVocabulary = Array.isArray(merged.liveVocabulary) ? cleanVocabulary(merged.liveVocabulary) : [];
   delete (merged as { liveRecording?: unknown }).liveRecording;
   if (typeof merged.recordDevice !== "string") merged.recordDevice = "";
   if (typeof merged.recordFolder !== "string") merged.recordFolder = "";
   merged.recordDenoise = merged.recordDenoise !== false;
   merged.recordAutoGain = merged.recordAutoGain !== false;
+  if (!RECORD_KEEP_DAYS.includes(merged.recordKeepDays)) merged.recordKeepDays = DEFAULT_STT_SETTINGS.recordKeepDays;
   for (const k of ["autoStopSilenceMin", "autoStopMaxMin"] as const) {
     const v = Number(merged[k]);
     merged[k] = Number.isFinite(v) && v >= 0 ? Math.min(600, Math.round(v)) : DEFAULT_STT_SETTINGS[k];

@@ -1,16 +1,18 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
 import { AgyUpdateConfirmDialog } from "@/components/AgyUpdateConfirmDialog";
 import { AppHeader } from "@/components/AppHeader";
-import { Backdrop } from "@/components/Backdrop";
+import { AppShell } from "@/components/app/AppShell";
+import { DialogErrorFallback, ErrorBoundary, SectionErrorFallback } from "@/components/app/ErrorBoundary";
+import { LoadingState } from "@/components/app/states";
 import { ChatView } from "@/components/ChatView";
 import { LanguageOnboarding } from "@/components/LanguageOnboarding";
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog";
-import { Sidebar } from "@/components/Sidebar";
 import { SplashScreen } from "@/components/SplashScreen";
+import { AppSidebar } from "@/components/sidebar/AppSidebar";
 import { DirectionProvider } from "@/components/ui/direction";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,15 +20,16 @@ import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate, useAppUpdateScheduler } from "@/hooks/use-app-update";
 import i18n from "@/i18n";
 import { useUiLanguage } from "@/i18n/useUiLanguage";
-import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
+import { cancelActiveRun, cleanOldRecordings, inTauri, runFromComposer } from "@/lib/agy";
 import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporting";
 import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
-import { focusInput, useApp } from "@/lib/store";
+import { focusInput, SETTINGS_RAIL_QUERY, useApp } from "@/lib/store";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useApplyTheme } from "@/lib/theme";
 import { useTray } from "@/lib/tray";
 
-const SettingsDialog = lazy(() =>
-  import("@/components/SettingsDialog").then((m) => ({ default: m.SettingsDialog })),
+const SettingsPage = lazy(() =>
+  import("@/components/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
 
 const AgySetupDialog = lazy(() =>
@@ -73,6 +76,12 @@ function useBoot() {
       }
     });
   }, [bin, check, checkUpdate, ensureSkills, loadModels, loadQuota]);
+
+  // Old recordings are let go a little after startup, once the settings are loaded.
+  useEffect(() => {
+    const timer = window.setTimeout(cleanOldRecordings, 5_000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Periodically check for agy CLI updates every 6 hours, stopping once an update is found.
   useEffect(() => {
@@ -156,6 +165,17 @@ function useShortcuts() {
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
 
       const s = useApp.getState();
+      // In Settings only Ctrl+, (close), Ctrl+B and Esc do anything; the rest act on the hidden chat.
+      if (s.settingsOpen) {
+        if (e.code === "KeyB" && !e.shiftKey) {
+          e.preventDefault();
+          s.toggleSidebar();
+        } else if (e.key === "," || (e.code === "Comma" && !e.shiftKey)) {
+          e.preventDefault();
+          s.closeSettings();
+        }
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         if (s.running) {
@@ -171,7 +191,7 @@ function useShortcuts() {
         s.toggleSidebar();
       } else if (e.key === "," || (e.code === "Comma" && !e.shiftKey)) {
         e.preventDefault();
-        s.openSettings("agy");
+        s.openSettings();
       } else if (e.code === "KeyS" && !e.shiftKey) {
         const target = e.target as HTMLElement | null;
         if (
@@ -213,40 +233,87 @@ function useShortcuts() {
   }, []);
 }
 
+/** A dialog that fails to render shows a small error dialog; "Back to chat" closes it. */
+function DialogBoundary({ onBack, children }: { onBack: () => void; children: ReactNode }) {
+  return (
+    <ErrorBoundary
+      fallback={(caught) => (
+        <DialogErrorFallback
+          {...caught}
+          onBack={() => {
+            onBack();
+            caught.reset();
+          }}
+        />
+      )}
+    >
+      {children}
+    </ErrorBoundary>
+  );
+}
+
 export default function App() {
   useBoot();
   useShortcuts();
   useApplyTheme();
   const { dir, isRtl, needsLanguagePicker } = useUiLanguage();
   const settingsOpen = useApp((s) => s.settingsOpen);
+  const savedSidebarOpen = useApp((s) => s.sidebarOpen);
+  const settingsRailOpen = useApp((s) => s.settingsRailOpen);
+  const setSidebarOpen = useApp((s) => s.setSidebarOpen);
+  // Settings in a narrow window: the sidebar shows as its icon rail, so the page keeps its room.
+  const narrow = useMediaQuery(SETTINGS_RAIL_QUERY);
+  const sidebarOpen = settingsOpen && narrow ? settingsRailOpen : savedSidebarOpen;
   const setupDialogKind = useAgyStatus((s) => s.setupDialogKind);
   const appUpdateDialogOpen = useAppUpdate((s) => s.dialogOpen);
 
   return (
     <DirectionProvider dir={dir}>
       <TooltipProvider delayDuration={400}>
-        <Backdrop />
-        <div className="relative z-10 flex h-full flex-col">
-          <AppHeader />
-          <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            <Sidebar />
-            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-              <ChatView />
-            </div>
-          </div>
-        </div>
+        <AppShell
+          titleBar={<AppHeader />}
+          sidebar={<AppSidebar />}
+          sidebarOpen={sidebarOpen}
+          onSidebarOpenChange={setSidebarOpen}
+        >
+          {settingsOpen ? (
+            <ErrorBoundary
+              fallback={(caught) => (
+                <SectionErrorFallback
+                  {...caught}
+                  onBack={() => {
+                    caught.reset();
+                    useApp.getState().closeSettings();
+                  }}
+                />
+              )}
+            >
+              <Suspense fallback={<LoadingState variant="cards" className="mx-auto max-w-3xl p-page" />}>
+                <SettingsPage />
+              </Suspense>
+            </ErrorBoundary>
+          ) : (
+            <ChatView />
+          )}
+        </AppShell>
         <SplashScreen ready />
         {needsLanguagePicker && <LanguageOnboarding />}
-        <Suspense fallback={null}>{settingsOpen && <SettingsDialog />}</Suspense>
-        <LogoutConfirmDialog />
-        <AgyUpdateConfirmDialog />
-        <Suspense fallback={null}>{setupDialogKind && <AgySetupDialog />}</Suspense>
-        <Suspense fallback={null}>{appUpdateDialogOpen && <AppUpdateDialog />}</Suspense>
+        <DialogBoundary onBack={() => useAgyStatus.getState().cancelLogoutRequest()}>
+          <LogoutConfirmDialog />
+        </DialogBoundary>
+        <DialogBoundary onBack={() => useAgyStatus.getState().cancelUpdateRequest()}>
+          <AgyUpdateConfirmDialog />
+        </DialogBoundary>
+        <DialogBoundary onBack={() => useAgyStatus.getState().closeSetupDialog()}>
+          <Suspense fallback={null}>{setupDialogKind && <AgySetupDialog />}</Suspense>
+        </DialogBoundary>
+        <DialogBoundary onBack={() => useAppUpdate.getState().closeDialog()}>
+          <Suspense fallback={null}>{appUpdateDialogOpen && <AppUpdateDialog />}</Suspense>
+        </DialogBoundary>
         <Toaster
           position={isRtl ? "bottom-left" : "bottom-right"}
           offset={isRtl ? { bottom: 24, left: 24 } : { bottom: 24, right: 24 }}
           dir={dir}
-          richColors
           closeButton
         />
       </TooltipProvider>

@@ -1,0 +1,62 @@
+/* Shared keyframes and small animated helpers (150–200ms ease-out). */
+.msg-in { animation: msg-in 200ms var(--ease-out) both; }
+@keyframes msg-in { from { opacity: 0; transform: translateY(4px); } }
+
+.thinking-dots { display: inline-flex; gap: 4px; }
+.thinking-dots i {
+  width: 6px; height: 6px; border-radius: 999px;
+  background: var(--primary);
+  animation: dot 1.2s ease-in-out infinite;
+}
+.thinking-dots i:nth-child(2) { animation-delay: 0.15s; opacity: 0.8; }
+.thinking-dots i:nth-child(3) { animation-delay: 0.3s; opacity: 0.6; }
+@keyframes dot { 0%, 80%, 100% { transform: translateY(0) scale(0.8); } 40% { transform: translateY(-4px) scale(1); } }
+
+.shimmer-text {
+  background: linear-gradient(90deg, var(--muted-foreground) 20%, var(--foreground) 50%, var(--muted-foreground) 80%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2.4s linear infinite;
+}
+@keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+
+@keyframes agy-dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklch, currentColor 28%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in oklch, currentColor 12%, transparent); }
+}
+.agy-dot-pulse { animation: agy-dot-pulse 2s ease-in-out infinite; }
+
+/* indeterminate progress (Progress component, value === null) */
+.progress-indeterminate { position: relative; overflow: hidden; }
+.progress-indeterminate::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  background: currentColor;
+  border-radius: inherit;
+  animation: indeterminate 1.4s ease-in-out infinite;
+}
+@keyframes indeterminate {
+  from { inset-inline-start: -40%; }
+  to { inset-inline-start: 100%; }
+}
+
+/* the quota ring fills along its stroke */
+.quota-ring-arc { transition: stroke-dashoffset 200ms var(--ease-out); }
+
+/* a block that opens and closes by animating its grid row (no measured heights) */
+.expand-rows {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+.expand-rows[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.expand-rows > * { min-height: 0; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quota-ring-arc, .expand-rows { transition: none; }
+}

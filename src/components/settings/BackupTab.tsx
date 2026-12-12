@@ -3,16 +3,9 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { PageHeader } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { openJsonFile, saveTextAs } from "@/lib/io";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
@@ -71,14 +64,14 @@ export function BackupTab() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-section">
       <PageHeader title={t("settings.backup.title")} hint={t("settings.backup.hint")} />
 
       {/* Export JSON */}
-      <div className="settings-card flex flex-wrap items-center justify-between gap-4 p-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{t("settings.backup.export.title")}</div>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.export.description" components={{ json: <bdi dir="ltr" /> }} />
           </p>
         </div>
@@ -89,10 +82,10 @@ export function BackupTab() {
       </div>
 
       {/* Import & replace */}
-      <div className="settings-card flex flex-wrap items-center justify-between gap-4 p-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{t("settings.backup.import.title")}</div>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.import.description" components={{ json: <bdi dir="ltr" /> }} />
           </p>
         </div>
@@ -103,10 +96,10 @@ export function BackupTab() {
       </div>
 
       {/* Restore built-in prompts */}
-      <div className="settings-card flex flex-wrap items-center justify-between gap-4 p-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{t("settings.backup.resetTasks.title")}</div>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t("settings.backup.resetTasks.description")}
           </p>
         </div>
@@ -117,10 +110,10 @@ export function BackupTab() {
       </div>
 
       {/* Reset default settings */}
-      <div className="settings-card flex flex-wrap items-center justify-between gap-4 border-destructive/25 p-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 border-destructive/30 p-card">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{t("settings.backup.resetSettings.title")}</div>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.resetSettings.description" components={{ agy: <bdi dir="ltr" /> }} />
           </p>
         </div>
@@ -128,7 +121,7 @@ export function BackupTab() {
           type="button"
           size="sm"
           variant="outline"
-          className="border-destructive/35 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
           onClick={() => setConfirmResetSettingsOpen(true)}
         >
           <RotateCcw data-icon="inline-start" />
@@ -136,48 +129,29 @@ export function BackupTab() {
         </Button>
       </div>
 
-      {/* Confirm restore built-in prompts dialog */}
-      <Dialog open={confirmResetTasksOpen} onOpenChange={setConfirmResetTasksOpen}>
-        <DialogContent className="surface-dialog sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t("settings.backup.resetTasks.dialogTitle")}</DialogTitle>
-            <DialogDescription className="leading-6">
-              {t("settings.backup.resetTasks.dialogDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-start">
-            <Button variant="destructive" onClick={handleResetAllTasks}>
-              {t("settings.backup.resetTasks.dialogConfirm")}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmResetTasksOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmResetTasksOpen}
+        onOpenChange={setConfirmResetTasksOpen}
+        icon={<RotateCcw />}
+        tone="destructive"
+        title={t("settings.backup.resetTasks.dialogTitle")}
+        description={t("settings.backup.resetTasks.dialogDescription")}
+        confirmLabel={t("settings.backup.resetTasks.dialogConfirm")}
+        onConfirm={handleResetAllTasks}
+      />
 
-      {/* Confirm reset default settings dialog */}
-      <Dialog open={confirmResetSettingsOpen} onOpenChange={setConfirmResetSettingsOpen}>
-        <DialogContent className="surface-dialog sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t("settings.backup.resetSettings.dialogTitle")}</DialogTitle>
-            <DialogDescription className="leading-6">
-              <Trans
-                i18nKey="settings.backup.resetSettings.dialogDescription"
-                components={{ agy: <bdi dir="ltr" /> }}
-              />
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-start">
-            <Button variant="destructive" onClick={handleResetSettings}>
-              {t("settings.backup.resetSettings.dialogConfirm")}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmResetSettingsOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmResetSettingsOpen}
+        onOpenChange={setConfirmResetSettingsOpen}
+        icon={<RotateCcw />}
+        tone="destructive"
+        title={t("settings.backup.resetSettings.dialogTitle")}
+        description={
+          <Trans i18nKey="settings.backup.resetSettings.dialogDescription" components={{ agy: <bdi dir="ltr" /> }} />
+        }
+        confirmLabel={t("settings.backup.resetSettings.dialogConfirm")}
+        onConfirm={handleResetSettings}
+      />
     </div>
   );
 }

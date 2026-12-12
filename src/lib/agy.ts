@@ -14,7 +14,9 @@ import {
   type QuickActionKind,
   type QuickActionMeta,
   type StepInfo,
+  flushPersist,
 } from "./store";
+import { buildChatContext, removesSeenTurns } from "./sessions";
 import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset, usesBookishSkill } from "./tasks";
 import {
   geminiModel,
@@ -30,7 +32,10 @@ import { liveRecordingReady, transcribeRecordingLive } from "./stt/gemini";
 import {
   clock,
   discardRecording,
+  cleanRecordings,
+  keepRecording,
   recordingFileName,
+  recorderErrorText,
   type RecordSummary,
   startRecording,
   stopRecording,
@@ -103,8 +108,16 @@ export async function ensureSkills(): Promise<SkillsInfo> {
   return invoke<SkillsInfo>("ensure_skills");
 }
 
+/** Path the browser preview reports for `agy`. It is translated when shown (see agyPathLabel), not when stored. */
+export const BROWSER_PREVIEW_AGY_PATH = "browser-preview:agy";
+
+/** The `agy` path as shown to the user; the browser preview's placeholder follows the UI language. */
+export function agyPathLabel(path: string): string {
+  return path === BROWSER_PREVIEW_AGY_PATH ? i18n.t("agy.browserPreviewPath") : path;
+}
+
 export async function detectAgy(bin: string): Promise<AgyInfo> {
-  if (!inTauri) return { path: i18n.t("agy.browserPreviewPath"), version: "agy 0.0.0-demo" };
+  if (!inTauri) return { path: BROWSER_PREVIEW_AGY_PATH, version: "agy 0.0.0-demo" };
   return invoke<AgyInfo>("detect_agy", { bin });
 }
 
@@ -378,6 +391,12 @@ export async function ptyKill(id: string): Promise<void> {
   await invoke("pty_kill", { id });
 }
 
+/** Set while a turn is being started, so a second send can't start alongside it. */
+let startLock = false;
+
+/** How long streamed words wait before they are written into the answer, in ms. */
+const TEXT_DELTA_FLUSH_MS = 80;
+
 /** Transcriptions running on Gemini, Groq or the local engine, by run id. */
 const sttRuns = new Map<string, SttRunControl>();
 
@@ -460,8 +479,14 @@ interface ExecuteOptions {
   reuseUserMsgId?: string;
   fresh?: boolean;
   quickAction?: QuickActionMeta;
-  /** Text the prompt carries ahead of the user's own (an earlier transcript agy never saw). */
+  /**
+   * Earlier messages that agy never saw, sent ahead of the user's text. When left out, a turn
+   * that goes into a chat with earlier messages but no agy conversation gets a short transcript
+   * of the latest ones (see buildChatContext).
+   */
   context?: string;
+  /** Called once the turn has started; a turn that is refused never calls it. */
+  onStart?: () => void;
   /** The turn is a recording that Gemini Transcribe Live writes while it runs; `file` is its WAV. */
   live?: LiveRecording;
 }
@@ -476,42 +501,55 @@ async function executeTurn({
   fresh,
   quickAction,
   context,
+  onStart,
   live,
-}: ExecuteOptions) {
-  const st = useApp.getState();
-  if (st.running) {
+}: ExecuteOptions): Promise<boolean> {
+  if (useApp.getState().running || startLock) {
     toast.info(i18n.t("agy.toasts.alreadyRunning"));
-    return;
+    return false;
   }
 
+  // The bookish-correction task needs the bundled skill: make sure it is installed and
+  // tell agy exactly where it lives (and allow reading that folder below).
+  // (A live recording's turn must start at once; its words never go to agy.)
+  // The lock is taken before the first await, so a second send can't start alongside this one.
+  // Everything from the end of this block to `running` being set is synchronous.
+  const needsSkill = !live && usesBookishSkill(task);
+  let skillDir: string | null = null;
+  startLock = true;
+  try {
+    if (needsSkill) {
+      skillDir = useAgyStatus.getState().skillsDir;
+      if (!skillDir) {
+        await useAgyStatus.getState().ensureSkills();
+        skillDir = useAgyStatus.getState().skillsDir;
+      }
+      if (useApp.getState().running) {
+        toast.info(i18n.t("agy.toasts.alreadyRunning"));
+        return false;
+      }
+    }
+  } finally {
+    startLock = false;
+  }
+
+  const st = useApp.getState();
   const now = Date.now();
   const runId = crypto.randomUUID();
   const existingSession = sessionId ? st.sessions.find((x) => x.id === sessionId) : undefined;
   const targetSessionId = existingSession ? existingSession.id : crypto.randomUUID();
   const existingConvId = fresh ? undefined : existingSession?.conversationId;
-
-  // The bookish-correction task needs the bundled skill: make sure it is installed and
-  // tell agy exactly where it lives (and allow reading that folder below).
-  // (A live recording's turn must start at once; its words never go to agy.)
-  const needsSkill = !live && usesBookishSkill(task);
-  let skillDir: string | null = null;
-  if (needsSkill) {
-    skillDir = useAgyStatus.getState().skillsDir;
-    if (!skillDir) {
-      await useAgyStatus.getState().ensureSkills();
-      skillDir = useAgyStatus.getState().skillsDir;
-    }
-    if (useApp.getState().running) {
-      toast.info(i18n.t("agy.toasts.alreadyRunning"));
-      return;
-    }
-  }
+  const earlier = existingSession
+    ? existingSession.messages.filter((m) => m.id !== reuseUserMsgId)
+    : [];
+  const turnContext =
+    context ?? (!fresh && !existingConvId && earlier.length > 0 ? buildChatContext(earlier) : undefined);
 
   // For follow-up turns in an existing agy conversation under the free task, skip repeating the preamble.
   const preamble = existingConvId && task.id === FOLLOW_UP_TASK ? "" : st.settings.preamble;
   const prompt = buildPrompt(preamble, task.prompt, {
-    text: context
-      ? `Transcript from earlier in this chat (made by another speech engine, for reference):\n"""\n${context}\n"""\n\n${text}`
+    text: turnContext
+      ? `Earlier messages in this chat, for reference (this conversation has not seen them):\n"""\n${turnContext}\n"""\n\n${text}`
       : text,
     file: file?.path,
     language,
@@ -554,7 +592,7 @@ async function executeTurn({
     effort,
     ...(sttEngine ? { sttEngine } : {}),
     showDiff: !!task.showDiff && !!text.trim(),
-    sourceText: task.showDiff ? text : undefined,
+    // The diff compares against the user message right before this answer (see diffSourceText).
     ...(quickAction ? { quickAction } : {}),
   };
 
@@ -584,20 +622,42 @@ async function executeTurn({
       : { activeSessionId: targetSessionId }),
     running: { runId, sessionId: targetSessionId, messageId: assistantMsgId, startedAt: now },
   });
+  onStart?.();
   if (live) live.turn = { runId, sessionId: targetSessionId, userMsgId: userMsg.id, assistantMsgId };
 
   const patchMsg = (fn: (m: ChatMessage) => Partial<ChatMessage>) =>
     useApp.getState().patchMessage(targetSessionId, assistantMsgId, fn);
 
+  // Streamed words are gathered for a moment and written together, so a fast answer
+  // updates the store a dozen times a second instead of once per word.
+  let pendingDelta = "";
+  let deltaTimer: ReturnType<typeof setTimeout> | null = null;
+  const flushDelta = () => {
+    if (deltaTimer !== null) {
+      clearTimeout(deltaTimer);
+      deltaTimer = null;
+    }
+    if (!pendingDelta) return;
+    const chunk = pendingDelta;
+    pendingDelta = "";
+    patchMsg((m) => (m.status === "running" ? { text: m.text + chunk } : {}));
+  };
+  const queueDelta = (delta: string) => {
+    pendingDelta += delta;
+    if (deltaTimer === null) deltaTimer = setTimeout(flushDelta, TEXT_DELTA_FLUSH_MS);
+  };
+
   let quotaRefreshed = false;
   let autoCorrectTriggered = false;
 
   const finish = (status: MessageStatus, extra: Partial<ChatMessage> = {}) => {
+    flushDelta();
     patchMsg((m) => (m.status === "running" ? { status, finishedAt: Date.now(), ...extra } : {}));
     const cur = useApp.getState().running;
     if (cur?.runId === runId) {
       useApp.getState().setRunning(null);
     }
+    flushPersist();
     if (!quotaRefreshed && !sttEngine) {
       quotaRefreshed = true;
       const appState = useApp.getState();
@@ -662,26 +722,39 @@ async function executeTurn({
       if (control.cancelled) {
         finish("canceled", { sttProgress: undefined });
       } else if (!res.text.trim()) {
-        finish("done", noSpeech());
+        finish(
+          "done",
+          live?.micError
+            ? { sttProgress: undefined, duration: (Date.now() - now) / 1000, notice: live.micError, noticeRetry: true }
+            : noSpeech(),
+        );
       } else {
         patchMsg(() => ({ text: res.text.trim(), model: res.modelLabel, sttProgress: undefined }));
+        // A live turn that lost words, or whose microphone failed, offers to transcribe the
+        // whole recording again from its file.
+        const notice = live?.micError ?? (res.incomplete ? i18n.t("stt.incomplete", { reason: res.incomplete }) : undefined);
         finish("done", {
           duration: (Date.now() - now) / 1000,
-          ...(res.incomplete ? { notice: i18n.t("stt.incomplete", { reason: res.incomplete }) } : {}),
+          ...(notice ? { notice, ...(live ? { noticeRetry: true } : {}) } : {}),
         });
       }
     } catch (e) {
       if (control.cancelled || (e instanceof SttError && e.code === "cancelled")) {
         finish("canceled", { sttProgress: undefined });
       } else if (e instanceof SttError && e.code === "no_speech") {
-        finish("done", noSpeech());
+        finish(
+          "done",
+          live?.micError
+            ? { sttProgress: undefined, duration: (Date.now() - now) / 1000, notice: live.micError, noticeRetry: true }
+            : noSpeech(),
+        );
       } else {
         finish("error", { sttProgress: undefined, error: sttErrorText(e) });
       }
     } finally {
       sttRuns.delete(runId);
     }
-    return;
+    return true;
   }
 
   let seenJson = false;
@@ -696,40 +769,42 @@ async function executeTurn({
       patchMsg((m) => ({ conversationId: convId ?? m.conversationId, model: data.init?.model ?? m.model }));
     } else if (type === "step_update") {
       const s = data.step_update ?? {};
-      patchMsg((m) => {
-        const next: Partial<ChatMessage> = {};
-        if (s.step_type === "agent_response" && typeof s.text_delta === "string") {
-          next.text = m.text + s.text_delta;
-        }
-        if (s.step_type && s.step_type !== "agent_response" && s.step_type !== "user_input") {
+      if (s.step_type === "agent_response" && typeof s.text_delta === "string") {
+        queueDelta(s.text_delta);
+      }
+      if (s.step_type && s.step_type !== "agent_response" && s.step_type !== "user_input") {
+        const step: StepInfo = {
+          index: s.step_index ?? -1,
+          type: s.step_type,
+          state: s.state ?? "",
+          tool: s.tool_name ?? s.tool_info?.name,
+          detail: s.tool_info?.error?.message ?? summarizeTool(s.tool_info),
+          duration: s.duration_seconds,
+        };
+        patchMsg((m) => {
           const prevSteps = m.steps ?? [];
-          const step: StepInfo = {
-            index: s.step_index ?? prevSteps.length,
-            type: s.step_type,
-            state: s.state ?? "",
-            tool: s.tool_name ?? s.tool_info?.name,
-            detail: s.tool_info?.error?.message ?? summarizeTool(s.tool_info),
-            duration: s.duration_seconds,
+          const entry = step.index < 0 ? { ...step, index: prevSteps.length } : step;
+          const i = prevSteps.findIndex((x) => x.index === entry.index);
+          return {
+            steps:
+              i >= 0
+                ? prevSteps.map((x, k) =>
+                    k === i
+                      ? {
+                          ...x,
+                          ...entry,
+                          tool: entry.tool ?? x.tool,
+                          detail: entry.detail ?? x.detail,
+                          duration: entry.duration ?? x.duration,
+                        }
+                      : x,
+                  )
+                : [...prevSteps, entry],
           };
-          const i = prevSteps.findIndex((x) => x.index === step.index);
-          next.steps =
-            i >= 0
-              ? prevSteps.map((x, k) =>
-                  k === i
-                    ? {
-                        ...x,
-                        ...step,
-                        tool: step.tool ?? x.tool,
-                        detail: step.detail ?? x.detail,
-                        duration: step.duration ?? x.duration,
-                      }
-                    : x,
-                )
-              : [...prevSteps, step];
-        }
-        return next;
-      });
+        });
+      }
     } else if (type === "result") {
+      flushDelta();
       const res = data.result ?? {};
       const ok = res.status === "SUCCESS";
       const status: MessageStatus = ok
@@ -769,6 +844,7 @@ async function executeTurn({
         if (seenJson) {
           patchMsg((m) => ({ stderr: [...(m.stderr ?? []), `[stdout] ${ev.line}`].slice(-400) }));
         } else {
+          flushDelta();
           patchMsg((m) => ({ text: m.text + ev.line + "\n" }));
         }
         break;
@@ -779,6 +855,7 @@ async function executeTurn({
         patchMsg((m) => ({ stderr: [...(m.stderr ?? []), ev.message].slice(-400) }));
         break;
       case "exit":
+        flushDelta();
         if (ev.canceled) {
           finish("canceled");
         } else {
@@ -808,7 +885,7 @@ async function executeTurn({
 
   if (!inTauri) {
     mockRun(runId, task, text, language, model, effort, handle);
-    return;
+    return true;
   }
 
   const channel = new Channel<RunEvent>();
@@ -846,6 +923,7 @@ async function executeTurn({
   } catch (e) {
     finish("error", { error: String(e) });
   }
+  return true;
 }
 
 export async function runFromComposer() {
@@ -862,8 +940,8 @@ export async function runFromComposer() {
   const language = task.useLanguage ? st.languages[task.id] || task.defaultLanguage || LANGUAGES[0] : undefined;
   const sessionId = st.activeSessionId;
 
-  st.clearInput();
-  await executeTurn({ task, text, file, language, sessionId });
+  // The composer is cleared only once the turn has started, so a refused send keeps the text.
+  await executeTurn({ task, text, file, language, sessionId, onStart: () => useApp.getState().clearInput() });
 }
 
 function recordErrorText(e: unknown): string {
@@ -882,11 +960,16 @@ interface LiveRecording {
   /** Resolves when the recording has stopped: the finished file, or null when it was thrown away. */
   stopped: Promise<RecordSummary | null>;
   settle: (summary: RecordSummary | null) => void;
+  /** Set when the microphone failed: why, in the user's language. The turn keeps what it wrote. */
+  micError?: string;
   /** Set once the turn has started. */
   turn?: { runId: string; sessionId: string; userMsgId: string; assistantMsgId: string };
 }
 
 let liveRecording: LiveRecording | null = null;
+
+/** The toast that warns of a silence stop, so speech or a stop can take it away. */
+const SILENCE_TOAST = "recording-silence";
 
 /**
  * The live run of a recording. If the recording stopped before the run could join it, the
@@ -919,9 +1002,12 @@ export async function startRecordingFromComposer() {
   const task = st.tasks.find((t) => t.id === st.taskId) ?? st.tasks[0];
   if (!task || task.input !== "audio" || useRecorder.getState().status !== "idle") return;
   const stt = st.settings.stt;
-  const wantsLive = !st.running && stt.engine === "gemini" && geminiModel(stt.geminiModel)?.api === "live";
+  const liveModel = stt.engine === "gemini" && geminiModel(stt.geminiModel)?.api === "live";
+  const wantsLive = !st.running && liveModel;
   const live = wantsLive && (await liveRecordingReady(stt).catch(() => false));
-  if (wantsLive && !live) toast.info(i18n.t("stt.record.liveUnavailable"));
+  // Say why the recording will not be written live: another answer is running, or no key is ready.
+  if (liveModel && st.running) toast.info(i18n.t("stt.record.liveUnavailableBusy"));
+  else if (wantsLive && !live) toast.info(i18n.t("stt.record.liveUnavailable"));
   try {
     const { path } = await startRecording(
       {
@@ -937,7 +1023,23 @@ export async function startRecordingFromComposer() {
         silenceMin: stt.autoStopSilenceMin,
         maxMin: stt.autoStopMaxMin,
         onAutoStop: (why) => {
+          toast.dismiss(SILENCE_TOAST);
           toast.info(i18n.t(why === "silence" ? "stt.record.autoStoppedSilence" : "stt.record.autoStoppedMax"));
+          void stopRecordingFromComposer();
+        },
+        // Half a minute before a silence stop, a chance to keep going.
+        onSilenceSoon: () =>
+          toast.warning(i18n.t("stt.record.silenceSoon"), {
+            id: SILENCE_TOAST,
+            duration: 35_000,
+            action: { label: i18n.t("stt.record.keepRecording"), onClick: keepRecording },
+          }),
+        onSilenceCleared: () => toast.dismiss(SILENCE_TOAST),
+        // A microphone that fails mid-recording stops it the normal way, so the file is kept.
+        onError: (err) => {
+          const text = recorderErrorText(err);
+          toast.error(text);
+          if (liveRecording) liveRecording.micError = text;
           void stopRecordingFromComposer();
         },
       },
@@ -952,7 +1054,13 @@ export async function startRecordingFromComposer() {
     useApp.getState().setText("");
     const language = task.useLanguage ? st.languages[task.id] || task.defaultLanguage || LANGUAGES[0] : undefined;
     const file: FileAttachment = { path, name: nameOf(path), ext: "wav", size: 0 };
-    void executeTurn({ task, text, file, language, sessionId: st.activeSessionId, live: rec });
+    void executeTurn({ task, text, file, language, sessionId: st.activeSessionId, live: rec }).then((started) => {
+      // Another run began first: the note goes back to the composer, and the file joins it when
+      // the recording stops, as without live writing.
+      if (started) return;
+      const cur = useApp.getState();
+      if (text && !cur.text.trim()) cur.setText(text);
+    });
   } catch (e) {
     toast.error(recordErrorText(e));
   }
@@ -963,6 +1071,13 @@ function markersNote(markers: number[]): string {
   return i18n.t("stt.record.markersNote", { list });
 }
 
+/** Lets go of recordings older than the kept period (Settings › Speech to text › Recording). */
+export function cleanOldRecordings() {
+  if (!inTauri) return;
+  const { recordFolder, recordKeepDays } = useApp.getState().settings.stt;
+  if (recordKeepDays > 0) void cleanRecordings(recordFolder, recordKeepDays).catch(() => {});
+}
+
 /**
  * Stop on the record bar (or an automatic stop): finishes the file and attaches it to the
  * message. A recording written live keeps its file in its own turn instead, which ends once the
@@ -971,6 +1086,7 @@ function markersNote(markers: number[]): string {
 export async function stopRecordingFromComposer() {
   const status = useRecorder.getState().status;
   if (status !== "recording" && status !== "paused") return;
+  toast.dismiss(SILENCE_TOAST);
   const live = liveRecording;
   liveRecording = null;
   let result: Awaited<ReturnType<typeof stopRecording>>;
@@ -982,6 +1098,7 @@ export async function stopRecordingFromComposer() {
     return;
   }
   const { summary, markers } = result;
+  cleanOldRecordings();
   const st = useApp.getState();
   if (live?.turn) {
     const { sessionId, userMsgId } = live.turn;
@@ -1025,20 +1142,9 @@ export async function sendFollowUp(promptText: string) {
   const st = useApp.getState();
   const freeTask = st.tasks.find((t) => t.id === FOLLOW_UP_TASK) ?? st.tasks[0];
   if (!freeTask || !st.activeSessionId) return;
-  // A transcript written by Gemini, Groq or the local engine is not in agy's conversation:
-  // until agy has one for this chat, hand it the latest such transcript with the question.
-  const sess = st.sessions.find((x) => x.id === st.activeSessionId);
-  const sttAnswer = sess?.conversationId
-    ? undefined
-    : [...(sess?.messages ?? [])]
-        .reverse()
-        .find((m) => m.role === "assistant" && m.sttEngine && m.status === "done" && m.text.trim());
-  await executeTurn({
-    task: freeTask,
-    text: promptText,
-    sessionId: st.activeSessionId,
-    context: sttAnswer?.text.trim(),
-  });
+  // Until agy has a conversation for this chat (for example after a transcript written by
+  // Gemini, Groq or the local engine), executeTurn sends the latest messages along.
+  await executeTurn({ task: freeTask, text: promptText, sessionId: st.activeSessionId });
 }
 
 export async function runQuickAction(
@@ -1108,6 +1214,21 @@ export async function retryMessage(sessionId: string, assistantMessageId: string
   });
 }
 
+/** How many messages "Edit and resend" on `userMessageId` removes besides that request's own answer. */
+export function laterMessageCount(sessionId: string, userMessageId: string): number {
+  const sess = useApp.getState().sessions.find((x) => x.id === sessionId);
+  if (!sess) return 0;
+  const idx = sess.messages.findIndex((m) => m.id === userMessageId);
+  if (idx < 0) return 0;
+  const ownAnswer = sess.messages[idx + 1]?.role === "assistant" ? 1 : 0;
+  return Math.max(0, sess.messages.length - idx - 1 - ownAnswer);
+}
+
+/**
+ * Puts a request back in the composer and removes it and everything after it. When agy's
+ * conversation already holds removed turns, the chat leaves that conversation, and the next
+ * turn sends the remaining messages along instead.
+ */
 export function editAndResend(sessionId: string, userMessageId: string) {
   const st = useApp.getState();
   if (st.running) return;
@@ -1117,11 +1238,17 @@ export function editAndResend(sessionId: string, userMessageId: string) {
   if (idx < 0) return;
   const msg = sess.messages[idx];
   const kept = sess.messages.slice(0, idx);
+  const removed = sess.messages.slice(idx);
+  const leaveConversation = removesSeenTurns(removed, sess.conversationId);
 
   if (kept.length === 0) {
     st.deleteSession(sessionId);
   } else {
-    st.patchSession(sessionId, () => ({ messages: kept, updatedAt: Date.now() }));
+    st.patchSession(sessionId, () => ({
+      messages: kept,
+      updatedAt: Date.now(),
+      ...(leaveConversation ? { conversationId: undefined } : {}),
+    }));
   }
   const nextTaskId = msg.taskId && st.tasks.some((t) => t.id === msg.taskId) ? msg.taskId : st.taskId;
   st.set({

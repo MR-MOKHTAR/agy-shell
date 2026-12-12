@@ -1,6 +1,6 @@
 [package]
 name = "agyshell"
-version = "0.5.3"
+version = "0.6.0"
 description = "AgyShell — a desktop front-end for the Antigravity CLI (agy)"
 license = "MIT"
 authors = ["mtr"]
@@ -45,3 +45,6 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

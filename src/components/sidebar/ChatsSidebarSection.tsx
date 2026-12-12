@@ -15,6 +15,10 @@ import { useReducedMotion } from "motion/react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Chip } from "@/components/app/Chip";
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { IconButton } from "@/components/app/IconButton";
+import { SwatchPicker } from "@/components/app/SwatchPicker";
 import { TaskIcon } from "@/components/TaskIcon";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +41,9 @@ import { Kbd } from "@/components/ui/kbd";
 import { isRtlLang } from "@/i18n";
 import { fa } from "@/lib/rtl";
 import { useApp, type ChatGroup, type ChatSession, type GroupColor } from "@/lib/store";
+import { deleteChatWithUndo } from "@/lib/chatActions";
 import { taskText } from "@/lib/tasks";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { SidebarGroupHeader } from "./SidebarGroupHeader";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
@@ -65,7 +71,6 @@ const ChatRow = memo(function ChatRow({
   const renameSession = useApp((s) => s.renameSession);
   const togglePin = useApp((s) => s.togglePin);
   const setSessionGroup = useApp((s) => s.setSessionGroup);
-  const deleteSession = useApp((s) => s.deleteSession);
 
   const [renaming, setRenaming] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -94,7 +99,7 @@ const ChatRow = memo(function ChatRow({
 
   if (renaming) {
     return (
-      <div className="flex h-9 items-center rounded-[0.5rem] bg-background px-2.5 ring-2 ring-ring/40">
+      <div className="flex h-control items-center rounded-md bg-background px-2 ring-2 ring-ring/40">
         <input
           ref={inputRef}
           defaultValue={session.title}
@@ -136,45 +141,47 @@ const ChatRow = memo(function ChatRow({
           setRenaming(true);
         } else if (e.key === "Delete") {
           e.preventDefault();
-          deleteSession(session.id);
+          void deleteChatWithUndo(session.id);
         }
       }}
       className={cn(
-        "group/item relative flex h-9 cursor-pointer items-center gap-2 rounded-[0.5rem] px-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        "group/item relative flex h-control cursor-pointer items-center gap-2 rounded-md px-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "bg-accent font-medium text-accent-foreground"
-          : "font-normal text-foreground/85 hover:bg-foreground/[0.05] hover:text-foreground",
+          : "font-normal text-foreground hover:bg-accent hover:text-foreground",
       )}
     >
       {live && (
         <span
-          className={cn("size-1.5 shrink-0 rounded-full bg-primary", !reducedMotion && "animate-pulse")}
+          className={cn("size-2 shrink-0 rounded-full bg-primary", !reducedMotion && "animate-pulse")}
           aria-hidden
         />
       )}
-      {session.pinned && <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+      {session.pinned && <Pin className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
       {group && (
-        <span
-          className={cn("size-1.5 shrink-0 rounded-full", colorMeta(group.color).dot)}
-          title={group.name}
-          aria-hidden
-        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className={cn("size-2 shrink-0 rounded-full", colorMeta(group.color).dot)} aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent>{group.name}</TooltipContent>
+        </Tooltip>
       )}
 
+      {/* ui-lint-allow: native title shows the whole name of a truncated chat title */}
       <span className="min-w-0 flex-1 truncate leading-normal" dir="auto" title={session.title}>
         {session.title}
       </span>
 
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
+          <Chip
+            shape="icon"
             aria-label={t("sidebar.session.optionsAria")}
             onClick={(e) => e.stopPropagation()}
-            className="grid size-6 shrink-0 place-items-center rounded-[0.5rem] text-muted-foreground opacity-0 transition-opacity outline-none group-hover/item:opacity-100 hover:bg-foreground/8 hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100"
+            className="size-6 opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
           >
-            <Ellipsis className="size-4" />
-          </button>
+            <Ellipsis />
+          </Chip>
         </DropdownMenuTrigger>
         {menuOpen && (
           <DropdownMenuContent align="start" className="w-52" onClick={(e) => e.stopPropagation()}>
@@ -200,7 +207,7 @@ const ChatRow = memo(function ChatRow({
               >
                 <span className={cn("size-2 rounded-full", colorMeta(g.color).dot)} />
                 <span className="truncate">{g.name}</span>
-                {session.groupId === g.id && <Check className="ms-auto size-3.5 text-primary" />}
+                {session.groupId === g.id && <Check className="ms-auto size-4 text-primary" />}
               </DropdownMenuItem>
             ))}
             {session.groupId && (
@@ -214,7 +221,7 @@ const ChatRow = memo(function ChatRow({
               {t("sidebar.session.createGroupEllipsis")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => deleteSession(session.id)}>
+            <DropdownMenuItem variant="destructive" onSelect={() => void deleteChatWithUndo(session.id)}>
               <Trash2 />
               {t("sidebar.session.delete")}
             </DropdownMenuItem>
@@ -232,7 +239,8 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
   const sessions = useApp((s) => s.sessions);
   const tasks = useApp((s) => s.tasks);
   const groups = useApp((s) => s.settings.groups);
-  const activeSessionId = useApp((s) => s.activeSessionId);
+  // While Settings is open no chat is the current page, so none is highlighted.
+  const activeSessionId = useApp((s) => (s.settingsOpen ? null : s.activeSessionId));
   const selectSession = useApp((s) => s.selectSession);
   const newChat = useApp((s) => s.newChat);
   const clearAllSessions = useApp((s) => s.clearAllSessions);
@@ -391,17 +399,17 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
       <DropdownMenuItem onSelect={() => setView("time")}>
         <Clock />
         {t("sidebar.viewMenu.byTime")}
-        {view === "time" && <Check className="ms-auto size-3.5 text-primary" />}
+        {view === "time" && <Check className="ms-auto size-4 text-primary" />}
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => setView("task")}>
         <Layers />
         {t("sidebar.viewMenu.byTask")}
-        {view === "task" && <Check className="ms-auto size-3.5 text-primary" />}
+        {view === "task" && <Check className="ms-auto size-4 text-primary" />}
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => setView("group")}>
         <Folder />
         {t("sidebar.viewMenu.byGroup")}
-        {view === "group" && <Check className="ms-auto size-3.5 text-primary" />}
+        {view === "group" && <Check className="ms-auto size-4 text-primary" />}
       </DropdownMenuItem>
 
       {usedTaskIds.length > 1 && (
@@ -412,16 +420,16 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
           </div>
           <DropdownMenuItem onSelect={() => setTaskFilter("all")}>
             <span>{t("sidebar.viewMenu.allTasks")}</span>
-            {taskFilter === "all" && <Check className="ms-auto size-3.5 text-primary" />}
+            {taskFilter === "all" && <Check className="ms-auto size-4 text-primary" />}
           </DropdownMenuItem>
           {usedTaskIds.map((tid) => {
             const taskItem = tasks.find((x) => x.id === tid);
             if (!taskItem) return null;
             return (
               <DropdownMenuItem key={tid} onSelect={() => setTaskFilter(tid)}>
-                <TaskIcon icon={taskItem.icon} id={taskItem.id} className="size-3.5" />
+                <TaskIcon icon={taskItem.icon} id={taskItem.id} className="size-4" />
                 <span className="truncate">{taskText(taskItem, "name")}</span>
-                {taskFilter === tid && <Check className="ms-auto size-3.5 text-primary" />}
+                {taskFilter === tid && <Check className="ms-auto size-4 text-primary" />}
               </DropdownMenuItem>
             );
           })}
@@ -447,7 +455,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
   );
 
   const activeBanner = hasCustomView ? (
-    <div className="flex items-center justify-between gap-2 rounded-[0.5rem] bg-accent px-2.5 py-1 text-xs text-accent-foreground">
+    <div className="flex items-center justify-between gap-2 rounded-md bg-accent px-2 py-1 text-xs text-accent-foreground">
       <span className="truncate font-medium">
         {view === "group"
           ? t("sidebar.activeView.groups")
@@ -458,25 +466,21 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
       </span>
       <div className="flex shrink-0 items-center gap-1">
         {view === "group" && (
-          <button
-            type="button"
-            onClick={() => openNewGroup()}
-            className="rounded px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-foreground/8"
-          >
+          <Button variant="link" size="sm" className="h-auto text-xs" onClick={() => openNewGroup()}>
             {t("sidebar.activeView.addGroup")}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          aria-label={t("sidebar.activeView.resetAria")}
+        <IconButton
+          label={t("sidebar.activeView.resetAria")}
+          size="icon-sm"
+          className="size-6 text-muted-foreground"
           onClick={() => {
             setView("time");
             setTaskFilter("all");
           }}
-          className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
         >
           <X className="size-3" />
-        </button>
+        </IconButton>
       </div>
     </div>
   ) : undefined;
@@ -499,28 +503,24 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
       <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3" aria-label={t("sidebar.chatsAria")}>
         {sessions.length === 0 && view !== "group" ? (
           <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
-            <p className="text-xs text-muted-foreground">{t("sidebar.empty.title")}</p>
-            <button
-              type="button"
+            <p className="text-sm text-muted-foreground">{t("sidebar.empty.title")}</p>
+            <Button
+              variant="link"
+              size="sm"
               onClick={() => {
                 newChat();
                 onNavigate?.();
               }}
-              className="text-xs font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               {t("sidebar.newChat")}
-            </button>
+            </Button>
           </div>
         ) : sections.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
-            <p className="text-xs text-muted-foreground">{t("sidebar.empty.noMatches")}</p>
-            <button
-              type="button"
-              onClick={resetAllFilters}
-              className="text-xs font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
+            <p className="text-sm text-muted-foreground">{t("sidebar.empty.noMatches")}</p>
+            <Button variant="link" size="sm" onClick={resetAllFilters}>
               {t("sidebar.resetFilters")}
-            </button>
+            </Button>
           </div>
         ) : (
           sections.map((sec) => {
@@ -535,7 +535,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
                   onToggle={() => toggleSection(sec.key)}
                   leading={
                     sec.group ? (
-                      <span className={cn("size-1.5 shrink-0 rounded-full", colorMeta(sec.group.color).dot)} />
+                      <span className={cn("size-2 shrink-0 rounded-full", colorMeta(sec.group.color).dot)} />
                     ) : sec.taskId ? (
                       <TaskIcon icon={sec.icon} id={sec.taskId} className="size-3 shrink-0 text-muted-foreground" />
                     ) : undefined
@@ -543,15 +543,20 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
                   trailing={
                     sec.group ? (
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            aria-label={t("sidebar.groupMenu.optionsAria")}
-                            className="grid size-6 shrink-0 place-items-center rounded-[0.5rem] text-muted-foreground opacity-0 transition-opacity group-hover/sec:opacity-100 hover:bg-foreground/8 hover:text-foreground aria-expanded:opacity-100"
-                          >
-                            <Ellipsis className="size-3.5" />
-                          </button>
-                        </DropdownMenuTrigger>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                          <DropdownMenuTrigger asChild>
+                            <Chip
+                              shape="icon"
+                              aria-label={t("sidebar.groupMenu.optionsAria")}
+                              className="size-6 opacity-0 group-hover/sec:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                            >
+                              <Ellipsis />
+                            </Chip>
+                          </DropdownMenuTrigger>
+                          </TooltipTrigger>
+                          <TooltipContent>{t("sidebar.groupMenu.optionsAria")}</TooltipContent>
+                        </Tooltip>
                         <DropdownMenuContent align="start" className="w-40">
                           <DropdownMenuItem onSelect={() => openEditGroup(sec.group!)}>
                             <Pencil />
@@ -576,7 +581,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
                     return (
                       <div className="flex flex-col gap-1">
                         {sec.items.length === 0 ? (
-                          <p className="px-2.5 py-1 text-xs text-muted-foreground">{t("sidebar.emptyGroup")}</p>
+                          <p className="px-2 py-1 text-xs text-muted-foreground">{t("sidebar.emptyGroup")}</p>
                         ) : (
                           <>
                             {shownItems.map((s) => (
@@ -592,18 +597,17 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
                               />
                             ))}
                             {remaining > 0 && (
-                              <button
-                                type="button"
+                              <Chip
+                                className="justify-start text-xs"
                                 onClick={() =>
                                   setSectionLimits((cur) => ({
                                     ...cur,
                                     [sec.key]: (cur[sec.key] ?? SIDEBAR_SECTION_STEP) + SIDEBAR_SECTION_STEP,
                                   }))
                                 }
-                                className="flex h-8 items-center rounded-[0.5rem] px-2.5 text-start text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
                               >
                                 {t("sidebar.showMore", { count: remaining, n: fa(remaining) })}
-                              </button>
+                              </Chip>
                             )}
                           </>
                         )}
@@ -618,7 +622,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
 
       {/* Create / Edit Group Dialog */}
       <Dialog open={groupDialogOpen} onOpenChange={setGroupDialogOpen}>
-        <DialogContent className="surface-dialog sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
               {editingGroup ? t("sidebar.groupDialog.editTitle") : t("sidebar.groupDialog.createTitle")}
@@ -637,26 +641,13 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
               }}
             />
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">{t("sidebar.groupDialog.colorLabel")}</span>
-              <div className="flex items-center gap-2">
-                {GROUP_COLORS.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    aria-label={t(c.labelKey)}
-                    onClick={() => setGroupColor(c.id)}
-                    className={cn(
-                      "grid size-6 place-items-center rounded-full transition-transform",
-                      c.dot,
-                      groupColor === c.id
-                        ? "scale-110 ring-2 ring-ring ring-offset-2 ring-offset-background"
-                        : "opacity-75 hover:opacity-100",
-                    )}
-                  >
-                    {groupColor === c.id && <span className="size-2 rounded-full bg-background" aria-hidden />}
-                  </button>
-                ))}
-              </div>
+              <span className="text-sm text-muted-foreground" aria-hidden>{t("sidebar.groupDialog.colorLabel")}</span>
+              <SwatchPicker
+                label={t("sidebar.groupDialog.colorLabel")}
+                swatches={GROUP_COLORS.map((c) => ({ id: c.id, label: t(c.labelKey), className: c.dot }))}
+                value={groupColor}
+                onChange={(id) => setGroupColor(id as GroupColor)}
+              />
             </div>
           </div>
           <DialogFooter className="gap-2 sm:justify-start">
@@ -670,31 +661,16 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
         </DialogContent>
       </Dialog>
 
-      {/* Confirm Clear All Dialog */}
-      <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
-        <DialogContent className="surface-dialog sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("sidebar.clearAllDialog.title")}</DialogTitle>
-            <DialogDescription className="leading-7">
-              {t("sidebar.clearAllDialog.description", { count: sessions.length, n: fa(sessions.length) })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-start">
-            <Button
-              variant="destructive"
-              onClick={() => {
-                clearAllSessions();
-                setConfirmClearOpen(false);
-              }}
-            >
-              {t("sidebar.clearAllDialog.confirm")}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmClearOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmClearOpen}
+        onOpenChange={setConfirmClearOpen}
+        tone="destructive"
+        icon={<Trash2 />}
+        title={t("sidebar.clearAllDialog.title")}
+        description={t("sidebar.clearAllDialog.description", { count: sessions.length, n: fa(sessions.length) })}
+        confirmLabel={t("sidebar.clearAllDialog.confirm")}
+        onConfirm={() => clearAllSessions()}
+      />
     </>
   );
 }

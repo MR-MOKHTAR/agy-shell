@@ -1,10 +1,15 @@
+import { OptionRow } from "@/components/app/OptionRow";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SettingsRow } from "@/components/app/Settings";
 import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
   CircleCheck,
   Download,
+  Info,
   FolderOpen,
   KeyRound,
   Loader2,
@@ -17,11 +22,16 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { PageHeader, Row } from "@/components/settings/shared";
+import { PageHeader } from "@/components/settings/shared";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { pickDirectory } from "@/lib/io";
 import { fa, formatSize } from "@/lib/rtl";
 import { updateSttSettings, useApp } from "@/lib/store";
@@ -42,6 +52,7 @@ import {
   COHERE_LANGUAGES,
   GEMINI_MODELS,
   geminiModel,
+  cleanVocabulary,
   LIVE_LANGUAGES,
   LIVE_PACES,
   type LiveLanguage,
@@ -49,11 +60,18 @@ import {
   GROQ_MODELS,
   LOCAL_ENGINE_LABELS,
   LOCAL_MODEL_LABELS,
+  RECORD_KEEP_DAYS,
   type SttEngine,
   STT_ENGINES,
 } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
-import { defaultRecordingsFolder, type InputDevice, listInputDevices } from "@/lib/stt/recorder";
+import {
+  cleanRecordings,
+  defaultRecordingsFolder,
+  type InputDevice,
+  listInputDevices,
+  type RecordingsUsage,
+} from "@/lib/stt/recorder";
 import { clearKey, markInvalid, resetUsage, useSttUsage } from "@/lib/stt/usage";
 import { cn } from "@/lib/utils";
 
@@ -78,9 +96,9 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
     <section className="flex flex-col gap-2">
       <div>
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-        {hint && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{hint}</p>}
+        {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       </div>
-      <div className="settings-card divide-y divide-border/45 px-4">{children}</div>
+      <div className="panel divide-y divide-border px-card">{children}</div>
     </section>
   );
 }
@@ -166,10 +184,10 @@ function KeysCard({
   return (
     <>
       {keys.length === 0 && (
-        <p className="py-3.5 text-xs leading-5 text-muted-foreground">{t("stt.keys.none")}</p>
+        <p className="py-4 text-sm text-muted-foreground">{t("stt.keys.none")}</p>
       )}
       {keys.map((k, i) => (
-        <div key={k.id} className="flex flex-wrap items-center gap-2 py-2.5">
+        <div key={k.id} className="flex flex-wrap items-center gap-2 py-2">
           <KeyRound className="size-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-sm">
             {k.label}{" "}
@@ -178,18 +196,18 @@ function KeysCard({
             </bdi>
           </span>
           {invalid[k.id] && (
-            <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-[0.7rem] text-destructive">
+            <span className="inline-flex h-5 items-center rounded-md bg-destructive/10 px-2 text-xs text-destructive">
               {t("stt.keys.rejected")}
             </span>
           )}
-          <Button type="button" variant="ghost" size="xs" disabled={!!busy} onClick={() => void test(k)}>
+          <Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={() => void test(k)}>
             {busy === k.id ? <Loader2 className="animate-spin" /> : <CircleCheck />}
             {t("stt.keys.test")}
           </Button>
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label={t("stt.moveUp")}
             disabled={i === 0}
             onClick={() => void move(i, -1)}
@@ -199,7 +217,7 @@ function KeysCard({
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label={t("stt.moveDown")}
             disabled={i === keys.length - 1}
             onClick={() => void move(i, 1)}
@@ -209,7 +227,7 @@ function KeysCard({
           <Button
             type="button"
             variant={confirmRemove === k.id ? "destructive" : "ghost"}
-            size="xs"
+            size="sm"
             aria-label={t("stt.keys.remove")}
             onClick={() => void remove(k)}
           >
@@ -218,7 +236,7 @@ function KeysCard({
           </Button>
         </div>
       ))}
-      <div className="flex flex-col gap-2 py-3.5">
+      <div className="flex flex-col gap-2 py-4">
         <div className="flex flex-wrap gap-2">
           <Input
             value={label}
@@ -245,7 +263,7 @@ function KeysCard({
             {t("stt.keys.add")}
           </Button>
         </div>
-        <p className="text-xs leading-5 text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t("stt.keys.whereFrom")}{" "}
           <bdi dir="ltr" className="font-mono select-text">
             {dashboardUrl}
@@ -275,17 +293,11 @@ function GeminiModels({ keyCount }: { keyCount: number }) {
           const on = def.id === chosen;
           const cap = def.dailyLimit * Math.max(keyCount, 1);
           return (
-            <button
+            <OptionRow
               key={def.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
+              selected={on}
               onClick={() => updateSttSettings({ geminiModel: def.id })}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-2 py-2.5 text-start transition-colors outline-none",
-                "hover:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring/40",
-                on && "bg-primary/6",
-              )}
+              className="justify-start gap-3 rounded-lg py-2"
             >
               <span
                 aria-hidden
@@ -294,7 +306,7 @@ function GeminiModels({ keyCount }: { keyCount: number }) {
                   on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
                 )}
               >
-                {on && <Check className="size-2.5" strokeWidth={3} />}
+                {on && <Check className="size-3" strokeWidth={3} />}
               </span>
               <div className="min-w-0 flex-1">
                 <bdi dir="ltr" className={cn("text-sm", on && "font-medium")}>
@@ -310,15 +322,15 @@ function GeminiModels({ keyCount }: { keyCount: number }) {
                   </span>
                 </p>
               </div>
-            </button>
+            </OptionRow>
           );
         })}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-        <p className="text-xs leading-5 text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t("stt.gemini.resetNote", { day: fa(day) })}
         </p>
-        <Button type="button" variant="outline" size="xs" onClick={resetUsage}>
+        <Button type="button" variant="outline" size="sm" onClick={resetUsage}>
           <RotateCcw />
           {t("stt.gemini.resetCounts")}
         </Button>
@@ -331,70 +343,146 @@ function GeminiPrompt() {
   const { t } = useTranslation();
   const style = useApp((s) => s.settings.stt.geminiStyle);
   const mode = useApp((s) => s.settings.stt.transcribeMode);
+  // The live model always writes word for word, so the style does not apply to it.
+  const liveChosen = useApp((s) => geminiModel(s.settings.stt.geminiModel)?.api === "live");
   return (
     <>
-      <p className="py-3 text-xs leading-5 text-muted-foreground">{t("stt.gemini.prompt.about")}</p>
-      <Row label={t("stt.gemini.prompt.label")} hint={t("stt.gemini.prompt.hint")}>
-        <Select value={style} onValueChange={(v) => updateSttSettings({ geminiStyle: v as "tidy" | "classic" })}>
-          <SelectTrigger className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem value="tidy">{t("stt.gemini.prompt.tidy")}</SelectItem>
-            <SelectItem value="classic">{t("stt.gemini.prompt.classic")}</SelectItem>
-          </SelectContent>
-        </Select>
-      </Row>
-      <Row label={t("stt.gemini.mode.label")} hint={t("stt.gemini.mode.hint")}>
-        <Select value={mode} onValueChange={(v) => updateSttSettings({ transcribeMode: v as "verbatim" | "smart" })}>
-          <SelectTrigger className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem value="verbatim">{t("stt.gemini.mode.verbatim")}</SelectItem>
-            <SelectItem value="smart">{t("stt.gemini.mode.smart")}</SelectItem>
-          </SelectContent>
-        </Select>
-      </Row>
+      <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.prompt.about")}</p>
+      <SettingsRow
+        flush
+        label={t("stt.gemini.prompt.label")}
+        description={t("stt.gemini.prompt.hint")}
+        control={
+          <>
+            <Select value={style} onValueChange={(v) => updateSttSettings({ geminiStyle: v as "tidy" | "classic" })}>
+              <SelectTrigger className="min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="tidy">{t("stt.gemini.prompt.tidy")}</SelectItem>
+                <SelectItem value="classic">{t("stt.gemini.prompt.classic")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <SettingsRow
+        flush
+        label={t("stt.gemini.mode.label")}
+        description={liveChosen ? t("stt.gemini.mode.liveNote") : t("stt.gemini.mode.hint")}
+        control={
+          <>
+            <Select disabled={liveChosen} value={mode} onValueChange={(v) => updateSttSettings({ transcribeMode: v as "verbatim" | "smart" })}>
+              <SelectTrigger className="min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="verbatim">{t("stt.gemini.mode.verbatim")}</SelectItem>
+                <SelectItem value="smart">{t("stt.gemini.mode.smart")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
     </>
   );
 }
 
 /** Language and speed for Gemini Transcribe Live; shown while that model is picked. */
+/** Names and terms for the live model, one per line; kept tidy when the field loses focus. */
+function LiveVocabulary() {
+  const { t } = useTranslation();
+  const words = useApp((s) => s.settings.stt.liveVocabulary);
+  const [text, setText] = useState(() => words.join("\n"));
+  useEffect(() => setText(words.join("\n")), [words]);
+  const save = () => {
+    const next = cleanVocabulary(text.split("\n"));
+    setText(next.join("\n"));
+    if (next.join("\n") !== words.join("\n")) updateSttSettings({ liveVocabulary: next });
+  };
+  return (
+    <SettingsRow
+      flush
+      stacked
+      htmlFor="live-vocabulary"
+      label={t("stt.gemini.live.vocabulary")}
+      description={t("stt.gemini.live.vocabularyHint", { count: words.length, n: fa(words.length) })}
+      control={
+        <Textarea
+          id="live-vocabulary"
+          dir="auto"
+          rows={4}
+          className="max-h-60"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          placeholder={t("stt.gemini.live.vocabularyPlaceholder")}
+        />
+      }
+    />
+  );
+}
+
 function GeminiLiveOptions() {
   const { t } = useTranslation();
   const stt = useApp((s) => s.settings.stt);
   return (
     <>
-      <p className="py-3 text-xs leading-5 text-muted-foreground">{t("stt.gemini.live.about")}</p>
-      <Row label={t("stt.gemini.live.language")} hint={t("stt.gemini.live.languageHint")}>
-        <Select value={stt.liveLanguage} onValueChange={(v) => updateSttSettings({ liveLanguage: v as LiveLanguage })}>
-          <SelectTrigger className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {LIVE_LANGUAGES.map((l) => (
-              <SelectItem key={l} value={l}>
-                {t(`stt.gemini.live.languages.${l}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Row>
-      <Row label={t("stt.gemini.live.pace")} hint={t("stt.gemini.live.paceHint")}>
-        <Select value={String(stt.livePace)} onValueChange={(v) => updateSttSettings({ livePace: Number(v) as LivePace })}>
-          <SelectTrigger className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {LIVE_PACES.map((p) => (
-              <SelectItem key={p} value={String(p)}>
-                {t(`stt.gemini.live.paces.${p}` as "stt.gemini.live.paces.1")}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Row>
+      <div className="flex flex-col gap-1 py-3 text-sm text-muted-foreground">
+        <p>{t("stt.gemini.live.about")}</p>
+        <Collapsible>
+          <CollapsibleTrigger className="group inline-flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            {t("stt.gemini.live.howTitle")}
+            <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <p className="mt-1">{t("stt.gemini.live.howBody")}</p>
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+      <SettingsRow
+        flush
+        label={t("stt.gemini.live.language")}
+        description={t("stt.gemini.live.languageHint")}
+        control={
+          <>
+            <Select value={stt.liveLanguage} onValueChange={(v) => updateSttSettings({ liveLanguage: v as LiveLanguage })}>
+              <SelectTrigger className="min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {LIVE_LANGUAGES.map((l) => (
+                  <SelectItem key={l} value={l}>
+                    {t(`stt.gemini.live.languages.${l}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <SettingsRow
+        flush
+        label={t("stt.gemini.live.pace")}
+        description={t("stt.gemini.live.paceHint")}
+        control={
+          <>
+            <Select value={String(stt.livePace)} onValueChange={(v) => updateSttSettings({ livePace: Number(v) as LivePace })}>
+              <SelectTrigger className="min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {LIVE_PACES.map((p) => (
+                  <SelectItem key={p} value={String(p)}>
+                    {t(`stt.gemini.live.paces.${p}` as "stt.gemini.live.paces.1")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <LiveVocabulary />
     </>
   );
 }
@@ -405,32 +493,45 @@ function GroqOptions() {
   const language = useApp((s) => s.settings.stt.groqLanguage);
   return (
     <>
-      <Row label={t("stt.groq.model")}>
-        <Select value={model} onValueChange={(v) => updateSttSettings({ groqModel: v })}>
-          <SelectTrigger className="min-w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {GROQ_MODELS.map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                <bdi dir="ltr">{m.label}</bdi>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Row>
-      <Row label={t("stt.groq.language.label")} hint={t("stt.groq.language.hint")}>
-        <Select value={language} onValueChange={(v) => updateSttSettings({ groqLanguage: v as "auto" | "fa" | "ar" })}>
-          <SelectTrigger className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem value="auto">{t("stt.language.auto")}</SelectItem>
-            <SelectItem value="fa">{t("stt.language.fa")}</SelectItem>
-            <SelectItem value="ar">{t("stt.language.ar")}</SelectItem>
-          </SelectContent>
-        </Select>
-      </Row>
+      <SettingsRow
+        flush
+        label={t("stt.groq.model")}
+        control={
+          <>
+            <Select value={model} onValueChange={(v) => updateSttSettings({ groqModel: v })}>
+              <SelectTrigger className="min-w-52">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {GROQ_MODELS.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    <bdi dir="ltr">{m.label}</bdi>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <SettingsRow
+        flush
+        label={t("stt.groq.language.label")}
+        description={t("stt.groq.language.hint")}
+        control={
+          <>
+            <Select value={language} onValueChange={(v) => updateSttSettings({ groqLanguage: v as "auto" | "fa" | "ar" })}>
+              <SelectTrigger className="min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="auto">{t("stt.language.auto")}</SelectItem>
+                <SelectItem value="fa">{t("stt.language.fa")}</SelectItem>
+                <SelectItem value="ar">{t("stt.language.ar")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
     </>
   );
 }
@@ -462,16 +563,11 @@ function DownloadButton({
     return (
       <div className="flex items-center gap-2">
         {extracting && <span className="text-xs text-muted-foreground">{t("stt.local.extracting")}</span>}
-        <div className="h-1.5 w-28 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-valuenow={pct ?? undefined}>
-          <div
-            className={cn("h-full rounded-full bg-primary transition-[width]", pct === null && "w-1/3 animate-pulse")}
-            style={pct !== null ? { width: `${pct}%` } : undefined}
-          />
-        </div>
+        <Progress value={pct} aria-label={t("common.loading")} className="w-28" />
         <span className="w-10 text-xs text-muted-foreground tabular-nums">
           {pct !== null ? t("common.percent", { value: fa(pct) }) : extracting ? "…" : ""}
         </span>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label={t("common.cancel")} onClick={cancel}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.cancel")} onClick={cancel}>
           <X />
         </Button>
       </div>
@@ -480,18 +576,22 @@ function DownloadButton({
   if (installed) {
     return (
       <div className="flex items-center gap-2">
-        <span
-          role="img"
-          aria-label={t("stt.local.installedBadge")}
-          title={t("stt.local.installedBadge")}
-          className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-background shadow-sm ring-2 ring-success/25"
-        >
-          <Check className="size-3.5" strokeWidth={3} />
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              role="img"
+              aria-label={t("stt.local.installedBadge")}
+              className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-background ring-2 ring-success/30"
+            >
+              <Check className="size-4" strokeWidth={3} />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{t("stt.local.installedBadge")}</TooltipContent>
+        </Tooltip>
         <Button
           type="button"
           variant={confirm ? "destructive" : "outline"}
-          size="xs"
+          size="sm"
           disabled={!!download}
           onClick={() => {
             if (!confirm) {
@@ -513,7 +613,7 @@ function DownloadButton({
     <Button
       type="button"
       variant="outline"
-      size="xs"
+      size="sm"
       disabled={!!download}
       className={cn(confirmDownload && "border-warning/50 text-warning")}
       onClick={() => {
@@ -546,8 +646,8 @@ function CudaNote({ problem, gpus }: { problem: CudaProblem | null; gpus: { name
         <bdi dir="ltr">{gpuText}</bdi>
       </span>
       {problem && (
-        <span className="flex items-start gap-1.5 text-warning">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+        <span className="flex items-start gap-2 text-warning">
+          <AlertTriangle className="h-5 w-4 shrink-0" />
           <span>
             {problem.kind === "tooOld"
               ? t("stt.local.cuda.tooOld", { name: problem.gpu.name })
@@ -570,13 +670,13 @@ function LocalOptions() {
 
   if (!catalog) {
     return (
-      <p className="py-3.5 text-xs text-muted-foreground">
+      <p className="py-4 text-sm text-muted-foreground">
         {error ? error : loading ? t("stt.local.loading") : t("stt.desktopOnly")}
       </p>
     );
   }
   if (!catalog.supported) {
-    return <p className="py-3.5 text-xs text-muted-foreground">{t("stt.local.unsupported")}</p>;
+    return <p className="py-4 text-sm text-muted-foreground">{t("stt.local.unsupported")}</p>;
   }
 
   const installedEngines = catalog.engines.filter((e) => e.installed);
@@ -591,18 +691,18 @@ function LocalOptions() {
     <>
       <div className="flex flex-col gap-1 py-3">
         <p className="text-sm">{t("stt.local.engines")}</p>
-        <p className="text-xs leading-5 text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t("stt.local.enginesHint", { version: catalog.version })}
         </p>
         {catalog.engines.map((e) => (
-          <div key={e.id} className="flex flex-wrap items-center gap-3 py-1.5">
+          <div key={e.id} className="flex flex-wrap items-center gap-3 py-2">
             <span className="min-w-0 flex-1 text-sm">
               <bdi dir="ltr">{LOCAL_ENGINE_LABELS[e.id] ?? e.id}</bdi>
               <span className="ms-2 text-xs text-muted-foreground">
                 {formatSize(e.installed && e.diskBytes ? e.diskBytes : e.sizeBytes)}
               </span>
               {e.gpu === "vulkan" && suggestVulkan && (
-                <span className="ms-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.7rem] text-primary">
+                <span className="ms-2 inline-flex h-5 items-center rounded-md bg-primary/10 px-2 text-xs text-primary">
                   {t("stt.local.recommended")}
                 </span>
               )}
@@ -617,13 +717,13 @@ function LocalOptions() {
       </div>
       <div className="flex flex-col gap-1 py-3">
         <p className="text-sm">{t("stt.local.models")}</p>
-        <p className="text-xs leading-5 text-muted-foreground">{t("stt.local.modelsHint")}</p>
+        <p className="text-sm text-muted-foreground">{t("stt.local.modelsHint")}</p>
         {catalog.models.map((m) => (
-          <div key={m.id} className="flex flex-wrap items-center gap-3 py-1.5">
+          <div key={m.id} className="flex flex-wrap items-center gap-3 py-2">
             <span className="min-w-0 flex-1 text-sm">
               <bdi dir="ltr">{LOCAL_MODEL_LABELS[m.id] ?? m.id}</bdi>
               {m.recommended && (
-                <span className="ms-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.7rem] text-primary">
+                <span className="ms-2 inline-flex h-5 items-center rounded-md bg-primary/10 px-2 text-xs text-primary">
                   {t("stt.local.recommended")}
                 </span>
               )}
@@ -636,93 +736,124 @@ function LocalOptions() {
           </div>
         ))}
       </div>
-      <Row label={t("stt.local.useModel")}>
-        <Select
-          value={installedModels.some((m) => m.id === stt.localModel) ? stt.localModel : ""}
-          onValueChange={(v) => updateSttSettings({ localModel: v })}
-          disabled={!installedModels.length}
-        >
-          <SelectTrigger className="min-w-56">
-            <SelectValue placeholder={t("stt.local.nothingInstalled")} />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {installedModels.map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                <bdi dir="ltr">{LOCAL_MODEL_LABELS[m.id] ?? m.id}</bdi>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Row>
-      <Row label={t("stt.local.useEngine")} hint={t("stt.local.useEngineHint")}>
-        <Select
-          value={installedEngines.some((e) => e.id === stt.localEngine) ? stt.localEngine : "__auto__"}
-          onValueChange={(v) => updateSttSettings({ localEngine: v === "__auto__" ? "" : v })}
-          disabled={!installedEngines.length}
-        >
-          <SelectTrigger className="min-w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem value="__auto__">{t("stt.local.autoEngine")}</SelectItem>
-            {installedEngines.map((e) => (
-              <SelectItem key={e.id} value={e.id}>
-                <bdi dir="ltr">{LOCAL_ENGINE_LABELS[e.id] ?? e.id}</bdi>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Row>
-      <Row label={t("stt.local.device.label")} hint={t("stt.local.device.hint")}>
-        <Select
-          value={stt.localDevice}
-          onValueChange={(v) => updateSttSettings({ localDevice: v as "auto" | "cpu" | "gpu" })}
-        >
-          <SelectTrigger className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem value="auto">{t("stt.local.device.auto")}</SelectItem>
-            <SelectItem value="gpu">{t("stt.local.device.gpu")}</SelectItem>
-            <SelectItem value="cpu">{t("stt.local.device.cpu")}</SelectItem>
-          </SelectContent>
-        </Select>
-      </Row>
-      <Row
+      <SettingsRow
+        flush
+        label={t("stt.local.useModel")}
+        control={
+          <>
+            <Select
+              value={installedModels.some((m) => m.id === stt.localModel) ? stt.localModel : ""}
+              onValueChange={(v) => updateSttSettings({ localModel: v })}
+              disabled={!installedModels.length}
+            >
+              <SelectTrigger className="min-w-56">
+                <SelectValue placeholder={t("stt.local.nothingInstalled")} />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {installedModels.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    <bdi dir="ltr">{LOCAL_MODEL_LABELS[m.id] ?? m.id}</bdi>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <SettingsRow
+        flush
+        label={t("stt.local.useEngine")}
+        description={t("stt.local.useEngineHint")}
+        control={
+          <>
+            <Select
+              value={installedEngines.some((e) => e.id === stt.localEngine) ? stt.localEngine : "__auto__"}
+              onValueChange={(v) => updateSttSettings({ localEngine: v === "__auto__" ? "" : v })}
+              disabled={!installedEngines.length}
+            >
+              <SelectTrigger className="min-w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="__auto__">{t("stt.local.autoEngine")}</SelectItem>
+                {installedEngines.map((e) => (
+                  <SelectItem key={e.id} value={e.id}>
+                    <bdi dir="ltr">{LOCAL_ENGINE_LABELS[e.id] ?? e.id}</bdi>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <SettingsRow
+        flush
+        label={t("stt.local.device.label")}
+        description={t("stt.local.device.hint")}
+        control={
+          <>
+            <Select
+              value={stt.localDevice}
+              onValueChange={(v) => updateSttSettings({ localDevice: v as "auto" | "cpu" | "gpu" })}
+            >
+              <SelectTrigger className="min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="auto">{t("stt.local.device.auto")}</SelectItem>
+                <SelectItem value="gpu">{t("stt.local.device.gpu")}</SelectItem>
+                <SelectItem value="cpu">{t("stt.local.device.cpu")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <SettingsRow
+        flush
         label={t("stt.local.language.label")}
-        hint={chosenModel?.family === "cohere" ? t("stt.local.language.cohereHint") : t("stt.local.language.hint")}
-      >
-        <Select value={stt.localLanguage} onValueChange={(v) => updateSttSettings({ localLanguage: v })}>
-          <SelectTrigger className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem value="auto">{t("stt.language.auto")}</SelectItem>
-            {["fa", "ar", "en", "ur", "tr"].map((code) => (
-              <SelectItem
-                key={code}
-                value={code}
-                disabled={chosenModel?.family === "cohere" && !COHERE_LANGUAGES.includes(code)}
-              >
-                {t(`stt.language.${code}` as "stt.language.fa")}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Row>
-      <Row label={t("stt.local.threads.label")} hint={t("stt.local.threads.hint")}>
-        <Input
-          type="number"
-          min={0}
-          max={64}
-          value={stt.localThreads}
-          onChange={(e) => updateSttSettings({ localThreads: Math.max(0, Math.min(64, Number(e.target.value) || 0)) })}
-          className="w-24 text-center tabular-nums"
-          dir="ltr"
-        />
-      </Row>
+        description={chosenModel?.family === "cohere" ? t("stt.local.language.cohereHint") : t("stt.local.language.hint")}
+        control={
+          <>
+            <Select value={stt.localLanguage} onValueChange={(v) => updateSttSettings({ localLanguage: v })}>
+              <SelectTrigger className="min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="auto">{t("stt.language.auto")}</SelectItem>
+                {["fa", "ar", "en", "ur", "tr"].map((code) => (
+                  <SelectItem
+                    key={code}
+                    value={code}
+                    disabled={chosenModel?.family === "cohere" && !COHERE_LANGUAGES.includes(code)}
+                  >
+                    {t(`stt.language.${code}` as "stt.language.fa")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <SettingsRow
+        flush
+        label={t("stt.local.threads.label")}
+        description={t("stt.local.threads.hint")}
+        control={
+          <>
+            <Input
+              type="number"
+              min={0}
+              max={64}
+              value={stt.localThreads}
+              onChange={(e) => updateSttSettings({ localThreads: Math.max(0, Math.min(64, Number(e.target.value) || 0)) })}
+              className="w-24 text-center tabular-nums"
+              dir="ltr"
+            />
+          </>
+        }
+      />
       <div className="flex items-center gap-2 py-3 text-xs text-muted-foreground">
-        <FolderOpen className="size-3.5 shrink-0" />
+        <FolderOpen className="size-4 shrink-0" />
         <span>{t("stt.local.folder")}</span>
         <bdi dir="ltr" className="truncate font-mono select-text">
           {catalog.folder}
@@ -771,6 +902,19 @@ function RecordingOptions() {
     if (sttAvailable) defaultRecordingsFolder().then(setDefaultFolder).catch(() => setDefaultFolder(null));
   }, [loadDevices]);
 
+  // What the folder holds, after letting go of what is past the kept period.
+  const [usage, setUsage] = useState<RecordingsUsage | null>(null);
+  useEffect(() => {
+    if (!sttAvailable) return;
+    let alive = true;
+    cleanRecordings(stt.recordFolder, stt.recordKeepDays)
+      .then((u) => alive && setUsage(u))
+      .catch(() => alive && setUsage(null));
+    return () => {
+      alive = false;
+    };
+  }, [stt.recordFolder, stt.recordKeepDays]);
+
   const missing = !!stt.recordDevice && devices !== null && !devices.some((d) => d.name === stt.recordDevice);
 
   const chooseFolder = async () => {
@@ -781,77 +925,144 @@ function RecordingOptions() {
   return (
     <>
       <Section title={t("stt.record.groups.input")} hint={t("stt.record.hint")}>
-        <Row label={t("stt.record.device")} hint={missing ? t("stt.record.deviceMissing") : undefined}>
-          <Select
-            value={stt.recordDevice || DEFAULT_DEVICE}
-            onValueChange={(v) => updateSttSettings({ recordDevice: v === DEFAULT_DEVICE ? "" : v })}
-            onOpenChange={(o) => o && loadDevices()}
-          >
-            <SelectTrigger className="max-w-72 min-w-52">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              <SelectItem value={DEFAULT_DEVICE}>{t("stt.record.defaultDevice")}</SelectItem>
-              {stt.recordDevice && !devices?.some((d) => d.name === stt.recordDevice) && (
-                <SelectItem value={stt.recordDevice}>
-                  <bdi dir="auto">{stt.recordDevice}</bdi>
-                </SelectItem>
-              )}
-              {devices?.map((d) => (
-                <SelectItem key={d.name} value={d.name}>
-                  <bdi dir="auto">{d.name}</bdi>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Row>
+        <SettingsRow
+          flush
+          label={t("stt.record.device")}
+          description={missing ? t("stt.record.deviceMissing") : undefined}
+          control={
+            <>
+              <Select
+                value={stt.recordDevice || DEFAULT_DEVICE}
+                onValueChange={(v) => updateSttSettings({ recordDevice: v === DEFAULT_DEVICE ? "" : v })}
+                onOpenChange={(o) => o && loadDevices()}
+              >
+                <SelectTrigger className="max-w-72 min-w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  <SelectItem value={DEFAULT_DEVICE}>{t("stt.record.defaultDevice")}</SelectItem>
+                  {stt.recordDevice && !devices?.some((d) => d.name === stt.recordDevice) && (
+                    <SelectItem value={stt.recordDevice}>
+                      <bdi dir="auto">{stt.recordDevice}</bdi>
+                    </SelectItem>
+                  )}
+                  {devices?.map((d) => (
+                    <SelectItem key={d.name} value={d.name}>
+                      <bdi dir="auto">{d.name}</bdi>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          }
+        />
         <div className="flex flex-wrap items-center gap-2 py-3 text-xs text-muted-foreground">
-          <FolderOpen className="size-3.5 shrink-0" />
+          <FolderOpen className="size-4 shrink-0" />
           <span>{t("stt.record.folder")}</span>
           <bdi dir="ltr" className="min-w-0 flex-1 truncate font-mono select-text">
             {stt.recordFolder || defaultFolder || "…"}
           </bdi>
-          <Button type="button" variant="outline" size="xs" onClick={() => void chooseFolder()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void chooseFolder()}>
             {t("stt.record.changeFolder")}
           </Button>
           {stt.recordFolder && (
-            <Button type="button" variant="ghost" size="xs" onClick={() => updateSttSettings({ recordFolder: "" })}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => updateSttSettings({ recordFolder: "" })}>
               {t("stt.record.defaultFolder")}
             </Button>
           )}
         </div>
+        <SettingsRow
+          flush
+          label={t("stt.record.keep")}
+          description={
+            usage
+              ? t("stt.record.keepUsage", { count: usage.count, n: fa(usage.count), size: formatSize(usage.bytes) })
+              : t("stt.record.keepHint")
+          }
+          control={
+            <>
+              <Select
+                value={String(stt.recordKeepDays)}
+                onValueChange={(v) => updateSttSettings({ recordKeepDays: Number(v) })}
+              >
+                <SelectTrigger className="min-w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {RECORD_KEEP_DAYS.map((d) => (
+                    <SelectItem key={d} value={String(d)}>
+                      {t(`stt.record.keepDays.${d}` as "stt.record.keepDays.0")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          }
+        />
       </Section>
       <Section title={t("stt.record.groups.sound")}>
-        <Row label={t("stt.record.denoise")} hint={t("stt.record.denoiseHint")} htmlFor="rec-denoise">
-          <Switch
-            id="rec-denoise"
-            checked={stt.recordDenoise}
-            onCheckedChange={(v) => updateSttSettings({ recordDenoise: v })}
-          />
-        </Row>
-        <Row label={t("stt.record.autoGain")} hint={t("stt.record.autoGainHint")} htmlFor="rec-agc">
-          <Switch
-            id="rec-agc"
-            checked={stt.recordAutoGain}
-            onCheckedChange={(v) => updateSttSettings({ recordAutoGain: v })}
-          />
-        </Row>
+        <SettingsRow
+          flush
+          label={t("stt.record.denoise")}
+          description={t("stt.record.denoiseHint")}
+          htmlFor="rec-denoise"
+          control={
+            <>
+              <Switch
+                id="rec-denoise"
+                checked={stt.recordDenoise}
+                onCheckedChange={(v) => updateSttSettings({ recordDenoise: v })}
+              />
+            </>
+          }
+        />
+        <SettingsRow
+          flush
+          label={t("stt.record.autoGain")}
+          description={t("stt.record.autoGainHint")}
+          htmlFor="rec-agc"
+          control={
+            <>
+              <Switch
+                id="rec-agc"
+                checked={stt.recordAutoGain}
+                onCheckedChange={(v) => updateSttSettings({ recordAutoGain: v })}
+              />
+            </>
+          }
+        />
       </Section>
       <Section title={t("stt.record.groups.autoStop")}>
-        <Row label={t("stt.record.autoStopSilence")} hint={t("stt.record.autoStopSilenceHint")} htmlFor="rec-silence">
-          <MinutesInput
-            id="rec-silence"
-            value={stt.autoStopSilenceMin}
-            onChange={(v) => updateSttSettings({ autoStopSilenceMin: v })}
-          />
-        </Row>
-        <Row label={t("stt.record.autoStopMax")} hint={t("stt.record.autoStopMaxHint")} htmlFor="rec-max">
-          <MinutesInput
-            id="rec-max"
-            value={stt.autoStopMaxMin}
-            onChange={(v) => updateSttSettings({ autoStopMaxMin: v })}
-          />
-        </Row>
+        <SettingsRow
+          flush
+          label={t("stt.record.autoStopSilence")}
+          description={t("stt.record.autoStopSilenceHint")}
+          htmlFor="rec-silence"
+          control={
+            <>
+              <MinutesInput
+                id="rec-silence"
+                value={stt.autoStopSilenceMin}
+                onChange={(v) => updateSttSettings({ autoStopSilenceMin: v })}
+              />
+            </>
+          }
+        />
+        <SettingsRow
+          flush
+          label={t("stt.record.autoStopMax")}
+          description={t("stt.record.autoStopMaxHint")}
+          htmlFor="rec-max"
+          control={
+            <>
+              <MinutesInput
+                id="rec-max"
+                value={stt.autoStopMaxMin}
+                onChange={(v) => updateSttSettings({ autoStopMaxMin: v })}
+              />
+            </>
+          }
+        />
       </Section>
     </>
   );
@@ -879,71 +1090,67 @@ export function SttTab() {
   const count = (p: Pane) => (p === "gemini" ? keys.gemini.length : p === "groq" ? keys.groq.length : null);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-section">
       <PageHeader title={t("stt.title")} hint={t("stt.hint")} />
 
-      {!sttAvailable && <p className="text-xs text-destructive">{t("stt.desktopOnly")}</p>}
+      {!sttAvailable && (
+        <Alert variant="info">
+          <Info />
+          <AlertDescription>{t("stt.desktopOnly")}</AlertDescription>
+        </Alert>
+      )}
 
-      <div className="settings-card divide-y divide-border/45 px-4">
-        <Row label={t("stt.engine.label")} hint={t("stt.engine.hint")}>
-          <Select value={engine} onValueChange={(v) => updateSttSettings({ engine: v as SttEngine })}>
-            <SelectTrigger className="min-w-52">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {STT_ENGINES.map((e) => (
-                <SelectItem key={e} value={e}>
-                  {t(`stt.engine.${e}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Row>
+      <div className="panel divide-y divide-border px-card">
+        <SettingsRow
+          flush
+          label={t("stt.engine.label")}
+          description={t("stt.engine.hint")}
+          control={
+            <>
+              <Select value={engine} onValueChange={(v) => updateSttSettings({ engine: v as SttEngine })}>
+                <SelectTrigger className="min-w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {STT_ENGINES.map((e) => (
+                    <SelectItem key={e} value={e}>
+                      {t(`stt.engine.${e}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          }
+        />
       </div>
 
-      <div className="flex flex-col gap-4">
-        <div
-          role="tablist"
-          aria-label={t("stt.panes.aria")}
-          className="flex flex-wrap gap-1 rounded-xl border border-border/60 bg-muted/45 p-1"
-        >
+      <Tabs value={pane} onValueChange={(v) => setPane(v as Pane)} className="@container gap-4">
+        {/* One row at every width: four equal columns; the "in use" label becomes a dot when narrow. */}
+        <TabsList aria-label={t("stt.panes.aria")} className="grid w-full grid-cols-4">
           {PANES.map((p) => {
-            const active = pane === p;
             const n = count(p);
+            const inUse = p !== "record" && p === engine;
             return (
-              <button
-                key={p}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setPane(p)}
-                className={cn(
-                  "flex min-w-28 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                  active
-                    ? "bg-background font-semibold text-foreground shadow-sm ring-1 ring-border"
-                    : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
-                )}
-              >
-                <span>{t(`stt.panes.${p}`)}</span>
+              <TabsTrigger key={p} value={p} className="min-w-0">
+                <span className="truncate">{t(`stt.panes.${p}`)}</span>
                 {n !== null && n > 0 && (
-                  <span className="rounded-full bg-foreground/8 px-1.5 text-[0.7rem] tabular-nums text-muted-foreground">
-                    {fa(n)}
-                  </span>
+                  <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">{fa(n)}</span>
                 )}
-                {p !== "record" && p === engine && (
-                  <span
-                    className="rounded-full bg-primary/12 px-1.5 text-[0.7rem] font-medium text-primary"
-                    title={t("stt.panes.inUse")}
-                  >
-                    {t("stt.panes.inUse")}
-                  </span>
+                {inUse && (
+                  <>
+                    <span className="hidden rounded-full bg-primary/10 px-2 text-xs font-medium text-primary @xl:inline">
+                      {t("stt.panes.inUse")}
+                    </span>
+                    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary @xl:hidden" />
+                    <span className="sr-only @xl:hidden">{t("stt.panes.inUse")}</span>
+                  </>
                 )}
-              </button>
+              </TabsTrigger>
             );
           })}
-        </div>
+        </TabsList>
 
-        <div role="tabpanel" className="flex flex-col gap-5">
+        <TabsContent value={pane} className="flex flex-col gap-4">
           {pane === "gemini" && (
             <>
               <Section title={t("stt.gemini.title")} hint={t("stt.gemini.hint")}>
@@ -953,6 +1160,7 @@ export function SttTab() {
                   reload={reload}
                   dashboardUrl="https://aistudio.google.com/apikey"
                 />
+                <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.freeTierNote")}</p>
               </Section>
               <Section title={t("stt.gemini.modelsTitle")} hint={t("stt.gemini.modelsHint")}>
                 <GeminiModels keyCount={keys.gemini.length} />
@@ -988,8 +1196,8 @@ export function SttTab() {
             </Section>
           )}
           {pane === "record" && <RecordingOptions />}
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

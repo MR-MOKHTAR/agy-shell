@@ -1,0 +1,107 @@
+/* ---------- webview print fallback (shows only the target answer) ---------- */
+#agyshell-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 19mm 19mm 19mm;
+  }
+  html.agyshell-printing,
+  html.agyshell-printing body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html.agyshell-printing body > :not(#agyshell-print-root) {
+    display: none !important;
+  }
+  html.agyshell-printing #agyshell-print-root {
+    display: block !important;
+    font-family: 'Vazirmatn Variable', 'Vazirmatn', Tahoma, sans-serif;
+    font-size: 12pt;
+    line-height: 1.95;
+    color: #111;
+    overflow-wrap: anywhere;
+  }
+  html.agyshell-printing #agyshell-print-root .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12pt;
+    margin: 0 0 14pt;
+    padding: 0 0 6pt;
+    border-bottom: 1px solid #d4d8e0;
+    font-size: 9.5pt;
+    color: #555;
+  }
+  html.agyshell-printing #agyshell-print-root .doc-title {
+    font-weight: 700;
+    color: #1f3a68;
+  }
+  html.agyshell-printing #agyshell-print-root .doc-date {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  html.agyshell-printing #agyshell-print-root p { margin: 0 0 0.65em; }
+  html.agyshell-printing #agyshell-print-root h1,
+  html.agyshell-printing #agyshell-print-root h2,
+  html.agyshell-printing #agyshell-print-root h3,
+  html.agyshell-printing #agyshell-print-root h4,
+  html.agyshell-printing #agyshell-print-root h5,
+  html.agyshell-printing #agyshell-print-root h6 {
+    color: #1f3a68;
+    line-height: 1.5;
+    margin: 1em 0 0.4em;
+    break-after: avoid;
+  }
+  html.agyshell-printing #agyshell-print-root table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 0.5em 0 1em;
+    font-size: 11pt;
+  }
+  html.agyshell-printing #agyshell-print-root th,
+  html.agyshell-printing #agyshell-print-root td {
+    border: 1px solid #999;
+    padding: 4px 8px;
+    vertical-align: top;
+    text-align: start;
+  }
+  html.agyshell-printing #agyshell-print-root th { background: #e8eaf0; }
+  html.agyshell-printing #agyshell-print-root pre {
+    direction: ltr;
+    text-align: left;
+    background: #f4f4f5;
+    padding: 8px 10px;
+    border-radius: 4px;
+    white-space: pre-wrap;
+    font-family: var(--font-mono);
+    font-size: 9.5pt;
+    line-height: 1.5;
+  }
+  html.agyshell-printing #agyshell-print-root code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: #f4f4f5;
+    padding: 0 3px;
+    border-radius: 3px;
+  }
+  html.agyshell-printing #agyshell-print-root pre code { background: none; padding: 0; }
+  html.agyshell-printing #agyshell-print-root blockquote {
+    margin: 0.5em 0 0.9em;
+    padding: 0.1em 1em;
+    border-inline-start: 3px solid #ccd;
+    color: #444;
+  }
+  html.agyshell-printing #agyshell-print-root hr {
+    border: 0;
+    border-top: 1px solid #bbb;
+    margin: 1em 0;
+  }
+  html.agyshell-printing #agyshell-print-root a { color: #1f5bb8; }
+}

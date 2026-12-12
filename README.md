@@ -1,14 +1,48 @@
 # AgyShell
 
-رابط گرافیکی دسکتاپ (Tauri + React + Tailwind + shadcn/ui) برای **Antigravity CLI (`agy`)**:
-تصحیح متن صوتی، رونویسی صوت، ترجمه و وظایف سفارشی با پرامپت‌های قابل ویرایش.
+AgyShell یک برنامهٔ دسکتاپ (Tauri 2 + React 19 + Tailwind v4 + shadcn/ui) برای کار با متن و صوت فارسی، عربی و انگلیسی است. کارهای متنی را با **Antigravity CLI (`agy`)** انجام می‌دهد و برای تبدیل صوت به متن چند موتور دارد. رابط کاربری انگلیسی، فارسی و عربی است و در تنظیمات عوض می‌شود.
 
-> agy باید جداگانه نصب و یک بار با اجرای `agy` در ترمینال وارد حساب شده باشد.
+## کارهایی که می‌کند
+
+- **تصحیح متن** گفتار به نوشتار (از جمله تصحیح کتابی درس‌های حوزوی)، با نمای مقایسهٔ واژه به واژه.
+- **رونویسی صوت** از فایل یا میکروفون، با `agy`، کلیدهای Gemini (از جمله Gemini Transcribe Live 1 برای نوشتن همزمان)، Whisper روی Groq یا موتور محلی بدون اینترنت.
+- **ترجمه** و **خلاصه‌سازی**، پرسش آزاد دربارهٔ پاسخ‌ها و وظیفه‌های سفارشی با پرامپت دلخواه.
+- **خروجی** پاسخ‌ها به Word (`.docx`)، PDF، متن و Markdown با پشتیبانی کامل راست‌به‌چپ.
+
+## نصب
+
+1. آخرین نسخه را از [صفحهٔ Releases](https://github.com/MR-MOKHTAR/agy-shell/releases) بگیرید: لینوکس `.deb`، `.rpm` یا `.AppImage` و ویندوز `.exe` یا `.msi`. برنامه پس از نصب خودش را به‌روز می‌کند.
+2. اگر `agy` نصب نیست، برنامه در صفحهٔ «اتصال به agy» آن را دانلود و نصب می‌کند و ورود به حساب را هم از همان‌جا انجام می‌دهد. تبدیل صوت با Gemini، Groq یا موتور محلی به `agy` نیازی ندارد.
+
+## توسعه
+
+پیش‌نیازها: Node 22، pnpm و Rust (stable). روی لینوکس کتابخانه‌های Tauri هم لازم است:
+
+```bash
+sudo apt-get install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libssl-dev libxdo-dev libasound2-dev
+```
 
 ```bash
 pnpm install
-pnpm tauri dev
+pnpm dev            # فقط رابط کاربری در مرورگر؛ agy شبیه‌سازی می‌شود (صفحهٔ UI Kit: /?ui-kit)
+pnpm tauri dev      # برنامهٔ دسکتاپ کامل
+pnpm tauri build    # ساخت بستهٔ نصب
 ```
 
-پرامپت‌های پیش‌فرض: [`src/lib/tasks.ts`](src/lib/tasks.ts) — جزئیات بیشتر در [`AGENTS.md`](AGENTS.md).
-# agy-shell
+## آزمون‌ها و بررسی‌ها
+
+```bash
+pnpm lint           # نگهبان سیستم طراحی (scripts/check-ui.mjs)
+pnpm typecheck
+pnpm test           # آزمون‌های Vitest
+pnpm build
+cd src-tauri && cargo test
+```
+
+همین بررسی‌ها در GitHub Actions (`.github/workflows/ci.yml`) روی هر push و pull request اجرا می‌شوند. انتشار نسخه فقط از `build.yml` و با push به `main` است.
+
+## مستندات
+
+- [`AGENTS.md`](AGENTS.md): ساختار پروژه، فرمان‌های Tauri و قراردادها (فارسی).
+- [`docs/design-system.md`](docs/design-system.md): سیستم طراحی و قواعد رابط کاربری.
+- پرامپت‌های پیش‌فرض: [`src/lib/tasks.ts`](src/lib/tasks.ts) و [`src/lib/prompts/`](src/lib/prompts/).

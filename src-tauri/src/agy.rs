@@ -191,14 +191,14 @@ pub(crate) fn resolve_bin(bin: Option<&str>) -> Result<PathBuf, String> {
         return if expanded.is_file() {
             Ok(expanded)
         } else {
-            Err(format!("فایل اجرایی پیدا نشد: {}", expanded.display()))
+            Err(format!("not_found: executable not found: {}", expanded.display()))
         };
     }
 
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     which::which_in(&expanded, Some(augmented_path()), cwd).map_err(|_| {
         format!(
-            "«{}» در PATH پیدا نشد. Antigravity CLI را نصب کنید یا مسیر کامل آن را در تنظیمات وارد کنید.",
+            "not_found: `{}` was not found in PATH. Install the Antigravity CLI or enter its full path in Settings.",
             bin
         )
     })
@@ -347,7 +347,7 @@ async fn run_simple_raw(bin: &Path, args: &[&str], timeout: Duration) -> Result<
             let _ = child.kill().await;
             out_task.abort();
             err_task.abort();
-            Err("زمان اجرای فرمان به پایان رسید".to_string())
+            Err("timeout: the command did not finish in time".to_string())
         }
     }
 }
@@ -407,7 +407,7 @@ pub async fn get_quota(bin: Option<String>) -> Result<QuotaInfo, String> {
             || combined.contains("api_key")
             || combined.contains("api key")
         {
-            return Err("این حساب با کلید API وصل است و سهمیه‌ی حساب ندارد".to_string());
+            return Err("api_key_mode: this account is connected with an API key and has no account quota".to_string());
         }
         let msg = match (res.stderr.is_empty(), res.stdout.is_empty()) {
             (false, true) => res.stderr,
@@ -417,8 +417,8 @@ pub async fn get_quota(bin: Option<String>) -> Result<QuotaInfo, String> {
         };
         return Err(if msg.is_empty() {
             format!(
-                "دریافت سهمیه ناموفق بود (کد {})",
-                res.code.map_or_else(|| "نامشخص".to_string(), |c| c.to_string())
+                "quota_failed: could not get the quota (exit code {})",
+                res.code.map_or_else(|| "unknown".to_string(), |c| c.to_string())
             )
         } else {
             msg
@@ -434,11 +434,11 @@ fn parse_quota(out: &str) -> Result<QuotaInfo, String> {
         if let Some(cmd) = obj.get("command") {
             let data = match cmd.get("data") {
                 Some(d) if d.is_object() => d.clone(),
-                _ => return Some(Err("خروجی سهمیه‌ی agy فاقد اطلاعات command.data است".to_string())),
+                _ => return Some(Err("quota_failed: agy's quota output has no command.data".to_string())),
             };
             return Some(
                 serde_json::from_value::<QuotaInfo>(data)
-                    .map_err(|e| format!("خواندن اطلاعات سهمیه ناموفق بود: {e}")),
+                    .map_err(|e| format!("quota_failed: could not read the quota data: {e}")),
             );
         }
         let err_msg = obj
@@ -457,10 +457,10 @@ fn parse_quota(out: &str) -> Result<QuotaInfo, String> {
         None
     };
 
-    if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) {
-        if let Some(res) = extract(v) {
-            return res;
-        }
+    if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed)
+        && let Some(res) = extract(v)
+    {
+        return res;
     }
 
     for line in trimmed.lines() {
@@ -468,14 +468,14 @@ fn parse_quota(out: &str) -> Result<QuotaInfo, String> {
         if line.is_empty() {
             continue;
         }
-        if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
-            if let Some(res) = extract(v) {
-                return res;
-            }
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(line)
+            && let Some(res) = extract(v)
+        {
+            return res;
         }
     }
 
-    Err("خروجی سهمیه‌ی agy قابل خواندن نبود".to_string())
+    Err("quota_failed: could not read agy's quota output".to_string())
 }
 
 // ---------------------------------------------------------------------------
@@ -910,7 +910,7 @@ pub async fn spawn_run(running: RunningMap, req: RunRequest, sink: Sink) -> Resu
         .stderr(Stdio::piped());
     if let Some(cwd) = req.cwd.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
         if !Path::new(cwd).is_dir() {
-            return Err(format!("پوشه کاری وجود ندارد: {cwd}"));
+            return Err(format!("cwd_missing: the working folder does not exist: {cwd}"));
         }
         cmd.current_dir(cwd);
     } else if let Some(home) = home_dir() {
@@ -919,7 +919,7 @@ pub async fn spawn_run(running: RunningMap, req: RunRequest, sink: Sink) -> Resu
     #[cfg(unix)]
     cmd.process_group(0);
 
-    let mut child = cmd.spawn().map_err(|e| format!("اجرای agy ناموفق بود: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| format!("spawn_failed: could not start agy: {e}"))?;
     let pid = child.id();
 
     let display_cmd = std::iter::once(bin.display().to_string())
@@ -934,24 +934,24 @@ pub async fn spawn_run(running: RunningMap, req: RunRequest, sink: Sink) -> Resu
         .join(" ");
     sink(RunEvent::Started { pid, command: display_cmd });
 
-    if use_stdin {
-        if let Some(mut stdin) = child.stdin.take() {
-            let line = serde_json::json!({
-                "event": "user",
-                "message": { "content": req.prompt }
-            })
-            .to_string()
-                + "\n";
-            let ch = sink.clone();
-            tokio::spawn(async move {
-                if let Err(e) = stdin.write_all(line.as_bytes()).await {
-                    ch(RunEvent::Error { message: format!("stdin: {e}") });
-                }
-                // Closing stdin ends the streaming session after this turn.
-                let _ = stdin.shutdown().await;
-                drop(stdin);
-            });
-        }
+    if use_stdin
+        && let Some(mut stdin) = child.stdin.take()
+    {
+        let line = serde_json::json!({
+            "event": "user",
+            "message": { "content": req.prompt }
+        })
+        .to_string()
+            + "\n";
+        let ch = sink.clone();
+        tokio::spawn(async move {
+            if let Err(e) = stdin.write_all(line.as_bytes()).await {
+                ch(RunEvent::Error { message: format!("stdin: {e}") });
+            }
+            // Closing stdin ends the streaming session after this turn.
+            let _ = stdin.shutdown().await;
+            drop(stdin);
+        });
     }
 
     let (cancel_tx, cancel_rx) = oneshot::channel::<()>();
@@ -1032,17 +1032,18 @@ pub async fn spawn_run(running: RunningMap, req: RunRequest, sink: Sink) -> Resu
 /// Gracefully stop a run: SIGINT to the process group first (agy reports
 /// `INTERRUPTED`), then a hard kill if it doesn't exit quickly.
 async fn terminate(child: &mut tokio::process::Child) {
+    // The child leads its own process group (`process_group(0)` at spawn), so its id is the
+    // group id. Signal the group directly: shelling out to `kill -INT -<pid>` depends on how
+    // the system's `kill` parses a negative id, and can hit the caller's own group.
     #[cfg(unix)]
-    if let Some(pid) = child.id() {
-        let _ = std::process::Command::new("kill")
-            .args(["-INT", &format!("-{pid}")])
-            .status();
+    if let Some(pgid) = child.id().and_then(|id| libc::pid_t::try_from(id).ok()).filter(|&id| id > 1) {
+        // SAFETY: killpg only sends a signal to the given process group.
+        unsafe { libc::killpg(pgid, libc::SIGINT) };
         if tokio::time::timeout(Duration::from_secs(4), child.wait()).await.is_ok() {
             return;
         }
-        let _ = std::process::Command::new("kill")
-            .args(["-KILL", &format!("-{pid}")])
-            .status();
+        // SAFETY: as above.
+        unsafe { libc::killpg(pgid, libc::SIGKILL) };
     }
     let _ = child.kill().await;
 }
@@ -1061,13 +1062,36 @@ fn shell_quote(s: &str) -> String {
 // Small file helpers (text in / text out)
 // ---------------------------------------------------------------------------
 
+/// Largest text file `read_text_file` reads.
+const MAX_TEXT_FILE_BYTES: u64 = 20 * 1024 * 1024;
+
 #[tauri::command]
 pub async fn read_text_file(path: String) -> Result<String, String> {
-    let bytes = tokio::fs::read(&path).await.map_err(|e| e.to_string())?;
-    if bytes.len() > 20 * 1024 * 1024 {
-        return Err("فایل بیش از حد بزرگ است (حداکثر ۲۰ مگابایت)".into());
+    // Check the size before reading, so a huge file is never loaded into memory.
+    let meta = tokio::fs::metadata(&path).await.map_err(|e| e.to_string())?;
+    if meta.len() > MAX_TEXT_FILE_BYTES {
+        return Err("file_too_large: the file is larger than 20 MB".into());
     }
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    let bytes = tokio::fs::read(&path).await.map_err(|e| e.to_string())?;
+    Ok(decode_text(&bytes))
+}
+
+/// Decodes a text file: UTF-16 (LE or BE) when it starts with that byte-order mark, otherwise
+/// UTF-8 with any byte-order mark removed. Invalid sequences become U+FFFD.
+fn decode_text(bytes: &[u8]) -> String {
+    let utf16 = |rest: &[u8], le: bool| -> String {
+        let units: Vec<u16> = rest
+            .chunks_exact(2)
+            .map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) })
+            .collect();
+        String::from_utf16_lossy(&units)
+    };
+    match bytes {
+        [0xFF, 0xFE, rest @ ..] => utf16(rest, true),
+        [0xFE, 0xFF, rest @ ..] => utf16(rest, false),
+        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
+        _ => String::from_utf8_lossy(bytes).into_owned(),
+    }
 }
 
 #[tauri::command]
@@ -1140,9 +1164,43 @@ mod tests {
 
     #[test]
     fn rejects_invalid_quota() {
-        assert!(parse_quota("not json at all").is_err());
-        assert!(parse_quota("{}").is_err());
-        assert!(parse_quota(r#"{"command":{}}"#).is_err());
+        assert!(parse_quota("not json at all").unwrap_err().starts_with("quota_failed: "));
+        assert!(parse_quota("{}").unwrap_err().starts_with("quota_failed: "));
+        assert!(parse_quota(r#"{"command":{}}"#).unwrap_err().starts_with("quota_failed: "));
+    }
+
+    #[test]
+    fn unknown_bin_is_not_found_in_english() {
+        let err = resolve_bin(Some("agy-definitely-missing-xyz")).unwrap_err();
+        assert!(err.starts_with("not_found: "), "{err}");
+        assert!(err.contains("agy-definitely-missing-xyz"));
+        assert!(err.is_ascii(), "{err}");
+    }
+
+    #[test]
+    fn decodes_text_files() {
+        assert_eq!(decode_text(b"plain"), "plain");
+        assert_eq!(decode_text("\u{FEFF}سلام".as_bytes()), "سلام");
+        let le: Vec<u8> = [0xFF, 0xFE].into_iter().chain("hé س".encode_utf16().flat_map(u16::to_le_bytes)).collect();
+        assert_eq!(decode_text(&le), "hé س");
+        let be: Vec<u8> = [0xFE, 0xFF].into_iter().chain("hé س".encode_utf16().flat_map(u16::to_be_bytes)).collect();
+        assert_eq!(decode_text(&be), "hé س");
+        assert_eq!(decode_text(&[0x66, 0xFF, 0x6F]), "f\u{FFFD}o");
+    }
+
+    #[tokio::test]
+    async fn read_text_file_checks_size_first_and_strips_bom() {
+        let dir = std::env::temp_dir().join(format!("agyshell-read-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let small = dir.join("small.txt");
+        std::fs::write(&small, b"\xEF\xBB\xBFhello").unwrap();
+        assert_eq!(read_text_file(small.display().to_string()).await.unwrap(), "hello");
+        let big = dir.join("big.txt");
+        let f = std::fs::File::create(&big).unwrap();
+        f.set_len(MAX_TEXT_FILE_BYTES + 1).unwrap();
+        let err = read_text_file(big.display().to_string()).await.unwrap_err();
+        assert!(err.starts_with("file_too_large: "), "{err}");
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
@@ -1419,6 +1477,7 @@ mod tests {
             let (tx, _rx) = mpsc::unbounded_channel();
             let sink: Sink = Arc::new(move |ev| tx.send(ev).is_ok());
             let err = spawn_run(RunningMap::default(), r, sink).await.unwrap_err();
+            assert!(err.starts_with("not_found: "), "{err}");
             assert!(err.contains("/nonexistent/agy"));
         }
 
@@ -1532,7 +1591,7 @@ mod tests {
             assert!(t.elapsed() < Duration::from_secs(3), "SIGINT should stop it quickly");
             let res = json_events(&evs, "result");
             assert_eq!(res.last().unwrap()["result"]["status"], "INTERRUPTED");
-            assert_eq!(exit(&evs).1, true);
+            assert!(exit(&evs).1);
         }
 
         #[tokio::test]
@@ -1556,7 +1615,8 @@ mod tests {
             r.cwd = Some("/definitely/not/here".into());
             let (tx, _rx) = mpsc::unbounded_channel();
             let sink: Sink = Arc::new(move |ev| tx.send(ev).is_ok());
-            assert!(spawn_run(RunningMap::default(), r, sink).await.is_err());
+            let err = spawn_run(RunningMap::default(), r, sink).await.unwrap_err();
+            assert!(err.starts_with("cwd_missing: "), "{err}");
         }
     }
 }

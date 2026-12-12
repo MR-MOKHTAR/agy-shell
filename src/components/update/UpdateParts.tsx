@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Spinner } from "@/components/ui/spinner";
 import { fa } from "@/lib/rtl";
+import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,7 +17,7 @@ export function UpdateIconTile({ children, className }: { children: ReactNode; c
   return (
     <div
       className={cn(
-        "grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/12 text-primary ring-1 ring-primary/20 ring-inset",
+        "grid size-control-lg shrink-0 place-items-center rounded-lg bg-primary/10 text-primary",
         "*:[svg:not([class*='size-'])]:size-5",
         className,
       )}
@@ -29,14 +30,14 @@ export function UpdateIconTile({ children, className }: { children: ReactNode; c
 /** "1.2.0 → 1.3.0" as two chips, always left to right so the arrow points to the new version. */
 export function VersionChange({ from, to, className }: { from?: string | null; to: string; className?: string }) {
   return (
-    <span dir="ltr" className={cn("inline-flex items-center gap-1.5 font-mono text-[0.72rem] leading-none", className)}>
+    <span dir="ltr" className={cn("inline-flex items-center gap-2 font-mono text-xs leading-none", className)}>
       {from && (
         <>
-          <span className="rounded-md bg-foreground/7 px-1.5 py-1 text-muted-foreground">{from}</span>
-          <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground/70" />
+          <span className="rounded-md bg-muted px-2 py-1 text-muted-foreground">{from}</span>
+          <ArrowRight aria-hidden="true" className="size-4 text-muted-foreground" />
         </>
       )}
-      <span className="rounded-md bg-primary/14 px-1.5 py-1 font-semibold text-primary">{to}</span>
+      <span className="rounded-md bg-primary/10 px-2 py-1 font-semibold text-primary">{to}</span>
     </span>
   );
 }
@@ -76,19 +77,19 @@ export function DownloadMeter({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2.5 rounded-2xl border p-4",
+        "flex flex-col gap-2 rounded-lg border p-4",
         state === "error"
-          ? "border-destructive/35 bg-destructive/6"
+          ? "border-destructive/30 bg-destructive/10"
           : state === "done"
-            ? "border-success/30 bg-success/6"
+            ? "border-success/30 bg-success/10"
             : "border-primary/20 bg-primary/5",
         className,
       )}
     >
       <div className="flex items-end justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-foreground">
-          {state === "active" && <Spinner className="size-3.5 shrink-0 text-primary" />}
-          {state === "done" && <CheckCircle2 className="size-3.5 shrink-0 text-success" />}
+          {state === "active" && <Spinner className="size-4 shrink-0 text-primary" />}
+          {state === "done" && <CheckCircle2 className="size-4 shrink-0 text-success" />}
           <span className="truncate">{label}</span>
         </div>
         {shown !== null && (
@@ -103,30 +104,14 @@ export function DownloadMeter({
         )}
       </div>
 
-      <div
-        className={cn(
-          "h-2.5 w-full overflow-hidden rounded-full bg-foreground/10",
-          shown === null && state === "active" && "progress-indeterminate",
-        )}
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={shown ?? undefined}
-      >
-        {shown !== null && (
-          <div
-            className={cn(
-              "meter-fill h-full rounded-full transition-[width] duration-300",
-              state === "error" ? "bg-destructive/70" : state === "done" ? "bg-success" : "bg-primary",
-              state === "active" && "is-active",
-            )}
-            style={{ width: `${shown}%` }}
-          />
-        )}
-      </div>
+      <Progress
+        value={shown}
+        tone={state === "error" ? "destructive" : state === "done" ? "success" : "primary"}
+        className="h-2"
+      />
 
       {stats.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.7rem] leading-4 text-muted-foreground tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs leading-4 text-muted-foreground tabular-nums">
           {stats.map((s) => (
             <span key={s}>{s}</span>
           ))}
@@ -134,7 +119,7 @@ export function DownloadMeter({
       )}
 
       {note && (
-        <p className={cn("text-[0.7rem] leading-4", noteTone === "warning" ? "text-warning" : "text-muted-foreground")}>
+        <p className={cn("text-xs leading-4", noteTone === "warning" ? "text-warning" : "text-muted-foreground")}>
           {note}
         </p>
       )}
