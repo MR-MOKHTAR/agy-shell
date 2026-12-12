@@ -204,7 +204,7 @@
     }
   },
   "chat": {
-    "welcomeSubtitle": "تصحیح متن، رونویسی صوت، ترجمه و خلاصه‌سازی با <cli>Antigravity CLI</cli>",
+    "welcomeSubtitle": "تصحیح، ترجمه و خلاصهٔ متن با <cli>agy</cli>؛ رونویسی صوت با <cli>agy</cli>، <cli>Gemini</cli>، <cli>Whisper</cli> روی <cli>Groq</cli> یا موتور محلی بدون اینترنت، و نوشتن زنده هم‌زمان با ضبط",
     "closedBeforeFinish": "برنامه پیش از پایان پاسخ بسته شد",
     "followUpHint": {
       "sendingWithTask": "پیام با کار «{{task}}» فرستاده می‌شود.",

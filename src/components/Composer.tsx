@@ -15,7 +15,6 @@ import { AttachmentChip, DropOverlay } from "@/components/Attachments";
 import { Chip } from "@/components/Chip";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
-import { QuotaRingButton } from "@/components/QuotaIndicator";
 import { RecordBar, RecordButton } from "@/components/RecordBar";
 import { useRecorder } from "@/lib/stt/recorder";
 import { SttEnginePicker } from "@/components/SttEnginePicker";
@@ -345,10 +344,7 @@ export function Composer({ large = false }: { large?: boolean }) {
           {usesOtherEngine ? (
             <SttModelPicker />
           ) : (
-            <>
-              <ModelPicker variant="plain" />
-              <QuotaRingButton />
-            </>
+            <ModelPicker variant="plain" />
           )}
         </div>
       </div>

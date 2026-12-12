@@ -204,7 +204,7 @@
     }
   },
   "chat": {
-    "welcomeSubtitle": "Proofread text, transcribe audio, translate, and summarize with <cli>Antigravity CLI</cli>",
+    "welcomeSubtitle": "Proofread, translate, and summarize with <cli>agy</cli>. Transcribe audio with <cli>agy</cli>, <cli>Gemini</cli>, <cli>Whisper</cli> on <cli>Groq</cli>, or an offline local engine, even live as you record",
     "closedBeforeFinish": "App was closed before the response finished",
     "followUpHint": {
       "sendingWithTask": "Sending with \"{{task}}\".",

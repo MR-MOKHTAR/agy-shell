@@ -232,7 +232,7 @@
     }
   },
   "chat": {
-    "welcomeSubtitle": "تصحيح النصوص وتفريغ الصوتيات والترجمة والتلخيص عبر <cli>Antigravity CLI</cli>",
+    "welcomeSubtitle": "تصحيح النصوص وترجمتها وتلخيصها عبر <cli>agy</cli>؛ وتفريغ الصوت عبر <cli>agy</cli> و<cli>Gemini</cli> و<cli>Whisper</cli> على <cli>Groq</cli> أو محرك محلي بلا إنترنت، وكتابة مباشرة أثناء التسجيل",
     "closedBeforeFinish": "أُغلق التطبيق قبل اكتمال الرد",
     "followUpHint": {
       "sendingWithTask": "ستُرسل الرسالة بمهمة «{{task}}».",
