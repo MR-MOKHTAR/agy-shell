@@ -96,10 +96,8 @@ function SendButton({ ready }: { ready: boolean }) {
           onClick={() => void runFromComposer()}
           aria-label={t("composer.run")}
           className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95",
-            ready
-              ? "bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
-              : "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+            "grid size-8 shrink-0 place-items-center rounded-lg bg-primary-solid text-primary-foreground transition-[opacity,background-color] outline-none hover:bg-primary-solid/90 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95",
+            !ready && "opacity-60 hover:opacity-100",
           )}
         >
           <CornerDownLeft className="size-4" strokeWidth={2.1} />
