@@ -4,7 +4,7 @@ import "@fontsource-variable/geist-mono"
 import "./index.css"
 import "./i18n"
 
-import { StrictMode } from "react"
+import { StrictMode, lazy, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 
 import App from "./App"
@@ -21,8 +21,20 @@ if (inTauri) {
   })
 }
 
+// Dev-only component gallery (see docs/design-system.md): `pnpm dev` then `/?ui-kit`, or a standalone
+// kit build with `VITE_UI_KIT=1 pnpm vite build` (for screenshots). Tree-shaken from normal builds.
+const showUiKit =
+  import.meta.env.VITE_UI_KIT === "1" || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("ui-kit"))
+const UiKit = showUiKit ? lazy(() => import("./dev/UiKit")) : null
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    {UiKit ? (
+      <Suspense fallback={null}>
+        <UiKit />
+      </Suspense>
+    ) : (
+      <App />
+    )}
   </StrictMode>,
 )

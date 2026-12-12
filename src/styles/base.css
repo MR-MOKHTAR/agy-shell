@@ -64,3 +64,21 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Sonner toasts take the theme's popover surface (see src/components/ui/sonner.tsx). */
+.toaster {
+  --normal-bg: var(--popover);
+  --normal-text: var(--popover-foreground);
+  --normal-border: var(--border);
+  --border-radius: var(--radius);
+  --width: 22rem;
+  font-family: var(--font-ui);
+}
+.toaster .cn-toast {
+  box-shadow: var(--overlay-shadow);
+  font-size: var(--text-sm);
+  gap: 0.5rem;
+}
+.toaster .cn-toast [data-description] {
+  color: var(--muted-foreground);
+}

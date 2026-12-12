@@ -35,7 +35,7 @@
   position: absolute;
   inset-block: 0;
   width: 40%;
-  background: var(--primary);
+  background: currentColor;
   border-radius: inherit;
   animation: indeterminate 1.4s ease-in-out infinite;
 }

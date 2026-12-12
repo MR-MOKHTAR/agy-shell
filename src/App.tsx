@@ -246,7 +246,6 @@ export default function App() {
           position={isRtl ? "bottom-left" : "bottom-right"}
           offset={isRtl ? { bottom: 24, left: 24 } : { bottom: 24, right: 24 }}
           dir={dir}
-          richColors
           closeButton
         />
       </TooltipProvider>

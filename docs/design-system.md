@@ -56,8 +56,8 @@ Every text pair (foreground on its surface, muted text, status colors) passes WC
 | `text-xs` | 12px | Captions, badges, shortcuts |
 | `text-sm` | 14px | Body text, controls (default) |
 | `text-base` | 16px | Section titles, emphasised body |
-| `text-lg` | 18px | Dialog titles |
-| `text-2xl` | 24px | Page titles |
+| `text-lg` | 18px | Page and dialog titles |
+| `text-2xl` | 24px | Large display text only (welcome screen, big numbers) |
 
 Weights: `font-normal` 400, `font-medium` 500, `font-semibold` 600. No other sizes or weights exist; the defaults were reset so `text-xl`, `font-bold` and friends do nothing.
 

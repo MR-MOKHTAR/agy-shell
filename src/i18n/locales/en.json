@@ -17,7 +17,13 @@
       "copiedResponse": "Response copied to clipboard",
       "copyFailed": "Copy failed",
       "dropSingleFile": "Drop one file at a time. Folders and multiple files aren't supported."
-    }
+    },
+    "loading": "Loading",
+    "close": "Close",
+    "retry": "Try again",
+    "more": "More",
+    "previous": "Previous",
+    "next": "Next"
   },
   "units": {
     "bytes_one": "{{n}} B",
@@ -1354,5 +1360,8 @@
       "markers": "Markers",
       "empty": "Start speaking; the text appears here."
     }
+  },
+  "states": {
+    "errorTitle": "Something went wrong"
   }
 }
