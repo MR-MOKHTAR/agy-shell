@@ -95,7 +95,7 @@ Avoid half steps (`gap-1.5`, `py-2.5`) in feature code.
 
 ## Direction and language
 
-- English (LTR), Persian and Arabic (RTL) through react-i18next (`src/locales`). Every UI string goes through `t()`.
+- English (LTR), Persian and Arabic (RTL) through react-i18next (`src/i18n/locales/{en,fa,ar}.json`, with English as the fallback language). Every UI string goes through `t()`.
 - `<html lang dir>` follows the current language; `DirectionProvider` feeds Radix.
 - Use logical utilities only: `ms-* me-* ps-* pe-* start-* end-* text-start text-end border-s border-e rounded-s rounded-e`. Never `ml- mr- pl- pr- left- right- text-left text-right`.
 - Icons that point somewhere (chevrons, arrows, "back", panel toggles) get `rtl:rotate-180`.
@@ -113,11 +113,20 @@ App components (`src/components/app`):
 | `TitleBar` | Draggable frameless window bar with start / center / end slots |
 | `PageHeader`, `PageBody` | Page title, description, actions; padded page body |
 | `EmptyState`, `ErrorState`, `LoadingState` | The three non-data states of any data view |
-| `SettingsSection`, `SettingsRow` | Settings layout: label + description + control |
+| `SettingsSection`, `SettingsRow` | Settings layout: label + description + control. The row is container-aware: side by side when the section is wide, stacked when it is narrow. `stacked` always stacks (wide controls such as a textarea), `flush` drops the row padding inside a card that already has it |
 | `StatusBadge` | success / warning / info / error / neutral pill with icon |
 | `TaskCard` | A long-running task with progress, status and actions |
 | `IconButton` | Icon-only button that always has a tooltip and aria-label |
-| `Chip` | Quiet toolbar button that reads as text until hovered (the pickers under the message box); `tone="primary"`, `shape="icon"` |
+| `Chip` | Quiet toolbar button that reads as text until hovered (the pickers under the message box); `tone="primary"`, `tone="outline"` (a bordered chip that shows `aria-selected`/`aria-pressed`), `shape="icon"` |
+| `ConfirmDialog` | The one "are you sure?" dialog: title, description, a verb on the confirm button, `tone="destructive"` for deleting, optional `secondaryAction` ("Save" in "Discard changes?"). Cancel has focus first. An async `onConfirm` keeps it open with a spinner; throwing keeps it open |
+| `ErrorBoundary` | Catches a render error in its subtree. Fallbacks: `ErrorFallback` (whole app), `SectionErrorFallback` (a page or panel), `DialogErrorFallback` (inside a dialog, with Back), `MessageErrorCard` (one chat message). Each offers Try again and Copy details; pass `resetKeys` to retry when the data changes |
+| `ErrorDetails` | A collapsible "Details" block under an error message, for the raw text a user can copy for a bug report |
+| `MessageAction` | Icon button in a message's action row (copy, retry, edit): ghost, 32px, tooltip on top, `active` for a toggled state |
+| `SplitAction`, `SplitActionPart`, `SplitActionDivider` | Two joined buttons (the action and its menu), as in "Translate ▾" under an answer |
+| `NavItem` | A row in a side list such as the Settings sections; `active` sets `aria-current="page"` |
+| `OptionRow` | A selectable row in a list of choices (`role="radio"` or `"option"`), such as the language list or the Gemini models |
+| `VariableChip` | A `{{variable}}` button with a tooltip that inserts it into a prompt |
+| `SwatchPicker` | A radio group of colour swatches (group colours) |
 
 Settings is a page inside the shell, not a modal: `settings/SettingsPage.tsx` replaces the chat while `settingsOpen` is true, with its own section list. Esc or Back returns to the chat; picking a chat or starting a new one closes it.
 
@@ -145,3 +154,12 @@ Plain and friendly. Buttons are a verb plus an object ("Install update"), with a
 - Inline `style={{…}}` (except dynamic values that have no utility, such as a progress width, with a comment).
 - Physical direction classes: `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`, `border-l`, `border-r`, `rounded-l`, `rounded-r`.
 - Raw palette colors (`bg-gray-100`, `text-emerald-500` …) instead of semantic tokens.
+- Half steps of the spacing scale (`p-1.5`, `gap-0.5`, `mt-2.5` …): use a whole 4px step.
+- Icon sizes off the scale (`size-3.5`, `size-4.5` …): use `size-3`, `size-4` or `size-5`.
+- 28px controls (`h-7`, `size-7`): use `h-control-sm` (32px) or `h-control`.
+- Shadows on surfaces that do not float (`shadow`, `shadow-sm` …): use a border; floating layers use `shadow-overlay`.
+- Radius off the scale (`rounded`, `rounded-xl` …): use `rounded-sm`, `rounded-md`, `rounded-lg` or `rounded-full`.
+- Raw `<button>` (`src/components/app` may use one to build a kit component): use `Button`, `IconButton`, `Chip` or a kit component.
+- A native `title=` tooltip on an element: use `Tooltip`.
+
+Comment and import lines and `*.test.tsx` files are not checked. A line that must break a rule on purpose (an OS caption button, a path shown in full on hover) carries a `ui-lint-allow: <reason>` comment on the same line or the line before.

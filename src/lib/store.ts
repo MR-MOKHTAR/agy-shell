@@ -18,20 +18,6 @@ import {
   withBuiltinTasks,
 } from "./tasks";
 
-export type BackgroundId = "github" | "dracula" | "catppuccin" | "nord" | "one" | "neutral";
-
-const VALID_BACKGROUNDS: ReadonlySet<string> = new Set<BackgroundId>([
-  "github",
-  "dracula",
-  "catppuccin",
-  "nord",
-  "one",
-  "neutral",
-]);
-
-function coerceBackgroundId(id?: string): BackgroundId {
-  return id && VALID_BACKGROUNDS.has(id) ? (id as BackgroundId) : "github";
-}
 export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
 export type SettingsTab =
@@ -61,7 +47,6 @@ export interface Settings {
   extraArgs: string;
   preamble: string;
   theme: ThemeMode;
-  background: BackgroundId;
   uiScale: number;
   uiLanguage: "fa" | "ar" | "en" | "";
   quickTranslateLanguage: string;
@@ -90,7 +75,6 @@ export const DEFAULT_SETTINGS: Settings = {
   extraArgs: "",
   preamble: DEFAULT_PREAMBLE,
   theme: "system",
-  background: "github",
   uiScale: 100,
   uiLanguage: "",
   quickTranslateLanguage: "",
@@ -320,8 +304,13 @@ function cancelRunningMessages(messages: ChatMessage[]): ChatMessage[] {
   );
 }
 
-/** Settings keys of the removed batch/library features, dropped from older saved settings. */
+/**
+ * Settings keys of removed features, dropped from older saved settings: the batch/library
+ * features and the old palette themes (`background`, `backgroundMotion`).
+ */
 const REMOVED_SETTINGS_KEYS = [
+  "background",
+  "backgroundMotion",
   "batchConcurrency",
   "batchDelaySec",
   "batchJitter",
@@ -622,24 +611,7 @@ export const useApp = create<AppState>()(
         if (!persisted || typeof persisted !== "object") return persisted as AppState;
         let next: Partial<AppState> = { ...(persisted as Partial<AppState>) };
         if (next.settings) {
-          const bg = next.settings.background as string | undefined;
-          const coerced = coerceBackgroundId(bg);
-          if (version < 6 || coerced !== bg) {
-            const { backgroundMotion: _dropped, ...rest } = next.settings as Settings & {
-              backgroundMotion?: boolean;
-            };
-            void _dropped;
-            next = {
-              ...next,
-              settings: {
-                ...rest,
-                background: coerced,
-              },
-            };
-          }
-          if (version < 8 && next.settings) {
-            next = { ...next, settings: stripRemovedSettings(next.settings) };
-          }
+          next = { ...next, settings: stripRemovedSettings(next.settings) };
         }
         if (version < 5 && Array.isArray(next.tasks)) {
           next = {
@@ -684,7 +656,6 @@ export const useApp = create<AppState>()(
             ...DEFAULT_SETTINGS,
             ...stripRemovedSettings(p.settings ?? {}),
             ...(isLegacyPreamble(storedPreamble) ? { preamble: DEFAULT_PREAMBLE } : {}),
-            background: coerceBackgroundId(p.settings?.background),
             stt: normalizeSttSettings(p.settings?.stt),
           },
           tasks: mergedTasks,
