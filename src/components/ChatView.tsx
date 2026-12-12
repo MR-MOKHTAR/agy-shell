@@ -52,10 +52,10 @@ function dayLabel(ts: number, lang: string): string {
 const DaySeparator = memo(function DaySeparator({ ts }: { ts: number }) {
   const { i18n: i18nInst } = useTranslation();
   return (
-    <div className="flex items-center justify-center" role="separator">
-      <span className="glass rounded-full px-3 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
-        {dayLabel(ts, i18nInst.language)}
-      </span>
+    <div className="flex items-center gap-3" role="separator">
+      <span className="h-px flex-1 bg-border/40" aria-hidden />
+      <span className="text-[0.625rem] text-muted-foreground/70">{dayLabel(ts, i18nInst.language)}</span>
+      <span className="h-px flex-1 bg-border/40" aria-hidden />
     </div>
   );
 });
@@ -98,7 +98,8 @@ const Messages = memo(function Messages({
   onJumpToMessage: (msgId: string) => void;
 }) {
   return messages.map((m, i) => {
-    const newDay = i === 0 || dayKey(m.timestamp) !== dayKey(messages[i - 1].timestamp);
+    // No date line above the first message: only a change of day is marked, and quietly.
+    const newDay = i > 0 && dayKey(m.timestamp) !== dayKey(messages[i - 1].timestamp);
     return (
       <Fragment key={m.id}>
         {newDay && <DaySeparator ts={m.timestamp} />}

@@ -211,8 +211,9 @@ function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessa
     <div
       role="group"
       aria-label={t("chat.assistant.nextSteps.ariaLabel")}
-      className="mt-2 flex flex-wrap items-center gap-1.5"
+      className="flex flex-wrap items-center gap-0.5"
     >
+      <span className="mx-1.5 h-4 w-px bg-border/60" aria-hidden />
       {items.map(({ kind, task }) => {
         if (kind === "translate") {
           const quickLang = quickTranslateLanguage || task.defaultLanguage || LANGUAGES[0];
@@ -223,8 +224,8 @@ function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessa
             <div
               key={kind}
               className={cn(
-                "inline-flex h-7 items-center overflow-hidden rounded-full border border-border/65 bg-background/45 text-xs font-medium text-muted-foreground transition-colors",
-                !anyRunning && "hover:border-primary/35",
+                "inline-flex h-7 items-center overflow-hidden rounded-lg text-xs text-muted-foreground transition-colors",
+                !anyRunning && "hover:bg-foreground/[0.04]",
                 anyRunning && "opacity-45",
               )}
             >
@@ -233,22 +234,22 @@ function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessa
                 disabled={anyRunning}
                 title={t("chat.assistant.nextSteps.translateTitle", { language: quickLangLabel })}
                 onClick={() => void runQuickAction(sessionId, msg.id, "translate", quickLang)}
-                className="inline-flex h-full items-center gap-1.5 ps-2.5 pe-2 transition-colors outline-none hover:bg-primary/8 hover:text-foreground focus-visible:bg-primary/10 focus-visible:text-foreground disabled:pointer-events-none"
+                className="inline-flex h-full items-center gap-1.5 ps-2 pe-1.5 transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:bg-foreground/8 focus-visible:text-foreground disabled:pointer-events-none"
               >
-                <TaskIcon icon={task.icon} id={task.id} className="size-3.5 text-primary/75" />
+                <TaskIcon icon={task.icon} id={task.id} className="size-3.5" />
                 <span>{t("chat.assistant.nextSteps.translate")}</span>
-                <span className="text-[0.6875rem] text-muted-foreground/80" dir="auto">
+                <span className="text-[0.6875rem] text-muted-foreground/70" dir="auto">
                   {quickLangLabel}
                 </span>
               </button>
-              <span className="h-3.5 w-px bg-border/65" aria-hidden />
+              <span className="h-3.5 w-px bg-border/50" aria-hidden />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild disabled={anyRunning}>
                   <button
                     type="button"
                     disabled={anyRunning}
                     aria-label={t("chat.assistant.nextSteps.chooseLanguageAria")}
-                    className="inline-flex h-full items-center px-1.5 transition-colors outline-none hover:bg-primary/8 hover:text-foreground focus-visible:bg-primary/10 focus-visible:text-foreground disabled:pointer-events-none"
+                    className="inline-flex h-full items-center px-1 transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:bg-foreground/8 focus-visible:text-foreground disabled:pointer-events-none"
                   >
                     <ChevronDown className="size-3 opacity-75" />
                   </button>
@@ -286,9 +287,9 @@ function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessa
             type="button"
             disabled={anyRunning}
             onClick={() => void runQuickAction(sessionId, msg.id, kind)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border/65 bg-background/45 px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:border-primary/35 hover:bg-primary/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-45"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-45"
           >
-            <TaskIcon icon={task.icon} id={task.id} className="size-3.5 text-primary/75" />
+            <TaskIcon icon={task.icon} id={task.id} className="size-3.5" />
             <span>{t(`chat.assistant.nextSteps.${kind}`)}</span>
           </button>
         );
@@ -759,7 +760,7 @@ export const AssistantMessage = memo(function AssistantMessage({
         {finished && (
           <div
             className={cn(
-              "mt-1.5 flex items-center gap-0.5 transition-opacity duration-200",
+              "mt-1.5 flex flex-wrap items-center gap-0.5 transition-opacity duration-200",
               isLatest || diffActive || detailsOpen
                 ? "opacity-100"
                 : "opacity-0 group-hover/answer:opacity-100 focus-within:opacity-100",
@@ -923,6 +924,8 @@ export const AssistantMessage = memo(function AssistantMessage({
             {showSuggest && (
               <SuggestionsToggle open={suggestOpen} onToggle={() => setSuggestOpen((o) => !o)} />
             )}
+
+            {showNextSteps && <NextStepActions sessionId={sessionId} msg={msg} />}
           </div>
         )}
 
@@ -948,8 +951,6 @@ export const AssistantMessage = memo(function AssistantMessage({
             </ActionButton>
           </div>
         )}
-
-        {showNextSteps && <NextStepActions sessionId={sessionId} msg={msg} />}
 
         {showSuggest && <SuggestionsPanel open={suggestOpen} onDone={() => setSuggestOpen(false)} />}
       </div>

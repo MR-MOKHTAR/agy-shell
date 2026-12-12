@@ -179,19 +179,44 @@ export const UserMessage = memo(function UserMessage({
   const languageCode = msg.language ? LANGUAGE_CODE_BY_VALUE[msg.language] : undefined;
   const languageLabel = msg.language ? (languageCode ? t(`languages.${languageCode}`) : msg.language) : undefined;
 
+  // Time, task and the small buttons appear on hover. With no text they sit on the file's own line,
+  // so a recording or file does not leave an empty row under it.
+  const actions = (
+    <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-200 group-hover/user:opacity-100 focus-within:opacity-100">
+      <span className="px-1.5 text-[0.6875rem] text-muted-foreground tabular-nums">{timeOf(msg.timestamp)}</span>
+      {showTaskBadge && (
+        <span className="me-1 rounded-full bg-foreground/5 px-2 py-0.5 text-[0.625rem] font-medium text-muted-foreground">
+          {taskTitle}
+        </span>
+      )}
+      {msg.text && (
+        <SmallAction label={copied ? t("common.copied") : t("common.copy")} onClick={() => void copy()}>
+          {copied ? <Check className="text-success" /> : <Copy />}
+        </SmallAction>
+      )}
+      <SmallAction
+        label={t("chat.userMessage.editAndResend")}
+        disabled={busy}
+        onClick={() => editAndResend(sessionId, msg.id)}
+      >
+        <PencilLine />
+      </SmallAction>
+    </div>
+  );
+
   return (
     <div
       id={`user-msg-${msg.id}`}
       data-user-msg-id={msg.id}
       data-msg-id={msg.id}
-      className="group/user msg-in flex flex-col items-start gap-1.5"
+      className="group/user msg-in -mb-2 flex flex-col items-start gap-1.5"
     >
       {(file || msg.language) && (
-        <div className="flex w-full flex-wrap justify-start gap-1.5">
+        <div className="flex w-full flex-wrap items-center justify-start gap-1.5">
           {file && (
             <span
               title={file.path}
-              className="glass flex max-w-72 items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs"
+              className="flex max-w-72 items-center gap-1.5 rounded-lg border border-border/50 bg-foreground/[0.03] px-2 py-0.5 text-xs text-foreground/85"
             >
               {isAudioFile ? (
                 <AudioLines className="size-3.5 shrink-0 text-primary" />
@@ -216,6 +241,7 @@ export const UserMessage = memo(function UserMessage({
               </span>
             </span>
           )}
+          {!msg.text && actions}
         </div>
       )}
 
@@ -248,26 +274,7 @@ export const UserMessage = memo(function UserMessage({
         </div>
       )}
 
-      <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-200 group-hover/user:opacity-100 focus-within:opacity-100">
-        <span className="px-1.5 text-[0.6875rem] text-muted-foreground tabular-nums">{timeOf(msg.timestamp)}</span>
-        {showTaskBadge && (
-          <span className="me-1 rounded-full bg-foreground/5 px-2 py-0.5 text-[0.625rem] font-medium text-muted-foreground">
-            {taskTitle}
-          </span>
-        )}
-        {msg.text && (
-          <SmallAction label={copied ? t("common.copied") : t("common.copy")} onClick={() => void copy()}>
-            {copied ? <Check className="text-success" /> : <Copy />}
-          </SmallAction>
-        )}
-        <SmallAction
-          label={t("chat.userMessage.editAndResend")}
-          disabled={busy}
-          onClick={() => editAndResend(sessionId, msg.id)}
-        >
-          <PencilLine />
-        </SmallAction>
-      </div>
+      {msg.text && actions}
     </div>
   );
 });
