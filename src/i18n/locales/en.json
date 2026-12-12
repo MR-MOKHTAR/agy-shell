@@ -16,14 +16,17 @@
       "fileReadFailed": "Failed to read file",
       "copiedResponse": "Response copied to clipboard",
       "copyFailed": "Copy failed",
-      "dropSingleFile": "Drop one file at a time. Folders and multiple files aren't supported."
+      "dropSingleFile": "Drop one file at a time. Folders and multiple files aren't supported.",
+      "storageFull": "Couldn't save your chats",
+      "storageFullHint": "Storage is full. Delete a few old chats or export the ones you need."
     },
     "loading": "Loading",
     "close": "Close",
     "retry": "Try again",
     "more": "More",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "undo": "Undo"
   },
   "units": {
     "bytes_one": "{{n}} B",
@@ -285,7 +288,8 @@
         "totalTokens": "Total",
         "toolSteps": "Tool steps ({{n}})",
         "sentPrompt": "Sent prompt",
-        "stderrLog": "stderr log ({{lines}})"
+        "stderrLog": "stderr log ({{lines}})",
+        "model": "Model"
       },
       "dismissNotice": "Dismiss"
     },
@@ -294,7 +298,9 @@
       "added": "+{{n}} added",
       "removed": "−{{n}} removed",
       "noDiff": "No differences found"
-    }
+    },
+    "deletedToast": "Chat deleted",
+    "exchangeDeletedToast": "Message deleted"
   },
   "windowControls": {
     "minimize": "Minimize",

@@ -1,15 +1,7 @@
+import { LogOut } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 
 export function LogoutConfirmDialog() {
@@ -19,21 +11,15 @@ export function LogoutConfirmDialog() {
   const confirmLogoutRequest = useAgyStatus((s) => s.confirmLogoutRequest);
 
   return (
-    <AlertDialog open={open} onOpenChange={(o) => !o && cancelLogoutRequest()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("setup.logout.confirmTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            <Trans i18nKey="setup.logout.confirmDescription" components={{ agy: <bdi dir="ltr" /> }} />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={confirmLogoutRequest}>
-            {t("setup.actions.signOut")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(o) => !o && cancelLogoutRequest()}
+      icon={<LogOut />}
+      tone="destructive"
+      title={t("setup.logout.confirmTitle")}
+      description={<Trans i18nKey="setup.logout.confirmDescription" components={{ agy: <bdi dir="ltr" /> }} />}
+      confirmLabel={t("setup.actions.signOut")}
+      onConfirm={confirmLogoutRequest}
+    />
   );
 }

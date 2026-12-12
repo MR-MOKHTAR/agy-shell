@@ -14,6 +14,7 @@ import {
   type QuickActionKind,
   type QuickActionMeta,
   type StepInfo,
+  flushPersist,
 } from "./store";
 import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset, usesBookishSkill } from "./tasks";
 import {
@@ -379,6 +380,9 @@ export async function ptyKill(id: string): Promise<void> {
   await invoke("pty_kill", { id });
 }
 
+/** How long streamed words wait before they are written into the answer, in ms. */
+const TEXT_DELTA_FLUSH_MS = 80;
+
 /** Transcriptions running on Gemini, Groq or the local engine, by run id. */
 const sttRuns = new Map<string, SttRunControl>();
 
@@ -555,7 +559,7 @@ async function executeTurn({
     effort,
     ...(sttEngine ? { sttEngine } : {}),
     showDiff: !!task.showDiff && !!text.trim(),
-    sourceText: task.showDiff ? text : undefined,
+    // The diff compares against the user message right before this answer (see diffSourceText).
     ...(quickAction ? { quickAction } : {}),
   };
 
@@ -590,15 +594,36 @@ async function executeTurn({
   const patchMsg = (fn: (m: ChatMessage) => Partial<ChatMessage>) =>
     useApp.getState().patchMessage(targetSessionId, assistantMsgId, fn);
 
+  // Streamed words are gathered for a moment and written together, so a fast answer
+  // updates the store a dozen times a second instead of once per word.
+  let pendingDelta = "";
+  let deltaTimer: ReturnType<typeof setTimeout> | null = null;
+  const flushDelta = () => {
+    if (deltaTimer !== null) {
+      clearTimeout(deltaTimer);
+      deltaTimer = null;
+    }
+    if (!pendingDelta) return;
+    const chunk = pendingDelta;
+    pendingDelta = "";
+    patchMsg((m) => (m.status === "running" ? { text: m.text + chunk } : {}));
+  };
+  const queueDelta = (delta: string) => {
+    pendingDelta += delta;
+    if (deltaTimer === null) deltaTimer = setTimeout(flushDelta, TEXT_DELTA_FLUSH_MS);
+  };
+
   let quotaRefreshed = false;
   let autoCorrectTriggered = false;
 
   const finish = (status: MessageStatus, extra: Partial<ChatMessage> = {}) => {
+    flushDelta();
     patchMsg((m) => (m.status === "running" ? { status, finishedAt: Date.now(), ...extra } : {}));
     const cur = useApp.getState().running;
     if (cur?.runId === runId) {
       useApp.getState().setRunning(null);
     }
+    flushPersist();
     if (!quotaRefreshed && !sttEngine) {
       quotaRefreshed = true;
       const appState = useApp.getState();
@@ -697,40 +722,42 @@ async function executeTurn({
       patchMsg((m) => ({ conversationId: convId ?? m.conversationId, model: data.init?.model ?? m.model }));
     } else if (type === "step_update") {
       const s = data.step_update ?? {};
-      patchMsg((m) => {
-        const next: Partial<ChatMessage> = {};
-        if (s.step_type === "agent_response" && typeof s.text_delta === "string") {
-          next.text = m.text + s.text_delta;
-        }
-        if (s.step_type && s.step_type !== "agent_response" && s.step_type !== "user_input") {
+      if (s.step_type === "agent_response" && typeof s.text_delta === "string") {
+        queueDelta(s.text_delta);
+      }
+      if (s.step_type && s.step_type !== "agent_response" && s.step_type !== "user_input") {
+        const step: StepInfo = {
+          index: s.step_index ?? -1,
+          type: s.step_type,
+          state: s.state ?? "",
+          tool: s.tool_name ?? s.tool_info?.name,
+          detail: s.tool_info?.error?.message ?? summarizeTool(s.tool_info),
+          duration: s.duration_seconds,
+        };
+        patchMsg((m) => {
           const prevSteps = m.steps ?? [];
-          const step: StepInfo = {
-            index: s.step_index ?? prevSteps.length,
-            type: s.step_type,
-            state: s.state ?? "",
-            tool: s.tool_name ?? s.tool_info?.name,
-            detail: s.tool_info?.error?.message ?? summarizeTool(s.tool_info),
-            duration: s.duration_seconds,
+          const entry = step.index < 0 ? { ...step, index: prevSteps.length } : step;
+          const i = prevSteps.findIndex((x) => x.index === entry.index);
+          return {
+            steps:
+              i >= 0
+                ? prevSteps.map((x, k) =>
+                    k === i
+                      ? {
+                          ...x,
+                          ...entry,
+                          tool: entry.tool ?? x.tool,
+                          detail: entry.detail ?? x.detail,
+                          duration: entry.duration ?? x.duration,
+                        }
+                      : x,
+                  )
+                : [...prevSteps, entry],
           };
-          const i = prevSteps.findIndex((x) => x.index === step.index);
-          next.steps =
-            i >= 0
-              ? prevSteps.map((x, k) =>
-                  k === i
-                    ? {
-                        ...x,
-                        ...step,
-                        tool: step.tool ?? x.tool,
-                        detail: step.detail ?? x.detail,
-                        duration: step.duration ?? x.duration,
-                      }
-                    : x,
-                )
-              : [...prevSteps, step];
-        }
-        return next;
-      });
+        });
+      }
     } else if (type === "result") {
+      flushDelta();
       const res = data.result ?? {};
       const ok = res.status === "SUCCESS";
       const status: MessageStatus = ok
@@ -770,6 +797,7 @@ async function executeTurn({
         if (seenJson) {
           patchMsg((m) => ({ stderr: [...(m.stderr ?? []), `[stdout] ${ev.line}`].slice(-400) }));
         } else {
+          flushDelta();
           patchMsg((m) => ({ text: m.text + ev.line + "\n" }));
         }
         break;
@@ -780,6 +808,7 @@ async function executeTurn({
         patchMsg((m) => ({ stderr: [...(m.stderr ?? []), ev.message].slice(-400) }));
         break;
       case "exit":
+        flushDelta();
         if (ev.canceled) {
           finish("canceled");
         } else {

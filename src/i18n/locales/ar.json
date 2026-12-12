@@ -16,14 +16,17 @@
       "fileReadFailed": "تعذّرت قراءة الملف",
       "copiedResponse": "تم نسخ الرد إلى الحافظة",
       "copyFailed": "فشل النسخ",
-      "dropSingleFile": "أفلِت ملفًا واحدًا في كل مرة. لا يُدعم إفلات مجلد أو عدة ملفات معًا."
+      "dropSingleFile": "أفلِت ملفًا واحدًا في كل مرة. لا يُدعم إفلات مجلد أو عدة ملفات معًا.",
+      "storageFull": "تعذّر حفظ محادثاتك",
+      "storageFullHint": "مساحة التخزين ممتلئة. احذف بعض المحادثات القديمة أو صدِّر ما تحتاج إليه."
     },
     "loading": "جارٍ التحميل",
     "close": "إغلاق",
     "retry": "حاول مرة أخرى",
     "more": "المزيد",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "undo": "تراجع"
   },
   "units": {
     "bytes_zero": "{{n}} بايت",
@@ -317,7 +320,8 @@
         "totalTokens": "المجموع",
         "toolSteps": "خطوات الأدوات ({{n}})",
         "sentPrompt": "الأمر المُرسَل",
-        "stderrLog": "سجل stderr ({{lines}})"
+        "stderrLog": "سجل stderr ({{lines}})",
+        "model": "النموذج"
       },
       "dismissNotice": "إغلاق هذه الرسالة"
     },
@@ -326,7 +330,9 @@
       "added": "+ {{n}} مُضاف",
       "removed": "− {{n}} محذوف",
       "noDiff": "لم يُعثر على اختلافات"
-    }
+    },
+    "deletedToast": "حُذفت المحادثة",
+    "exchangeDeletedToast": "حُذفت الرسالة"
   },
   "windowControls": {
     "minimize": "تصغير",

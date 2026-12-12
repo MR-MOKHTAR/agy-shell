@@ -1,7 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { toast } from "sonner";
 import i18n from "@/i18n";
 import type { FileAttachment } from "./io";
+import { createDebouncedStorage } from "./persistStorage";
+import { evictSessions, slimSessionsForStorage } from "./sessions";
 import { DEFAULT_STT_SETTINGS, normalizeSttSettings, type SttSettings } from "./stt/catalog";
 import type { SttProgress } from "./stt/types";
 import {
@@ -254,10 +257,49 @@ interface AppState {
   patchSession: (id: string, fn: (s: ChatSession) => Partial<ChatSession>) => void;
   patchMessage: (sessionId: string, messageId: string, fn: (m: ChatMessage) => Partial<ChatMessage>) => void;
   deleteExchange: (sessionId: string, assistantMsgId: string) => void;
+  /** Puts back a deleted chat at the place it had in the list. */
+  restoreSession: (session: ChatSession, index: number, makeActive: boolean) => void;
+  /** Puts back deleted messages at the place they had in their chat. */
+  restoreMessages: (sessionId: string, messages: ChatMessage[], index: number) => void;
   setRunning: (running: RunningInfo | null) => void;
 }
 
-const MAX_SESSIONS = 150;
+export const MAX_SESSIONS = 150;
+
+type PersistedState = Pick<AppState, "settings" | "tasks" | "taskId" | "sessions" | "languages" | "sidebarOpen">;
+
+/**
+ * Saved state is written at most every 750 ms, and once more when the window hides or a run
+ * ends, so a streaming answer doesn't turn every word into a full write of every chat.
+ */
+const persistStorage = createDebouncedStorage<PersistedState>({
+  delay: 750,
+  prepare: (state) => ({ ...state, sessions: slimSessionsForStorage(state.sessions) }),
+  onQuotaExceeded: () => {
+    toast.error(i18n.t("common.toasts.storageFull"), {
+      description: i18n.t("common.toasts.storageFullHint"),
+    });
+  },
+  onError: (error, op) => console.error(`Saved state ${op} failed`, error),
+});
+
+/** Writes any pending change to saved state now. */
+export function flushPersist() {
+  persistStorage.flush();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", flushPersist);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPersist();
+  });
+}
+
+function cancelRunningMessages(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((m) =>
+    m.status === "running" ? { ...m, status: "canceled" as const, error: i18n.t("chat.closedBeforeFinish") } : m,
+  );
+}
 
 /** Settings keys of the removed batch/library features, dropped from older saved settings. */
 const REMOVED_SETTINGS_KEYS = [
@@ -459,7 +501,11 @@ export const useApp = create<AppState>()(
           const exists = s.sessions.some((x) => x.id === session.id);
           const next = exists
             ? s.sessions.map((x) => (x.id === session.id ? session : x))
-            : [session, ...s.sessions].slice(0, MAX_SESSIONS);
+            : evictSessions([session, ...s.sessions], MAX_SESSIONS, [
+                session.id,
+                s.running?.sessionId,
+                s.activeSessionId,
+              ]);
           return { sessions: next };
         }),
 
@@ -497,11 +543,36 @@ export const useApp = create<AppState>()(
         }
       },
 
+      restoreSession: (session, index, makeActive) =>
+        set((s) => {
+          if (s.sessions.some((x) => x.id === session.id)) return {};
+          const restored = { ...session, messages: cancelRunningMessages(session.messages) };
+          const at = Math.max(0, Math.min(index, s.sessions.length));
+          const sessions = [...s.sessions.slice(0, at), restored, ...s.sessions.slice(at)];
+          return {
+            sessions,
+            ...(makeActive ? { activeSessionId: session.id, settingsOpen: false } : {}),
+          };
+        }),
+
+      restoreMessages: (sessionId, messages, index) =>
+        set((s) => ({
+          sessions: s.sessions.map((x) => {
+            if (x.id !== sessionId) return x;
+            const ids = new Set(x.messages.map((m) => m.id));
+            const missing = cancelRunningMessages(messages.filter((m) => !ids.has(m.id)));
+            if (missing.length === 0) return x;
+            const at = Math.max(0, Math.min(index, x.messages.length));
+            return { ...x, messages: [...x.messages.slice(0, at), ...missing, ...x.messages.slice(at)] };
+          }),
+        })),
+
       setRunning: (running) => set({ running }),
     }),
     {
       name: "agyshell-v2",
       version: 8,
+      storage: persistStorage,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return persisted as AppState;
         let next: Partial<AppState> = { ...(persisted as Partial<AppState>) };
@@ -547,7 +618,7 @@ export const useApp = create<AppState>()(
         }
         return next as AppState;
       },
-      partialize: (s) => ({
+      partialize: (s): PersistedState => ({
         settings: s.settings,
         tasks: s.tasks,
         taskId: s.taskId,
@@ -575,11 +646,7 @@ export const useApp = create<AppState>()(
           taskId: p.taskId && mergedTasks.some((t) => t.id === p.taskId) ? p.taskId : current.taskId,
           sessions: (p.sessions ?? []).map((sess) => ({
             ...sess,
-            messages: sess.messages.map((m) =>
-              m.status === "running"
-                ? { ...m, status: "canceled" as const, error: i18n.t("chat.closedBeforeFinish") }
-                : m,
-            ),
+            messages: cancelRunningMessages(sess.messages),
           })),
         };
       },

@@ -16,14 +16,17 @@
       "fileReadFailed": "خواندن فایل ناموفق بود",
       "copiedResponse": "پاسخ در کلیپ‌بورد کپی شد",
       "copyFailed": "کپی ناموفق بود",
-      "dropSingleFile": "هر بار فقط یک فایل را رها کنید. پوشه و چند فایل با هم پشتیبانی نمی‌شود."
+      "dropSingleFile": "هر بار فقط یک فایل را رها کنید. پوشه و چند فایل با هم پشتیبانی نمی‌شود.",
+      "storageFull": "ذخیرهٔ گفتگوها ممکن نشد",
+      "storageFullHint": "فضای ذخیره پر شده است. چند گفتگوی قدیمی را حذف کنید یا آن‌هایی را که لازم دارید خروجی بگیرید."
     },
     "loading": "در حال بارگذاری",
     "close": "بستن",
     "retry": "دوباره امتحان کنید",
     "more": "بیشتر",
     "previous": "قبلی",
-    "next": "بعدی"
+    "next": "بعدی",
+    "undo": "برگرداندن"
   },
   "units": {
     "bytes_one": "{{n}} بایت",
@@ -285,7 +288,8 @@
         "totalTokens": "مجموع",
         "toolSteps": "مراحل ابزار ({{n}})",
         "sentPrompt": "پرامپت ارسال‌شده",
-        "stderrLog": "گزارش stderr ({{lines}})"
+        "stderrLog": "گزارش stderr ({{lines}})",
+        "model": "مدل"
       },
       "dismissNotice": "بستن این پیام"
     },
@@ -294,7 +298,9 @@
       "added": "+ {{n}} افزوده",
       "removed": "− {{n}} حذف",
       "noDiff": "تفاوتی یافت نشد"
-    }
+    },
+    "deletedToast": "گفتگو حذف شد",
+    "exchangeDeletedToast": "پیام حذف شد"
   },
   "windowControls": {
     "minimize": "کوچک کردن",

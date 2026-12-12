@@ -3,18 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { NONE, PageHeader } from "@/components/settings/shared";
 import { TASK_ICON_LIST, TaskIcon } from "@/components/TaskIcon";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -719,27 +712,16 @@ export function PromptsTab() {
         </div>
       )}
 
-      {/* Confirm delete custom task dialog */}
-      <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>
-              {t("settings.prompts.deleteDialog.title", { name: form ? taskText(form, "name") : "" })}
-            </DialogTitle>
-            <DialogDescription className="leading-6">
-              {t("settings.prompts.deleteDialog.description")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-start">
-            <Button variant="destructive" onClick={handleDelete}>
-              {t("settings.prompts.deleteDialog.confirm")}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmDeleteOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        icon={<Trash2 />}
+        tone="destructive"
+        title={t("settings.prompts.deleteDialog.title", { name: form ? taskText(form, "name") : "" })}
+        description={t("settings.prompts.deleteDialog.description")}
+        confirmLabel={t("settings.prompts.deleteDialog.confirm")}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

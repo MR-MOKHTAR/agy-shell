@@ -45,11 +45,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAgyStatus } from "@/hooks/use-agy-status";
 import { isRtlLang } from "@/i18n";
-import { retryMessage, runQuickAction, sendFollowUp } from "@/lib/agy";
+import { getCachedModels, retryMessage, runQuickAction, sendFollowUp } from "@/lib/agy";
+import { deleteExchangeWithUndo } from "@/lib/chatActions";
 import { exportFormatLabel, openAnswerInWord, saveAnswer } from "@/lib/export/exporting";
 import { copyText } from "@/lib/io";
 import { fa, formatSeconds, formatShortSeconds } from "@/lib/rtl";
+import { diffSourceText } from "@/lib/sessions";
 import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind } from "@/lib/store";
 import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
@@ -462,17 +465,15 @@ function StoppedNote({
 
 /* ─── collapsible CLI details drawer ─── */
 function CliMetaItem({ label, value, mono }: { label: string; value?: string | number; mono?: boolean }) {
-  const { i18n } = useTranslation();
-  const isRtl = isRtlLang(i18n.language);
+  const shown = value == null || value === "" ? "—" : typeof value === "number" ? fa(value) : value;
   return (
-    <div className="min-w-0 rounded-lg bg-muted px-2 py-2">
+    <div className="min-w-0 rounded-lg bg-muted p-2">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
-        className={cn("mt-0.5 truncate text-xs font-medium text-foreground tabular-nums select-text", mono && "font-mono")}
-        dir={mono ? "ltr" : undefined}
-        style={mono ? { textAlign: isRtl ? "right" : "left" } : undefined}
+        className={cn("mt-1 truncate text-xs font-medium text-foreground tabular-nums select-text", mono && "font-mono")}
       >
-        {value == null || value === "" ? "—" : typeof value === "number" ? fa(value) : value}
+        {/* An id reads left to right but sits at the start of the cell in either direction. */}
+        {mono ? <bdi dir="ltr">{shown}</bdi> : shown}
       </dd>
     </div>
   );
@@ -505,6 +506,7 @@ function CliDetailsDrawer({ msg }: { msg: ChatMessage }) {
         {msg.conversationId && (
           <CliMetaItem label={t("chat.assistant.cli.conversationId")} value={msg.conversationId} mono />
         )}
+        {msg.model && <CliMetaItem label={t("chat.assistant.cli.model")} value={msg.model} mono />}
         {msg.effort && (
           <CliMetaItem label={t("chat.assistant.cli.thinkingEffort")} value={effortLabel(msg.effort)} />
         )}
@@ -603,7 +605,10 @@ export const AssistantMessage = memo(function AssistantMessage({
   const tasks = useApp((s) => s.tasks);
   const lastExportFormat = useApp((s) => s.settings.lastExportFormat);
   const sendToComposer = useApp((s) => s.sendToComposer);
-  const deleteExchange = useApp((s) => s.deleteExchange);
+  const models = useAgyStatus((s) => s.models);
+  const diffSource = useApp((s) =>
+    msg.showDiff ? diffSourceText(s.sessions.find((x) => x.id === sessionId)?.messages ?? [], msg) : undefined,
+  );
 
   const docRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
@@ -619,7 +624,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const waiting = live && !hasContent;
   const streaming = live && hasContent;
   const finished = !live && hasContent;
-  const canDiff = !!msg.showDiff && !!msg.sourceText && !!msg.text.trim();
+  const canDiff = !!msg.showDiff && !!diffSource && !!msg.text.trim();
   const diffActive = showDiffView && canDiff;
   const showNextSteps = !live && status === "done" && msg.text.trim().length > 0;
   const showSuggest = SHOW_SUGGESTIONS && hasFree && isLatest && status === "done" && finished;
@@ -634,9 +639,13 @@ export const AssistantMessage = memo(function AssistantMessage({
   const metaParts: React.ReactNode[] = [];
   if (taskTitle) metaParts.push(<span key="task">{taskTitle}</span>);
   if (msg.model) {
+    // agy answers carry the CLI slug; show its readable name (the slug stays in the CLI drawer).
+    const label = msg.sttEngine
+      ? msg.model
+      : ((models.length ? models : getCachedModels()).find((m) => m.slug === msg.model)?.label ?? msg.model);
     metaParts.push(
       <bdi dir="ltr" key="model">
-        {msg.model}
+        {label}
       </bdi>,
     );
   }
@@ -701,7 +710,7 @@ export const AssistantMessage = memo(function AssistantMessage({
                     </div>
                   }
                 >
-                  <DiffView before={msg.sourceText!} after={msg.text.trim()} />
+                  <DiffView before={diffSource!} after={msg.text.trim()} />
                 </Suspense>
               )}
               <div
@@ -941,7 +950,7 @@ export const AssistantMessage = memo(function AssistantMessage({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  onSelect={() => deleteExchange(sessionId, msg.id)}
+                  onSelect={() => void deleteExchangeWithUndo(sessionId, msg.id)}
                 >
                   <Trash2 />
                   {t("chat.assistant.deleteExchange")}
@@ -969,7 +978,7 @@ export const AssistantMessage = memo(function AssistantMessage({
             )}
             <ActionButton
               label={t("chat.assistant.deleteExchange")}
-              onClick={() => deleteExchange(sessionId, msg.id)}
+              onClick={() => void deleteExchangeWithUndo(sessionId, msg.id)}
             >
               <Trash2 />
             </ActionButton>

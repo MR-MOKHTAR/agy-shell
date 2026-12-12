@@ -27,6 +27,8 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { IconButton } from "@/components/app/IconButton";
 import { PageBody, PageHeader } from "@/components/app/PageHeader";
@@ -34,17 +36,6 @@ import { SettingsRow, SettingsSection } from "@/components/app/Settings";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { TaskCard } from "@/components/app/TaskCard";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -173,6 +164,10 @@ const COPY = {
     closeToTray: "Keep running in the tray",
     closeToTrayDesc: "Closing the window hides it instead of quitting.",
     states: "Empty, error and loading",
+    boundaries: "Error boundaries",
+    crash: "Break this part",
+    repair: "Render it again",
+    backToChat: "Back to chat",
     emptyTitle: "No chats yet",
     emptyDesc: "Start a chat to transcribe, translate or summarize your text.",
     newChat: "New chat",
@@ -273,6 +268,10 @@ const COPY = {
     closeToTray: "اجرا در سینی سیستم",
     closeToTrayDesc: "بستن پنجره آن را پنهان می‌کند و برنامه بسته نمی‌شود.",
     states: "حالت خالی، خطا و بارگذاری",
+    boundaries: "مرزهای خطا",
+    crash: "این بخش را خراب کن",
+    repair: "دوباره نمایش بده",
+    backToChat: "بازگشت به گفتگو",
     emptyTitle: "هنوز گفتگویی ندارید",
     emptyDesc: "یک گفتگو شروع کنید تا متن خود را رونویسی، ترجمه یا خلاصه کنید.",
     newChat: "گفتگوی تازه",
@@ -373,6 +372,10 @@ const COPY = {
     closeToTray: "التشغيل في علبة النظام",
     closeToTrayDesc: "إغلاق النافذة يخفيها بدل إنهاء البرنامج.",
     states: "الحالة الفارغة والخطأ والتحميل",
+    boundaries: "حدود الأخطاء",
+    crash: "عطِّل هذا الجزء",
+    repair: "اعرضه من جديد",
+    backToChat: "العودة إلى المحادثة",
     emptyTitle: "لا توجد محادثات بعد",
     emptyDesc: "ابدأ محادثة لنسخ نصك أو ترجمته أو تلخيصه.",
     newChat: "محادثة جديدة",
@@ -890,6 +893,57 @@ function States({ c }: { c: Copy }) {
   );
 }
 
+function ConfirmDemo({ c, defaultOpen }: { c: Copy; defaultOpen: boolean }) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Trash2 />
+        {c.openAlert}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        tone="destructive"
+        icon={<Trash2 />}
+        title={c.alertTitle}
+        description={c.alertDesc}
+        confirmLabel={c.delete}
+        cancelLabel={c.cancel}
+        // Waits a moment so the kit shows the button's loading state.
+        onConfirm={() => new Promise<void>((resolve) => setTimeout(resolve, 800))}
+      />
+    </>
+  );
+}
+
+function Boom(): React.ReactNode {
+  throw new Error("Sample render error from the UI Kit");
+}
+
+function Boundaries({ c }: { c: Copy }) {
+  const [broken, setBroken] = React.useState(false);
+  const sample = { error: new Error("Sample render error from the UI Kit") };
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="flex rounded-lg border border-dashed border-border">
+        <SectionErrorFallback {...sample} onBack={() => toast(c.backToChat)} />
+      </div>
+      <div className="flex flex-col gap-4">
+        <MessageErrorCard {...sample} />
+        <ErrorBoundary resetKeys={[broken]} fallback={(caught) => <MessageErrorCard {...caught} />}>
+          {broken ? <Boom /> : null}
+        </ErrorBoundary>
+        <Row>
+          <Button variant="outline" onClick={() => setBroken((b) => !b)}>
+            {broken ? c.repair : c.crash}
+          </Button>
+        </Row>
+      </div>
+    </div>
+  );
+}
+
 function Overlays({ c, open }: { c: Copy; open: string | null }) {
   return (
     <Row>
@@ -918,27 +972,7 @@ function Overlays({ c, open }: { c: Copy; open: string | null }) {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog defaultOpen={open === "alert"}>
-        <AlertDialogTrigger asChild>
-          <Button variant="outline">
-            <Trash2 />
-            {c.openAlert}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{c.alertTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{c.alertDesc}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{c.cancel}</AlertDialogCancel>
-            <AlertDialogAction variant="destructive">
-              <Trash2 />
-              {c.delete}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDemo c={c} defaultOpen={open === "alert"} />
 
       <DropdownMenu defaultOpen={open === "menu"} modal={false}>
         <DropdownMenuTrigger asChild>
@@ -1084,6 +1118,9 @@ export default function UiKit() {
             </Section>
             <Section title={c.states} className="p-0 border-0 bg-transparent">
               <States c={c} />
+            </Section>
+            <Section title={c.boundaries}>
+              <Boundaries c={c} />
             </Section>
             <Section title={c.overlays}>
               <Overlays c={c} open={open} />

@@ -15,6 +15,7 @@ import { useReducedMotion } from "motion/react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { TaskIcon } from "@/components/TaskIcon";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +38,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { isRtlLang } from "@/i18n";
 import { fa } from "@/lib/rtl";
 import { useApp, type ChatGroup, type ChatSession, type GroupColor } from "@/lib/store";
+import { deleteChatWithUndo } from "@/lib/chatActions";
 import { taskText } from "@/lib/tasks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -66,7 +68,6 @@ const ChatRow = memo(function ChatRow({
   const renameSession = useApp((s) => s.renameSession);
   const togglePin = useApp((s) => s.togglePin);
   const setSessionGroup = useApp((s) => s.setSessionGroup);
-  const deleteSession = useApp((s) => s.deleteSession);
 
   const [renaming, setRenaming] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -137,7 +138,7 @@ const ChatRow = memo(function ChatRow({
           setRenaming(true);
         } else if (e.key === "Delete") {
           e.preventDefault();
-          deleteSession(session.id);
+          void deleteChatWithUndo(session.id);
         }
       }}
       className={cn(
@@ -215,7 +216,7 @@ const ChatRow = memo(function ChatRow({
               {t("sidebar.session.createGroupEllipsis")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => deleteSession(session.id)}>
+            <DropdownMenuItem variant="destructive" onSelect={() => void deleteChatWithUndo(session.id)}>
               <Trash2 />
               {t("sidebar.session.delete")}
             </DropdownMenuItem>
@@ -681,31 +682,16 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
         </DialogContent>
       </Dialog>
 
-      {/* Confirm Clear All Dialog */}
-      <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("sidebar.clearAllDialog.title")}</DialogTitle>
-            <DialogDescription className="leading-7">
-              {t("sidebar.clearAllDialog.description", { count: sessions.length, n: fa(sessions.length) })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-start">
-            <Button
-              variant="destructive"
-              onClick={() => {
-                clearAllSessions();
-                setConfirmClearOpen(false);
-              }}
-            >
-              {t("sidebar.clearAllDialog.confirm")}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmClearOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmClearOpen}
+        onOpenChange={setConfirmClearOpen}
+        tone="destructive"
+        icon={<Trash2 />}
+        title={t("sidebar.clearAllDialog.title")}
+        description={t("sidebar.clearAllDialog.description", { count: sessions.length, n: fa(sessions.length) })}
+        confirmLabel={t("sidebar.clearAllDialog.confirm")}
+        onConfirm={() => clearAllSessions()}
+      />
     </>
   );
 }
