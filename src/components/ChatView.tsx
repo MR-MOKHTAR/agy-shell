@@ -293,7 +293,7 @@ function ComposerDock({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="relative shrink-0 px-4 pt-2 pb-3">
+    <div className="relative shrink-0 px-4 pt-2 pb-6">
       <div className="mx-auto w-full max-w-3xl">
         {!atBottom && (
           <button

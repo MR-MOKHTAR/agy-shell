@@ -91,8 +91,9 @@ const GOAWAY_MARGIN: Duration = Duration::from_secs(2);
 const GOAWAY_DEFAULT: Duration = Duration::from_secs(10);
 /// Quiet blocks kept before speech when no session is open (3 s).
 const LEAD_IN: usize = 30;
-/// A pause this long (1.5 s) before speech starts a new paragraph.
-const PARAGRAPH_BLOCKS: usize = 15;
+/// A pause this long (4 s) before speech starts a new paragraph. Shorter pauses
+/// between phrases keep the text flowing in one paragraph.
+const PARAGRAPH_BLOCKS: usize = 40;
 /// Blocks kept while no session can take them (30 minutes); older ones are dropped.
 const PENDING_MAX: usize = 18_000;
 /// Quiet blocks that make a pause between phrases, for the guessed cover.
@@ -105,6 +106,11 @@ const GRACE: Duration = Duration::from_millis(2_500);
 const FLUSH_WAIT: Duration = Duration::from_secs(10);
 /// Uncovered speech-like audio up to this long (1 s) that got no words is taken for noise.
 const NOISE_BLOCKS: usize = 10;
+/// At the end of the input, speech-like audio without words after the session's last words is
+/// taken as noise when it is this short (3 s)…
+const END_NOISE_BLOCKS: usize = 30;
+/// …and the session gave words within this long before the end.
+const END_ANSWERED: Duration = Duration::from_secs(5);
 /// No message at all for this long while speech is sent: the session is stuck.
 const STALL: Duration = Duration::from_secs(20);
 /// ... and at least this much speech (5 s) went out unanswered.
@@ -980,6 +986,14 @@ impl Core {
             self.confirm(e.upto);
             return Some(true);
         }
+        // The end of the recording: this session heard all of it, in context, and has given its
+        // words. What it left without words is breath or room noise; sending it again to a fresh
+        // session only makes stopping slow and ends in a warning.
+        // It must have been answering right up to the stop, and the rest must be short, so a
+        // session that stopped answering still has its audio sent again.
+        let finish = self.input_done && e.upto == self.captured();
+        let answering = s.heard_words && e.at.saturating_sub(s.last_words) <= END_ANSWERED;
+        let noise = noise || (finish && answering && leftover <= END_NOISE_BLOCKS);
         if !open_turn && (gone || idle >= GRACE) && noise {
             self.confirm(e.upto);
             return Some(true);

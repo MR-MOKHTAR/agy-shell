@@ -37,7 +37,10 @@
     "token_other": "{{n}} توکن",
     "line_one": "{{n}} خط",
     "line_other": "{{n}} خط",
-    "shortSec": "{{n}}s"
+    "shortSec": "{{n}}s",
+    "shortMin": "{{m}}m",
+    "shortMinSec": "{{m}}m {{s}}s",
+    "shortHourMin": "{{h}}h {{m}}m"
   },
   "languages": {
     "fa": "فارسی",
@@ -112,23 +115,23 @@
     "agyDefault": "پیش‌فرض agy",
     "effort": {
       "low": {
-        "label": "کم",
+        "label": "Low",
         "hint": "سریع و سبک؛ مناسب پرسش و پاسخ روزمره"
       },
       "medium": {
-        "label": "متوسط",
+        "label": "Medium",
         "hint": "تعادل میان سرعت و دقت؛ مناسب ترجمه و خلاصه"
       },
       "high": {
-        "label": "زیاد",
+        "label": "High",
         "hint": "دقیق و عمیق؛ مناسب تصحیح و متن‌های حساس"
       },
       "xhigh": {
-        "label": "خیلی زیاد",
+        "label": "Extra High",
         "hint": "بیشترین عمق استدلال؛ زمان پاسخ بیشتر"
       },
       "max": {
-        "label": "حداکثر",
+        "label": "Max",
         "hint": "حداکثر توان تحلیل مدل"
       }
     },
@@ -201,7 +204,7 @@
     }
   },
   "chat": {
-    "welcomeSubtitle": "تصحیح متن، رونویسی صوت، ترجمه و خلاصه‌سازی با <cli>Antigravity CLI</cli>",
+    "welcomeSubtitle": "تصحیح، ترجمه و خلاصهٔ متن با <cli>agy</cli>؛ رونویسی صوت با <cli>agy</cli>، <cli>Gemini</cli>، <cli>Whisper</cli> روی <cli>Groq</cli> یا موتور محلی بدون اینترنت، و نوشتن زنده هم‌زمان با ضبط",
     "closedBeforeFinish": "برنامه پیش از پایان پاسخ بسته شد",
     "followUpHint": {
       "sendingWithTask": "پیام با کار «{{task}}» فرستاده می‌شود.",
@@ -277,7 +280,8 @@
         "toolSteps": "مراحل ابزار ({{n}})",
         "sentPrompt": "پرامپت ارسال‌شده",
         "stderrLog": "گزارش stderr ({{lines}})"
-      }
+      },
+      "dismissNotice": "بستن این پیام"
     },
     "diff": {
       "tooLong": "متن برای نمایش مقایسه بیش از حد طولانی است.",
@@ -1079,11 +1083,17 @@
         "model_missing": "مدلی دانلود نشده است",
         "unsupported": "روی این سیستم پشتیبانی نمی‌شود"
       },
+      "title": {
+        "agy": "agy",
+        "gemini": "Gemini",
+        "groq": "Groq",
+        "local": "موتور محلی"
+      },
       "about": {
-        "agy": "با مدل و پرامپت وظیفه",
-        "gemini": "چند کلید، تعویض خودکار مدل",
-        "groq": "Whisper Large v3 و Turbo",
-        "local": "Cohere Transcribe یا Whisper روی همین رایانه"
+        "agy": "با مدل و پرامپت همین وظیفه، مثل قبل",
+        "gemini": "با کلیدهای Google AI Studio و همان مدلی که انتخاب می‌کنید",
+        "groq": "مدل‌های Whisper Large v3 و Turbo",
+        "local": "بدون اینترنت، با Cohere Transcribe یا Whisper"
       }
     },
     "modelPicker": {

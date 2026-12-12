@@ -763,13 +763,45 @@ fn noise_at_the_end_is_not_sent_again() {
 }
 
 #[test]
+fn stopping_during_noise_ends_promptly_without_a_warning() {
+    // The recording is stopped while the microphone hears 1.4 s of breath or room noise.
+    let mut audio = Vec::new();
+    add(&mut audio, Kind::Quiet, 10, 0.002);
+    add(&mut audio, Kind::Speech, 30, 0.2);
+    add(&mut audio, Kind::Quiet, 3, 0.002);
+    add(&mut audio, Kind::Noise, 14, 0.1);
+    let mut sim = Sim::mic(audio, &[], Server::default());
+    let end_at = sim.end_at;
+    let out = sim.run(1, 2.0);
+    sim.assert_text(&out);
+    assert!(out.failure.is_none(), "{:?}", out.failure);
+    assert_eq!(sim.logs.len(), 1, "the noise was sent to another session");
+    assert!(sim.now <= end_at + secs(4), "stopping took {:?}", sim.now - end_at);
+}
+
+#[test]
+fn an_open_turn_at_the_end_keeps_its_words() {
+    // The last turn never gets its finished text: what was seen live is kept.
+    let srv = Server { slow_end: Some((0, secs(60))), ..Default::default() };
+    let mut audio = Vec::new();
+    add(&mut audio, Kind::Quiet, 10, 0.002);
+    add(&mut audio, Kind::Speech, 30, 0.2);
+    let mut sim = Sim::mic(audio, &[], srv);
+    let end_at = sim.end_at;
+    let out = sim.run(1, 2.0);
+    assert!(!out.text.trim().is_empty(), "the words seen live were lost");
+    assert!(sim.now <= end_at + secs(15), "stopping took {:?}", sim.now - end_at);
+}
+
+#[test]
 fn a_long_pause_starts_a_paragraph() {
     let mut audio = Vec::new();
     add(&mut audio, Kind::Quiet, 10, 0.002);
     add(&mut audio, Kind::Speech, 20, 0.2);
-    add(&mut audio, Kind::Quiet, 8, 0.002);
-    add(&mut audio, Kind::Speech, 20, 0.2);
+    // A 2 s pause between phrases stays in the same paragraph.
     add(&mut audio, Kind::Quiet, 20, 0.002);
+    add(&mut audio, Kind::Speech, 20, 0.2);
+    add(&mut audio, Kind::Quiet, 50, 0.002);
     add(&mut audio, Kind::Speech, 20, 0.2);
     add(&mut audio, Kind::Quiet, 10, 0.002);
     let mut sim = Sim::mic(audio, &[], Server::default());

@@ -65,7 +65,10 @@
     "line_few": "{{n}} أسطر",
     "line_many": "{{n}} سطرًا",
     "line_other": "{{n}} سطر",
-    "shortSec": "{{n}} ث"
+    "shortSec": "{{n}} ث",
+    "shortMin": "{{m}} د",
+    "shortMinSec": "{{m}} د {{s}} ث",
+    "shortHourMin": "{{h}} س {{m}} د"
   },
   "languages": {
     "fa": "الفارسية",
@@ -140,23 +143,23 @@
     "agyDefault": "افتراضي agy",
     "effort": {
       "low": {
-        "label": "منخفض",
+        "label": "Low",
         "hint": "سريع وخفيف؛ مناسب للأسئلة اليومية"
       },
       "medium": {
-        "label": "متوسط",
+        "label": "Medium",
         "hint": "توازن بين السرعة والدقة؛ مناسب للترجمة والتلخيص"
       },
       "high": {
-        "label": "عالٍ",
+        "label": "High",
         "hint": "دقيق وعميق؛ مناسب للتصحيح والنصوص الحساسة"
       },
       "xhigh": {
-        "label": "عالٍ جدًا",
+        "label": "Extra High",
         "hint": "أقصى عمق في الاستدلال؛ وقت استجابة أطول"
       },
       "max": {
-        "label": "الأقصى",
+        "label": "Max",
         "hint": "أقصى قدرة تحليلية للنموذج"
       }
     },
@@ -229,7 +232,7 @@
     }
   },
   "chat": {
-    "welcomeSubtitle": "تصحيح النصوص وتفريغ الصوتيات والترجمة والتلخيص عبر <cli>Antigravity CLI</cli>",
+    "welcomeSubtitle": "تصحيح النصوص وترجمتها وتلخيصها عبر <cli>agy</cli>؛ وتفريغ الصوت عبر <cli>agy</cli> و<cli>Gemini</cli> و<cli>Whisper</cli> على <cli>Groq</cli> أو محرك محلي بلا إنترنت، وكتابة مباشرة أثناء التسجيل",
     "closedBeforeFinish": "أُغلق التطبيق قبل اكتمال الرد",
     "followUpHint": {
       "sendingWithTask": "ستُرسل الرسالة بمهمة «{{task}}».",
@@ -309,7 +312,8 @@
         "toolSteps": "خطوات الأدوات ({{n}})",
         "sentPrompt": "الأمر المُرسَل",
         "stderrLog": "سجل stderr ({{lines}})"
-      }
+      },
+      "dismissNotice": "إغلاق هذه الرسالة"
     },
     "diff": {
       "tooLong": "النص أطول من اللازم لعرض المقارنة.",
@@ -1151,11 +1155,17 @@
         "model_missing": "لم يُنزَّل أي نموذج",
         "unsupported": "غير مدعوم على هذا النظام"
       },
+      "title": {
+        "agy": "agy",
+        "gemini": "Gemini",
+        "groq": "Groq",
+        "local": "محرك محلي"
+      },
       "about": {
-        "agy": "بنموذج المهمة وموجّهها",
-        "gemini": "عدة مفاتيح وتبديل تلقائي للنموذج",
-        "groq": "Whisper Large v3 وTurbo",
-        "local": "Cohere Transcribe أو Whisper على هذا الحاسوب"
+        "agy": "بنموذج المهمة وموجّهها، كما في السابق",
+        "gemini": "بمفاتيح Google AI Studio والنموذج الذي تختاره",
+        "groq": "نماذج Whisper Large v3 وTurbo",
+        "local": "دون إنترنت، بـ Cohere Transcribe أو Whisper"
       }
     },
     "modelPicker": {

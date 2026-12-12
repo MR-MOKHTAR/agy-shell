@@ -33,7 +33,7 @@ function ControlButton({
           disabled={disabled}
           aria-label={label}
           className={cn(
-            "relative grid size-11 shrink-0 place-items-center rounded-full border border-border/60 text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40",
+            "relative grid size-10 shrink-0 place-items-center rounded-full border border-border/60 text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40",
             className,
           )}
         >
@@ -47,10 +47,10 @@ function ControlButton({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col items-center gap-0.5">
+    <span className="flex items-baseline gap-1.5">
       <span className="text-sm font-medium text-foreground tabular-nums">{value}</span>
-      <span className="text-[0.6875rem] text-muted-foreground">{label}</span>
-    </div>
+      <span>{label}</span>
+    </span>
   );
 }
 
@@ -104,9 +104,10 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col" aria-label={t("stt.liveView.aria")}>
-      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-4 px-4 pt-6 pb-4">
-        <header className="flex flex-col items-center gap-3 text-center">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 px-3 pt-3 pb-3 sm:px-5">
+        {/* One compact row: state and model, clock and level, counts. */}
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-1">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             <span
               className={cn(
                 "size-2 shrink-0 rounded-full",
@@ -114,39 +115,36 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
               )}
               aria-hidden
             />
-            <span className={cn(error && "text-destructive")}>{stateText}</span>
+            <span className={cn("truncate", error && "text-destructive")}>{stateText}</span>
             {p && "model" in p && (
               <>
-                <span className="size-1 rounded-full bg-muted-foreground/40" aria-hidden />
-                <bdi dir="ltr">{p.model}</bdi>
+                <span className="size-1 shrink-0 rounded-full bg-muted-foreground/40" aria-hidden />
+                <bdi dir="ltr" className="truncate">
+                  {p.model}
+                </bdi>
               </>
             )}
           </div>
 
-          <span dir="ltr" className="font-mono text-4xl font-light tracking-tight tabular-nums text-foreground">
-            {clock(recordedMs() / 1000)}
-          </span>
-
-          <div className="h-1 w-40 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div
-              className={cn(
-                "h-full rounded-full transition-[width] duration-100",
-                speech && !paused ? "bg-primary" : "bg-muted-foreground/45",
-              )}
-              style={{ width: `${Math.round(meter(recording && !paused ? level : 0) * 100)}%` }}
-            />
+          <div className="flex items-center gap-3">
+            <span dir="ltr" className="font-mono text-xl font-light tracking-tight tabular-nums text-foreground">
+              {clock(recordedMs() / 1000)}
+            </span>
+            <div className="h-1 w-24 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <div
+                className={cn(
+                  "h-full rounded-full transition-[width] duration-100",
+                  speech && !paused ? "bg-primary" : "bg-muted-foreground/45",
+                )}
+                style={{ width: `${Math.round(meter(recording && !paused ? level : 0) * 100)}%` }}
+              />
+            </div>
           </div>
 
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <Stat label={t("stt.liveView.words")} value={fa(words)} />
             <Stat label={t("stt.liveView.markers")} value={fa(markers)} />
           </div>
-
-          {sessionText && (
-            <p role="status" className="min-h-4 text-[0.6875rem] text-muted-foreground/80">
-              <bdi>{sessionText}</bdi>
-            </p>
-          )}
         </header>
 
         <div
@@ -155,7 +153,7 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
           className="answer-card min-h-0 flex-1 overflow-y-auto"
         >
           {msg.text.trim() ? (
-            <p dir="auto" className="text-lg leading-9 break-words whitespace-pre-wrap select-text">
+            <p dir="auto" className="text-[1.0625rem] leading-8 break-words whitespace-pre-wrap select-text">
               {msg.text}
             </p>
           ) : (
@@ -165,6 +163,12 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
             </div>
           )}
         </div>
+
+        {sessionText && (
+          <p role="status" className="-mt-1 truncate px-1 text-center text-[0.6875rem] text-muted-foreground/80">
+            <bdi>{sessionText}</bdi>
+          </p>
+        )}
 
         <div className="flex items-center justify-center gap-3">
           <ControlButton label={t("stt.record.marker")} onClick={addMarker} disabled={!recording}>
@@ -181,7 +185,7 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
             type="button"
             onClick={() => void stopRecordingFromComposer()}
             disabled={!recording}
-            className="flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-opacity outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
+            className="flex h-10 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-opacity outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
           >
             {finishing ? (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
