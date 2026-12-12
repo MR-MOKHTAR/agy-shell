@@ -63,7 +63,7 @@ export function TaskIcon({
 }) {
   const Icon = (ICONS as Record<string, LucideIcon | undefined>)[icon] ?? (icon ? undefined : BY_TASK[id])
   if (Icon) return <Icon className={className} />
-  if (icon) return <span className="text-[1.05em] leading-none">{icon}</span>
+  if (icon) return <span className="text-base leading-none">{icon}</span>
   return <Sparkles className={className} />
 }
 
@@ -71,11 +71,11 @@ export function Logo({ className = "size-9" }: { className?: string }) {
   return (
     <div
       className={cn(
-        "relative grid shrink-0 place-items-center overflow-hidden rounded-xl shadow-sm shadow-black/15 dark:shadow-black/30",
+        "relative grid shrink-0 place-items-center overflow-hidden rounded-lg",
         className,
       )}
     >
-      <img src="/icon.svg" alt="AgyShell" draggable={false} className="size-full scale-[1.145]" />
+      <img src="/icon.svg" alt="AgyShell" draggable={false} className="size-full scale-115" />
     </div>
   )
 }

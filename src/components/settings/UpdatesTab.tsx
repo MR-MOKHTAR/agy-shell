@@ -44,12 +44,12 @@ export function UpdatesTab() {
       <PageHeader title={t("settings.updates.title")} hint={t("settings.updates.hint")} />
 
       {/* AgyShell itself */}
-      <div className={cn("settings-card px-4 pt-3.5 pb-1", availableAppVersion && "border-primary/40")}>
+      <div className={cn("settings-card px-4 pt-4 pb-1", availableAppVersion && "border-primary/40")}>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
           <div className="flex min-w-0 items-center gap-3">
             <div
               className={cn(
-                "grid size-9 shrink-0 place-items-center rounded-xl",
+                "grid size-9 shrink-0 place-items-center rounded-lg",
                 availableAppVersion ? "bg-primary/12 text-primary" : "bg-success/12 text-success",
               )}
             >
@@ -125,7 +125,7 @@ export function UpdatesTab() {
         <div className="flex min-w-0 items-center gap-3">
           <div
             className={cn(
-              "grid size-9 shrink-0 place-items-center rounded-xl",
+              "grid size-9 shrink-0 place-items-center rounded-lg",
               agyUpdate ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground",
             )}
           >
@@ -168,7 +168,7 @@ export function UpdatesTab() {
             <Button type="button" size="sm" variant="default" onClick={() => requestUpdate()}>
               {agyDownloading ? (
                 <>
-                  <Spinner className="size-3.5" />
+                  <Spinner className="size-4" />
                   {t("setup.background.viewDownload")}
                   {agyPercent !== null && (
                     <span className="tabular-nums">{t("common.percent", { value: fa(agyPercent) })}</span>

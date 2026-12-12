@@ -166,10 +166,10 @@ function KeysCard({
   return (
     <>
       {keys.length === 0 && (
-        <p className="py-3.5 text-xs leading-5 text-muted-foreground">{t("stt.keys.none")}</p>
+        <p className="py-4 text-xs leading-5 text-muted-foreground">{t("stt.keys.none")}</p>
       )}
       {keys.map((k, i) => (
-        <div key={k.id} className="flex flex-wrap items-center gap-2 py-2.5">
+        <div key={k.id} className="flex flex-wrap items-center gap-2 py-2">
           <KeyRound className="size-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-sm">
             {k.label}{" "}
@@ -178,18 +178,18 @@ function KeysCard({
             </bdi>
           </span>
           {invalid[k.id] && (
-            <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-[0.7rem] text-destructive">
+            <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
               {t("stt.keys.rejected")}
             </span>
           )}
-          <Button type="button" variant="ghost" size="xs" disabled={!!busy} onClick={() => void test(k)}>
+          <Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={() => void test(k)}>
             {busy === k.id ? <Loader2 className="animate-spin" /> : <CircleCheck />}
             {t("stt.keys.test")}
           </Button>
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label={t("stt.moveUp")}
             disabled={i === 0}
             onClick={() => void move(i, -1)}
@@ -199,7 +199,7 @@ function KeysCard({
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label={t("stt.moveDown")}
             disabled={i === keys.length - 1}
             onClick={() => void move(i, 1)}
@@ -209,7 +209,7 @@ function KeysCard({
           <Button
             type="button"
             variant={confirmRemove === k.id ? "destructive" : "ghost"}
-            size="xs"
+            size="sm"
             aria-label={t("stt.keys.remove")}
             onClick={() => void remove(k)}
           >
@@ -218,7 +218,7 @@ function KeysCard({
           </Button>
         </div>
       ))}
-      <div className="flex flex-col gap-2 py-3.5">
+      <div className="flex flex-col gap-2 py-4">
         <div className="flex flex-wrap gap-2">
           <Input
             value={label}
@@ -282,8 +282,8 @@ function GeminiModels({ keyCount }: { keyCount: number }) {
               aria-checked={on}
               onClick={() => updateSttSettings({ geminiModel: def.id })}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-2 py-2.5 text-start transition-colors outline-none",
-                "hover:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring/40",
+                "flex items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors outline-none",
+                "hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
                 on && "bg-primary/6",
               )}
             >
@@ -318,7 +318,7 @@ function GeminiModels({ keyCount }: { keyCount: number }) {
         <p className="text-xs leading-5 text-muted-foreground">
           {t("stt.gemini.resetNote", { day: fa(day) })}
         </p>
-        <Button type="button" variant="outline" size="xs" onClick={resetUsage}>
+        <Button type="button" variant="outline" size="sm" onClick={resetUsage}>
           <RotateCcw />
           {t("stt.gemini.resetCounts")}
         </Button>
@@ -471,7 +471,7 @@ function DownloadButton({
         <span className="w-10 text-xs text-muted-foreground tabular-nums">
           {pct !== null ? t("common.percent", { value: fa(pct) }) : extracting ? "…" : ""}
         </span>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label={t("common.cancel")} onClick={cancel}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.cancel")} onClick={cancel}>
           <X />
         </Button>
       </div>
@@ -484,14 +484,14 @@ function DownloadButton({
           role="img"
           aria-label={t("stt.local.installedBadge")}
           title={t("stt.local.installedBadge")}
-          className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-background shadow-sm ring-2 ring-success/25"
+          className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-background ring-2 ring-success/25"
         >
-          <Check className="size-3.5" strokeWidth={3} />
+          <Check className="size-4" strokeWidth={3} />
         </span>
         <Button
           type="button"
           variant={confirm ? "destructive" : "outline"}
-          size="xs"
+          size="sm"
           disabled={!!download}
           onClick={() => {
             if (!confirm) {
@@ -513,7 +513,7 @@ function DownloadButton({
     <Button
       type="button"
       variant="outline"
-      size="xs"
+      size="sm"
       disabled={!!download}
       className={cn(confirmDownload && "border-warning/50 text-warning")}
       onClick={() => {
@@ -546,8 +546,8 @@ function CudaNote({ problem, gpus }: { problem: CudaProblem | null; gpus: { name
         <bdi dir="ltr">{gpuText}</bdi>
       </span>
       {problem && (
-        <span className="flex items-start gap-1.5 text-warning">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+        <span className="flex items-start gap-2 text-warning">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>
             {problem.kind === "tooOld"
               ? t("stt.local.cuda.tooOld", { name: problem.gpu.name })
@@ -570,13 +570,13 @@ function LocalOptions() {
 
   if (!catalog) {
     return (
-      <p className="py-3.5 text-xs text-muted-foreground">
+      <p className="py-4 text-xs text-muted-foreground">
         {error ? error : loading ? t("stt.local.loading") : t("stt.desktopOnly")}
       </p>
     );
   }
   if (!catalog.supported) {
-    return <p className="py-3.5 text-xs text-muted-foreground">{t("stt.local.unsupported")}</p>;
+    return <p className="py-4 text-xs text-muted-foreground">{t("stt.local.unsupported")}</p>;
   }
 
   const installedEngines = catalog.engines.filter((e) => e.installed);
@@ -595,14 +595,14 @@ function LocalOptions() {
           {t("stt.local.enginesHint", { version: catalog.version })}
         </p>
         {catalog.engines.map((e) => (
-          <div key={e.id} className="flex flex-wrap items-center gap-3 py-1.5">
+          <div key={e.id} className="flex flex-wrap items-center gap-3 py-2">
             <span className="min-w-0 flex-1 text-sm">
               <bdi dir="ltr">{LOCAL_ENGINE_LABELS[e.id] ?? e.id}</bdi>
               <span className="ms-2 text-xs text-muted-foreground">
                 {formatSize(e.installed && e.diskBytes ? e.diskBytes : e.sizeBytes)}
               </span>
               {e.gpu === "vulkan" && suggestVulkan && (
-                <span className="ms-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.7rem] text-primary">
+                <span className="ms-2 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary">
                   {t("stt.local.recommended")}
                 </span>
               )}
@@ -619,11 +619,11 @@ function LocalOptions() {
         <p className="text-sm">{t("stt.local.models")}</p>
         <p className="text-xs leading-5 text-muted-foreground">{t("stt.local.modelsHint")}</p>
         {catalog.models.map((m) => (
-          <div key={m.id} className="flex flex-wrap items-center gap-3 py-1.5">
+          <div key={m.id} className="flex flex-wrap items-center gap-3 py-2">
             <span className="min-w-0 flex-1 text-sm">
               <bdi dir="ltr">{LOCAL_MODEL_LABELS[m.id] ?? m.id}</bdi>
               {m.recommended && (
-                <span className="ms-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.7rem] text-primary">
+                <span className="ms-2 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary">
                   {t("stt.local.recommended")}
                 </span>
               )}
@@ -722,7 +722,7 @@ function LocalOptions() {
         />
       </Row>
       <div className="flex items-center gap-2 py-3 text-xs text-muted-foreground">
-        <FolderOpen className="size-3.5 shrink-0" />
+        <FolderOpen className="size-4 shrink-0" />
         <span>{t("stt.local.folder")}</span>
         <bdi dir="ltr" className="truncate font-mono select-text">
           {catalog.folder}
@@ -806,16 +806,16 @@ function RecordingOptions() {
           </Select>
         </Row>
         <div className="flex flex-wrap items-center gap-2 py-3 text-xs text-muted-foreground">
-          <FolderOpen className="size-3.5 shrink-0" />
+          <FolderOpen className="size-4 shrink-0" />
           <span>{t("stt.record.folder")}</span>
           <bdi dir="ltr" className="min-w-0 flex-1 truncate font-mono select-text">
             {stt.recordFolder || defaultFolder || "…"}
           </bdi>
-          <Button type="button" variant="outline" size="xs" onClick={() => void chooseFolder()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void chooseFolder()}>
             {t("stt.record.changeFolder")}
           </Button>
           {stt.recordFolder && (
-            <Button type="button" variant="ghost" size="xs" onClick={() => updateSttSettings({ recordFolder: "" })}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => updateSttSettings({ recordFolder: "" })}>
               {t("stt.record.defaultFolder")}
             </Button>
           )}
@@ -905,7 +905,7 @@ export function SttTab() {
         <div
           role="tablist"
           aria-label={t("stt.panes.aria")}
-          className="flex flex-wrap gap-1 rounded-xl border border-border/60 bg-muted/45 p-1"
+          className="flex flex-wrap gap-1 rounded-lg border border-border/60 bg-muted/45 p-1"
         >
           {PANES.map((p) => {
             const active = pane === p;
@@ -918,21 +918,21 @@ export function SttTab() {
                 aria-selected={active}
                 onClick={() => setPane(p)}
                 className={cn(
-                  "flex min-w-28 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "flex min-w-28 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-background font-semibold text-foreground shadow-sm ring-1 ring-border"
+                    ? "bg-background font-semibold text-foreground ring-1 ring-border"
                     : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
                 )}
               >
                 <span>{t(`stt.panes.${p}`)}</span>
                 {n !== null && n > 0 && (
-                  <span className="rounded-full bg-foreground/8 px-1.5 text-[0.7rem] tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-foreground/8 px-2 text-xs tabular-nums text-muted-foreground">
                     {fa(n)}
                   </span>
                 )}
                 {p !== "record" && p === engine && (
                   <span
-                    className="rounded-full bg-primary/12 px-1.5 text-[0.7rem] font-medium text-primary"
+                    className="rounded-full bg-primary/12 px-2 text-xs font-medium text-primary"
                     title={t("stt.panes.inUse")}
                   >
                     {t("stt.panes.inUse")}

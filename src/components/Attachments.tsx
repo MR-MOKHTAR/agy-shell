@@ -38,13 +38,13 @@ function kindOf(ext: string): Kind {
 }
 
 const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
-  audio: { icon: AudioLines, tone: "bg-violet-500/12 text-violet-600 dark:text-violet-300" },
-  video: { icon: FileVideo, tone: "bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-300" },
-  image: { icon: FileImage, tone: "bg-sky-500/12 text-sky-600 dark:text-sky-300" },
-  sheet: { icon: FileSpreadsheet, tone: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-300" },
-  pdf: { icon: FileText, tone: "bg-red-500/12 text-red-600 dark:text-red-300" },
-  doc: { icon: FileText, tone: "bg-blue-500/12 text-blue-600 dark:text-blue-300" },
-  slides: { icon: Presentation, tone: "bg-orange-500/12 text-orange-600 dark:text-orange-300" },
+  audio: { icon: AudioLines, tone: "bg-muted text-muted-foreground" },
+  video: { icon: FileVideo, tone: "bg-muted text-muted-foreground" },
+  image: { icon: FileImage, tone: "bg-muted text-muted-foreground" },
+  sheet: { icon: FileSpreadsheet, tone: "bg-muted text-muted-foreground" },
+  pdf: { icon: FileText, tone: "bg-muted text-muted-foreground" },
+  doc: { icon: FileText, tone: "bg-muted text-muted-foreground" },
+  slides: { icon: Presentation, tone: "bg-muted text-muted-foreground" },
   other: { icon: File, tone: "bg-muted text-muted-foreground" },
 };
 
@@ -72,7 +72,7 @@ export function AttachmentChip({
   return (
     <div
       className={cn(
-        "group/chip flex h-8 max-w-48 min-w-0 items-center gap-1.5 rounded-lg border border-border/65 bg-background/70 ps-1.5 pe-1 transition-colors hover:border-primary/35 dark:bg-input/25",
+        "group/chip flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-lg border border-border/65 bg-background/70 ps-2 pe-1 transition-colors hover:border-primary/35 dark:bg-input/25",
         className,
       )}
       title={tooltip}
@@ -88,7 +88,7 @@ export function AttachmentChip({
         disabled={disabled}
         onClick={onRemove}
         aria-label={t("composer.attachments.removeAria", { name: file.name })}
-        className="grid size-5 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:invisible"
+        className="grid size-5 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:invisible"
       >
         <X className="size-3" />
       </button>
@@ -103,9 +103,9 @@ export function DropOverlay({ task }: { task: TaskPreset }) {
   const sep = t("common.listSeparator");
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center rounded-[inherit] border-2 border-dashed border-primary bg-card/90 p-3 backdrop-blur-sm">
-      <div className="flex flex-col items-center gap-1.5 text-center">
-        <span className="grid size-10 place-items-center rounded-xl bg-primary/12 text-primary">
+    <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-card/90 p-3">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
           {isAudio ? <AudioLines className="size-5" /> : <Upload className="size-5" />}
         </span>
         <div className="text-sm font-medium">

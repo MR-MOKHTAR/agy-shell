@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // UI guard: enforces the "Forbidden in feature code" rules in docs/design-system.md.
-// Scans src/**/*.{ts,tsx} except src/components/ui (shadcn primitives) and src/styles.
+// Scans src/**/*.{ts,tsx} except src/components/ui (shadcn primitives), src/styles and
+// src/lib/export (Word/PDF output, whose colours are part of the document, not the screen).
 // A line can opt out with a trailing comment containing "ui-lint-allow: <reason>".
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const root = process.cwd();
 const srcDir = join(root, "src");
-const skip = [join("src", "components", "ui") + sep, join("src", "styles") + sep, join("src", "locales") + sep];
+const skip = [join("src", "components", "ui") + sep, join("src", "styles") + sep, join("src", "locales") + sep, join("src", "lib", "export") + sep];
 
 const rules = [
   { id: "color-literal", re: /#[0-9a-fA-F]{3,8}\b(?![\w-])|\b(?:rgba?|hsla?|oklch)\(/, msg: "color literal: use a semantic token" },

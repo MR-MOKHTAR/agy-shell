@@ -55,3 +55,20 @@
   animation: meter-sheen 1.8s ease-in-out infinite;
 }
 @keyframes meter-sheen { to { transform: translateX(100%); } }
+
+/* the quota ring fills along its stroke */
+.quota-ring-arc { transition: stroke-dashoffset 200ms var(--ease-out); }
+
+/* a block that opens and closes by animating its grid row (no measured heights) */
+.expand-rows {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+.expand-rows[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.expand-rows > * { min-height: 0; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quota-ring-arc, .expand-rows { transition: none; }
+}

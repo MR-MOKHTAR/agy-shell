@@ -2,7 +2,9 @@ import { Flag, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
 import { useEffect, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { IconButton } from "@/components/app/IconButton";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { discardRecordingFromComposer, startRecordingFromComposer, stopRecordingFromComposer } from "@/lib/agy";
 import { fa } from "@/lib/rtl";
 import {
@@ -20,58 +22,16 @@ export function RecordButton({ disabled }: { disabled?: boolean }) {
   const status = useRecorder((s) => s.status);
   if (status !== "idle") return null;
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => void startRecordingFromComposer()}
-          aria-label={t("stt.record.start")}
-          className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
-        >
-          <Mic className="size-4" />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" align="end" collisionPadding={8}>
-        {t("stt.record.start")}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-function IconButton({
-  label,
-  onClick,
-  disabled,
-  className,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={onClick}
-          disabled={disabled}
-          aria-label={label}
-          className={cn(
-            "relative grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40",
-            className,
-          )}
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" collisionPadding={8}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
+    <IconButton
+      label={t("stt.record.start")}
+      side="top"
+      size="icon-sm"
+      disabled={disabled}
+      onClick={() => void startRecordingFromComposer()}
+      className="shrink-0 text-muted-foreground"
+    >
+      <Mic />
+    </IconButton>
   );
 }
 
@@ -114,59 +74,65 @@ export function RecordBar() {
           : t("stt.record.recording");
 
   return (
-    <div className="flex items-center gap-2 border-b border-border/60 px-3 py-1.5" role="status">
+    <div className="flex items-center gap-2 border-b border-border px-3 py-2" role="status">
       <span
         className={cn(
-          "size-2.5 shrink-0 rounded-full",
-          paused || busy ? "bg-muted-foreground/50" : "animate-pulse bg-destructive",
+          "size-2 shrink-0 rounded-full",
+          paused || busy ? "bg-muted-foreground/50" : "animate-pulse bg-destructive motion-reduce:animate-none",
         )}
         aria-hidden
       />
       <span dir="ltr" className="shrink-0 font-mono text-sm tabular-nums">
         {clock(secs)}
       </span>
-      <div className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-muted sm:w-24" aria-hidden>
-        <div
-          className={cn("h-full rounded-full transition-[width] duration-100", speech ? "bg-primary" : "bg-muted-foreground/45")}
-          style={{ width: `${Math.round(meter(paused ? 0 : level) * 100)}%` }}
-        />
-      </div>
+      <Progress
+        value={Math.round(meter(paused ? 0 : level) * 100)}
+        tone={speech ? "primary" : "muted"}
+        aria-hidden
+        className="w-16 shrink-0 sm:w-24"
+      />
       <span className={cn("min-w-0 flex-1 truncate text-xs", error ? "text-destructive" : "text-muted-foreground")}>
         {statusText}
       </span>
 
-      <IconButton label={t("stt.record.marker")} onClick={addMarker} disabled={busy}>
-        <Flag className="size-3.5" />
+      <IconButton label={t("stt.record.marker")} side="top" size="icon-sm" onClick={addMarker} disabled={busy} className="relative text-muted-foreground">
+        <Flag />
         {markers > 0 && (
-          <span className="absolute -top-1 -end-1 min-w-3.5 rounded-full bg-primary px-0.5 text-[0.6rem] leading-3.5 text-primary-foreground tabular-nums">
+          <span className="absolute -top-1 -end-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-xs leading-none text-primary-foreground tabular-nums">
             {fa(markers)}
           </span>
         )}
       </IconButton>
       <IconButton
         label={paused ? t("stt.record.resume") : t("stt.record.pause")}
+        side="top"
+        size="icon-sm"
         onClick={() => void setRecordingPaused(!paused)}
         disabled={busy}
+        className="text-muted-foreground"
       >
-        {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+        {paused ? <Play /> : <Pause />}
       </IconButton>
       <IconButton
         label={t("stt.record.discard")}
         onClick={() => void discardRecordingFromComposer()}
+        side="top"
+        size="icon-sm"
         disabled={busy}
-        className="hover:text-destructive"
+        className="text-muted-foreground hover:text-destructive"
       >
-        <Trash2 className="size-3.5" />
+        <Trash2 />
       </IconButton>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={() => void stopRecordingFromComposer()}
         disabled={busy}
-        className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
+        className="shrink-0"
       >
-        <Square className="size-2.5 fill-current" />
+        <Square className="size-3 fill-current" />
         {t("stt.record.stop")}
-      </button>
+      </Button>
     </div>
   );
 }

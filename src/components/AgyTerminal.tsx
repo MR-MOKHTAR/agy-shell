@@ -348,7 +348,7 @@ export const AgyTerminal = forwardRef<AgyTerminalHandle, AgyTerminalProps>(funct
       style={{ direction: "ltr", textAlign: "left" }}
       onClick={() => termRef.current?.focus()}
       className={cn(
-        "h-72 w-full overflow-hidden rounded-xl border border-white/10 bg-[#131b1d] p-2.5 shadow-inner select-text sm:h-80",
+        "h-72 w-full overflow-hidden rounded-lg border border-white/10 bg-[#131b1d] p-2 select-text sm:h-80",
         className,
       )}
     >

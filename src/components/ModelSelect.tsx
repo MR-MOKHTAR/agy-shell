@@ -2,7 +2,7 @@ import { Check, ChevronDown, Cpu, Info, RefreshCw, SlidersHorizontal, Sparkles }
 import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Chip } from "@/components/Chip";
+import { Chip } from "@/components/app/Chip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -138,18 +138,9 @@ export const ModelSelect = memo(function ModelSelect({
 
   const triggerNode =
     variant === "plain" ? (
-      <button
-        type="button"
-        aria-label={resolvedAriaLabel}
-        className={cn(
-          "inline-flex h-7 max-w-64 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs text-muted-foreground transition-colors outline-none select-none",
-          "hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-expanded:bg-foreground/6 aria-expanded:text-foreground",
-          "disabled:pointer-events-none disabled:opacity-50",
-          triggerClassName,
-        )}
-      >
+      <Chip aria-label={resolvedAriaLabel} className={cn("max-w-64", triggerClassName)}>
         {modelsLoading && <Spinner className="size-3 shrink-0" />}
-        <bdi dir="ltr" className="truncate font-medium text-foreground/85">
+        <bdi dir="ltr" className="truncate font-medium text-foreground">
           {resolved.displayFamily}
         </bdi>
         {resolved.displayEffort && (
@@ -161,18 +152,18 @@ export const ModelSelect = memo(function ModelSelect({
           </>
         )}
         <ChevronDown className="size-3 shrink-0 opacity-60" />
-      </button>
+      </Chip>
     ) : variant === "chip" ? (
       <Chip
-        className={cn("max-w-68 gap-1.5 px-2.5 text-xs", triggerClassName)}
+        className={cn("max-w-68", triggerClassName)}
         aria-label={resolvedAriaLabel}
       >
         {modelsLoading ? (
-          <Spinner className="size-3.5 shrink-0 text-muted-foreground" />
+          <Spinner className="size-4 shrink-0 text-muted-foreground" />
         ) : isAuto ? (
-          <Sparkles className="size-3.5 shrink-0 text-primary" />
+          <Sparkles className="size-4 shrink-0 text-primary" />
         ) : (
-          <Cpu className="size-3.5 shrink-0 text-muted-foreground" />
+          <Cpu className="size-4 shrink-0 text-muted-foreground" />
         )}
         <bdi dir="ltr" className="truncate font-medium text-foreground">
           {resolved.displayFamily}
@@ -187,27 +178,27 @@ export const ModelSelect = memo(function ModelSelect({
         type="button"
         aria-label={resolvedAriaLabel}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 text-sm text-foreground transition-colors outline-none",
-          "hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40",
+          "flex h-control w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-sm text-foreground transition-colors duration-150 ease-out outline-none",
+          "hover:border-ring/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 aria-expanded:border-ring",
           "disabled:pointer-events-none disabled:opacity-50",
           triggerClassName,
         )}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {modelsLoading ? (
-            <Spinner className="size-3.5 shrink-0 text-muted-foreground" />
+            <Spinner className="size-4 shrink-0 text-muted-foreground" />
           ) : isAuto ? (
-            <Sparkles className="size-3.5 shrink-0 text-primary" />
+            <Sparkles className="size-4 shrink-0 text-primary" />
           ) : (
-            <Cpu className="size-3.5 shrink-0 text-primary/80" />
+            <Cpu className="size-4 shrink-0 text-muted-foreground" />
           )}
-          <span className="flex min-w-0 items-center gap-1.5 truncate">
+          <span className="flex min-w-0 items-center gap-2 truncate">
             {isAuto && (
-              <span className="shrink-0 rounded-md bg-primary/12 px-1.5 py-0.5 text-[0.6875rem] leading-none font-semibold text-primary">
+              <span className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-xs leading-none font-medium text-primary">
                 {t("models.picker.autoBadge")}
               </span>
             )}
-            <bdi dir="ltr" className="truncate text-xs font-semibold text-foreground sm:text-sm">
+            <bdi dir="ltr" className="truncate text-sm font-medium text-foreground">
               {resolved.displayFamily}
             </bdi>
             {resolved.displayEffort && (
@@ -248,11 +239,11 @@ export const ModelSelect = memo(function ModelSelect({
         align={align}
         sideOffset={8}
         collisionPadding={8}
-        className="z-[60] w-80 p-1.5 [scrollbar-width:thin]"
+        className="z-60 w-80 p-2 scrollbar-thin"
         onCloseAutoFocus={onCloseAutoFocus}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
+        <div className="flex items-center justify-between px-2 pt-1 pb-2">
           <span className="text-xs font-semibold text-muted-foreground">{t("models.picker.heading")}</span>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -264,9 +255,9 @@ export const ModelSelect = memo(function ModelSelect({
                   e.stopPropagation();
                   void loadModels(bin);
                 }}
-                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
+                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
-                <RefreshCw className={cn("size-3.5", modelsLoading && "animate-spin")} />
+                <RefreshCw className={cn("size-4", modelsLoading && "animate-spin")} />
               </button>
             </TooltipTrigger>
             <TooltipContent side="top">{t("models.picker.refresh")}</TooltipContent>
@@ -276,14 +267,14 @@ export const ModelSelect = memo(function ModelSelect({
         {/* Smart per-task Auto option */}
         <DropdownMenuItem
           onSelect={handleSelectAuto}
-          className={cn("gap-2.5 rounded-xl px-2.5 py-2", isAuto && "bg-primary/10")}
+          className={cn("gap-2 rounded-lg px-2 py-2", isAuto && "bg-primary/10")}
         >
-          <Sparkles className={cn("size-3.5 shrink-0", isAuto ? "text-primary" : "text-muted-foreground")} />
+          <Sparkles className={cn("size-4 shrink-0", isAuto ? "text-primary" : "text-muted-foreground")} />
           <span className="min-w-0 flex-1">
-            <span className={cn("block text-[0.8125rem] font-medium", isAuto && "font-semibold text-primary")}>
+            <span className={cn("block text-sm font-medium", isAuto && "font-semibold text-primary")}>
               {autoLabel ?? t("models.picker.autoRecommended")}
             </span>
-            <span className="mt-0.5 flex items-center gap-1.5 truncate text-[0.6875rem] text-muted-foreground">
+            <span className="mt-0.5 flex items-center gap-2 truncate text-xs text-muted-foreground">
               <bdi dir="ltr">{autoPreview.displayFamily}</bdi>
               {autoPreview.displayEffort && (
                 <>
@@ -296,11 +287,11 @@ export const ModelSelect = memo(function ModelSelect({
           {isAuto && <Check className="size-4 shrink-0 text-primary" />}
         </DropdownMenuItem>
 
-        <DropdownMenuSeparator className="my-1.5" />
+        <DropdownMenuSeparator className="my-2" />
 
         {modelsError && (
           <div
-            className="mx-1 mb-1.5 rounded-lg bg-destructive/8 px-2.5 py-2 text-[0.6875rem] leading-5 text-destructive"
+            className="mx-1 mb-2 rounded-lg bg-destructive/8 px-2 py-2 text-xs leading-5 text-destructive"
             dir="auto"
           >
             {modelsError}
@@ -308,7 +299,7 @@ export const ModelSelect = memo(function ModelSelect({
         )}
 
         {!families.length && !modelsLoading && !modelsError && (
-          <div className="px-2.5 py-2 text-xs text-muted-foreground">{t("models.picker.unavailableHint")}</div>
+          <div className="px-2 py-2 text-xs text-muted-foreground">{t("models.picker.unavailableHint")}</div>
         )}
 
         {/* Grouped model families with separate cascading Thinking Effort submenu */}
@@ -332,12 +323,12 @@ export const ModelSelect = memo(function ModelSelect({
                 <DropdownMenuItem
                   key={fam.id}
                   onSelect={() => pickVariant(fam, only)}
-                  className={cn("gap-2 rounded-xl px-2.5 py-2", isFamilyActive && "bg-primary/10")}
+                  className={cn("gap-2 rounded-lg px-2 py-2", isFamilyActive && "bg-primary/10")}
                 >
                   <bdi
                     dir="ltr"
                     className={cn(
-                      "truncate text-[0.8125rem]",
+                      "truncate text-sm",
                       isFamilyActive ? "font-semibold text-foreground" : "font-medium text-foreground/90",
                     )}
                   >
@@ -365,7 +356,7 @@ export const ModelSelect = memo(function ModelSelect({
                     }
                   }}
                   className={cn(
-                    "gap-2 rounded-xl px-2.5 py-2 text-[0.8125rem]",
+                    "gap-2 rounded-lg px-2 py-2 text-sm",
                     isFamilyActive && "bg-primary/10",
                   )}
                 >
@@ -381,11 +372,11 @@ export const ModelSelect = memo(function ModelSelect({
                     </bdi>
                     <span className="shrink-0 text-xs text-muted-foreground">{rowVariant.labelFa}</span>
                   </span>
-                  {isFamilyActive && <Check className="size-3.5 shrink-0 text-primary" />}
+                  {isFamilyActive && <Check className="size-4 shrink-0 text-primary" />}
                 </DropdownMenuSubTrigger>
 
-                <DropdownMenuSubContent sideOffset={20} alignOffset={-6} className="z-[60] min-w-48 p-1.5">
-                  <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-1.5">
+                <DropdownMenuSubContent sideOffset={20} alignOffset={-6} className="z-60 min-w-48 p-2">
+                  <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2">
                     <span className="text-xs font-semibold text-muted-foreground">
                       {fam.isEffortGroup ? t("models.picker.thinkingEffort") : t("models.picker.variant")}
                     </span>
@@ -393,7 +384,7 @@ export const ModelSelect = memo(function ModelSelect({
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span className="cursor-help text-muted-foreground/75 hover:text-foreground">
-                            <Info className="size-3.5" />
+                            <Info className="size-4" />
                           </span>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="max-w-56">
@@ -412,24 +403,24 @@ export const ModelSelect = memo(function ModelSelect({
                       <DropdownMenuItem
                         key={`${v.slug}:${v.cliEffort ?? ""}`}
                         onSelect={() => pickVariant(fam, v)}
-                        className={cn("gap-3 rounded-lg px-2.5 py-1.5", variantActive && "bg-primary/10")}
+                        className={cn("gap-3 rounded-lg px-2 py-2", variantActive && "bg-primary/10")}
                       >
                         <span className="flex min-w-0 flex-1 items-baseline gap-2">
                           <span
                             className={cn(
-                              "text-[0.8125rem]",
+                              "text-sm",
                               variantActive ? "font-semibold text-primary" : "font-medium text-foreground/90",
                             )}
                           >
                             {v.labelFa}
                           </span>
                           {fam.isEffortGroup && v.labelFa !== v.labelEn && (
-                            <bdi dir="ltr" className="text-[0.6875rem] text-muted-foreground/75">
+                            <bdi dir="ltr" className="text-xs text-muted-foreground/75">
                               {v.labelEn}
                             </bdi>
                           )}
                         </span>
-                        {variantActive && <Check className="size-3.5 shrink-0 text-primary" />}
+                        {variantActive && <Check className="size-4 shrink-0 text-primary" />}
                       </DropdownMenuItem>
                     );
                   })}
@@ -441,16 +432,16 @@ export const ModelSelect = memo(function ModelSelect({
 
         {showSettingsFooter && (
           <>
-            <DropdownMenuSeparator className="my-1.5" />
+            <DropdownMenuSeparator className="my-2" />
 
             <DropdownMenuItem
               onSelect={() => {
                 setOpen(false);
                 openSettings("model");
               }}
-              className="gap-2 rounded-xl px-2.5 py-1.5 text-xs text-muted-foreground"
+              className="gap-2 rounded-lg px-2 py-2 text-xs text-muted-foreground"
             >
-              <SlidersHorizontal className="size-3.5" />
+              <SlidersHorizontal className="size-4" />
               <span className="truncate">{t("models.picker.settingsAndCustom")}</span>
             </DropdownMenuItem>
           </>

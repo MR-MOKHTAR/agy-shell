@@ -4,50 +4,18 @@ import { useTranslation } from "react-i18next";
 
 import { sttProgressText } from "@/components/chat/AssistantMessage";
 import { meter } from "@/components/RecordBar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { IconButton } from "@/components/app/IconButton";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { discardRecordingFromComposer, stopRecordingFromComposer } from "@/lib/agy";
 import { countWords, fa } from "@/lib/rtl";
 import type { ChatMessage } from "@/lib/store";
 import { addMarker, clock, recordedMs, setRecordingPaused, useRecorder } from "@/lib/stt/recorder";
 import { cn } from "@/lib/utils";
 
-function ControlButton({
-  label,
-  onClick,
-  disabled,
-  className,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={onClick}
-          disabled={disabled}
-          aria-label={label}
-          className={cn(
-            "relative grid size-10 shrink-0 place-items-center rounded-full border border-border/60 text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40",
-            className,
-          )}
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <span className="flex items-baseline gap-1.5">
+    <span className="flex items-baseline gap-2">
       <span className="text-sm font-medium text-foreground tabular-nums">{value}</span>
       <span>{label}</span>
     </span>
@@ -104,14 +72,14 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col" aria-label={t("stt.liveView.aria")}>
-      <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 px-3 pt-3 pb-3 sm:px-5">
+      <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-4 p-page">
         {/* One compact row: state and model, clock and level, counts. */}
-        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-1">
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             <span
               className={cn(
                 "size-2 shrink-0 rounded-full",
-                recording && !paused ? "animate-pulse bg-destructive" : "bg-muted-foreground/50",
+                recording && !paused ? "animate-pulse bg-destructive motion-reduce:animate-none" : "bg-muted-foreground/50",
               )}
               aria-hidden
             />
@@ -127,18 +95,15 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <span dir="ltr" className="font-mono text-xl font-light tracking-tight tabular-nums text-foreground">
+            <span dir="ltr" className="font-mono text-lg font-normal tabular-nums text-foreground">
               {clock(recordedMs() / 1000)}
             </span>
-            <div className="h-1 w-24 overflow-hidden rounded-full bg-muted" aria-hidden>
-              <div
-                className={cn(
-                  "h-full rounded-full transition-[width] duration-100",
-                  speech && !paused ? "bg-primary" : "bg-muted-foreground/45",
-                )}
-                style={{ width: `${Math.round(meter(recording && !paused ? level : 0) * 100)}%` }}
-              />
-            </div>
+            <Progress
+              value={Math.round(meter(recording && !paused ? level : 0) * 100)}
+              tone={speech && !paused ? "primary" : "muted"}
+              aria-hidden
+              className="w-24"
+            />
           </div>
 
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -150,10 +115,10 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
         <div
           ref={scrollRef}
           onScroll={onScroll}
-          className="answer-card min-h-0 flex-1 overflow-y-auto"
+          className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border bg-card p-card"
         >
           {msg.text.trim() ? (
-            <p dir="auto" className="text-[1.0625rem] leading-8 break-words whitespace-pre-wrap select-text">
+            <p dir="auto" className="text-base leading-7 break-words whitespace-pre-wrap select-text">
               {msg.text}
             </p>
           ) : (
@@ -165,43 +130,38 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
         </div>
 
         {sessionText && (
-          <p role="status" className="-mt-1 truncate px-1 text-center text-[0.6875rem] text-muted-foreground/80">
+          <p role="status" className="truncate text-center text-xs text-muted-foreground">
             <bdi>{sessionText}</bdi>
           </p>
         )}
 
-        <div className="flex items-center justify-center gap-3">
-          <ControlButton label={t("stt.record.marker")} onClick={addMarker} disabled={!recording}>
-            <Flag className="size-4" />
-          </ControlButton>
-          <ControlButton
+        <div className="flex items-center justify-center gap-2">
+          <IconButton label={t("stt.record.marker")} side="top" variant="outline" onClick={addMarker} disabled={!recording}>
+            <Flag />
+          </IconButton>
+          <IconButton
             label={paused ? t("stt.record.resume") : t("stt.record.pause")}
+            side="top"
+            variant="outline"
             onClick={() => void setRecordingPaused(!paused)}
             disabled={!recording}
           >
-            {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
-          </ControlButton>
-          <button
-            type="button"
-            onClick={() => void stopRecordingFromComposer()}
-            disabled={!recording}
-            className="flex h-10 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-opacity outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
-          >
-            {finishing ? (
-              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-            ) : (
-              <Square className="size-3 fill-current" />
-            )}
+            {paused ? <Play /> : <Pause />}
+          </IconButton>
+          <Button onClick={() => void stopRecordingFromComposer()} disabled={!recording} loading={finishing}>
+            {!finishing && <Square className="size-3 fill-current" />}
             {finishing ? t("stt.liveView.finishing") : t("stt.record.stop")}
-          </button>
-          <ControlButton
+          </Button>
+          <IconButton
             label={t("stt.record.discard")}
+            side="top"
+            variant="outline"
             onClick={() => void discardRecordingFromComposer()}
             disabled={!recording}
             className="hover:text-destructive"
           >
-            <Trash2 className="size-4" />
-          </ControlButton>
+            <Trash2 />
+          </IconButton>
         </div>
       </div>
     </main>

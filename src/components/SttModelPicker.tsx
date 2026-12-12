@@ -1,3 +1,4 @@
+import { Chip } from "@/components/app/Chip";
 import { ChevronDown, Download, Settings2 } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -61,20 +62,12 @@ export const SttModelPicker = memo(function SttModelPicker() {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild disabled={busy}>
-        <button
-          type="button"
-          aria-label={t("stt.modelPicker.aria")}
-          className={cn(
-            "inline-flex h-7 max-w-64 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs text-muted-foreground transition-colors outline-none select-none",
-            "hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-expanded:bg-foreground/6 aria-expanded:text-foreground",
-            "disabled:pointer-events-none disabled:opacity-50",
-          )}
-        >
-          <bdi dir="ltr" className={cn("truncate font-medium", ready ? "text-foreground/85" : "text-amber-600 dark:text-amber-400")}>
+        <Chip aria-label={t("stt.modelPicker.aria")} className="max-w-64">
+          <bdi dir="ltr" className={cn("truncate font-medium", ready ? "text-foreground" : "text-warning")}>
             {label}
           </bdi>
           <ChevronDown className="size-3 shrink-0 opacity-60" />
-        </button>
+        </Chip>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="top"
@@ -112,13 +105,13 @@ export const SttModelPicker = memo(function SttModelPicker() {
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
-            <p className="px-2 pt-1 pb-1.5 text-xs leading-5 text-muted-foreground">{t("stt.modelPicker.geminiNote")}</p>
+            <p className="px-2 pt-1 pb-2 text-xs leading-5 text-muted-foreground">{t("stt.modelPicker.geminiNote")}</p>
           </>
         )}
 
         {engine === "local" &&
           (!catalog ? (
-            <p className="px-2 py-1.5 text-xs text-muted-foreground">{t("stt.local.loading")}</p>
+            <p className="px-2 py-2 text-xs text-muted-foreground">{t("stt.local.loading")}</p>
           ) : !installedModels.length ? (
             <DropdownMenuItem onSelect={() => openSettings("stt")}>
               <Download />

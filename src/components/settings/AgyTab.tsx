@@ -121,7 +121,7 @@ export function AgyTab({ open }: { open: boolean }) {
       {/* Live detection status card */}
       <div
         className={cn(
-          "settings-card flex flex-wrap items-start gap-3.5 p-4 transition-colors",
+          "settings-card flex flex-wrap items-start gap-4 p-4 transition-colors",
           !checking && ok && !notSignedIn && "border-success/30",
           !checking && notSignedIn && "border-amber-500/35",
           !checking && !ok && "border-destructive/30",
@@ -159,10 +159,10 @@ export function AgyTab({ open }: { open: boolean }) {
               {updateAvailable ? (
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant="secondary"
                   onClick={() => requestUpdate()}
-                  className="h-6 rounded-full border border-primary/30 bg-primary/12 px-2.5 text-[0.7rem] font-medium text-primary hover:bg-primary/20"
+                  className="h-6 rounded-full border border-primary/30 bg-primary/12 px-2 text-xs font-medium text-primary hover:bg-primary/20"
                 >
                   {updateDownloading ? (
                     <>
@@ -187,11 +187,11 @@ export function AgyTab({ open }: { open: boolean }) {
               ) : (
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant="ghost"
                   disabled={updateChecking}
                   onClick={() => void checkUpdate(settings.bin, { force: true, manualToast: true })}
-                  className="h-6 rounded-full px-2 text-[0.7rem] text-muted-foreground hover:text-foreground"
+                  className="h-6 rounded-full px-2 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <RefreshCw className={cn("size-3", updateChecking && "animate-spin")} data-icon="inline-start" />
                   {t("settings.agy.checkUpdate")}
@@ -225,8 +225,8 @@ export function AgyTab({ open }: { open: boolean }) {
 
       {/* Signed-in Google account card */}
       {!checking && googleSignedIn && (
-        <div className="settings-card flex flex-wrap items-center gap-3.5 p-4">
-          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-success/12 text-success">
+        <div className="settings-card flex flex-wrap items-center gap-4 p-4">
+          <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/12 text-success">
             <UserCheck className="size-4.5" />
           </div>
           <div className="min-w-0 flex-1 space-y-0.5">
@@ -240,7 +240,7 @@ export function AgyTab({ open }: { open: boolean }) {
                   </bdi>
                   {accountPlan && (
                     <>
-                      <span className="mx-1.5 text-muted-foreground">·</span>
+                      <span className="mx-2 text-muted-foreground">·</span>
                       <bdi dir="ltr" className="font-medium text-primary">
                         {accountPlan}
                       </bdi>
@@ -248,7 +248,7 @@ export function AgyTab({ open }: { open: boolean }) {
                   )}
                 </p>
                 {account.auth_method && (
-                  <p className="text-[0.7rem] leading-4 text-muted-foreground">
+                  <p className="text-xs leading-4 text-muted-foreground">
                     {account.auth_method.toLowerCase() === "consumer" ? (
                       <Trans
                         i18nKey="settings.agy.account.typeConsumer"
@@ -311,7 +311,7 @@ export function AgyTab({ open }: { open: boolean }) {
                 code: (
                   <code
                     dir="ltr"
-                    className="rounded bg-foreground/6 px-1 py-0.5 font-mono text-[0.6875rem] [unicode-bidi:isolate]"
+                    className="rounded bg-foreground/6 px-1 py-0.5 font-mono text-xs bidi-isolate"
                   />
                 ),
               }}

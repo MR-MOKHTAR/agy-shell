@@ -213,7 +213,7 @@ export function PromptsTab() {
           <PageHeader title={t("settings.prompts.title")} hint={t("settings.prompts.hint")} />
 
           {/* Task selector chips + new custom task */}
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t("settings.prompts.listAria")}>
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={t("settings.prompts.listAria")}>
             {tasks.map((item) => {
               const isSelected = selected?.id === item.id;
               return (
@@ -224,13 +224,13 @@ export function PromptsTab() {
                   aria-selected={isSelected}
                   onClick={() => setSelectedId(item.id)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                    "inline-flex items-center gap-2 rounded-lg border px-2 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isSelected
-                      ? "border-primary bg-primary/12 text-primary shadow-xs"
+                      ? "border-primary bg-primary/12 text-primary"
                       : "border-border/70 bg-background/40 text-muted-foreground hover:border-primary/40 hover:text-foreground",
                   )}
                 >
-                  <TaskIcon icon={item.icon} id={item.id} className="size-3.5" />
+                  <TaskIcon icon={item.icon} id={item.id} className="size-4" />
                   <span>{taskText(item, "name")}</span>
                 </button>
               );
@@ -238,15 +238,15 @@ export function PromptsTab() {
             <button
               type="button"
               onClick={handleCreateTask}
-              className="inline-flex items-center gap-1 rounded-xl border border-dashed border-primary/45 bg-primary/6 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors outline-none hover:bg-primary/14 focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="inline-flex items-center gap-1 rounded-lg border border-dashed border-primary/45 bg-primary/6 px-2 py-2 text-xs font-medium text-primary transition-colors outline-none hover:bg-primary/14 focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-4" />
               <span>{t("settings.prompts.newTask")}</span>
             </button>
           </div>
 
           {form && (
-            <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-4">
               {/* a. Prompt text (most important — comes first) */}
               <section className="settings-card flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -262,7 +262,7 @@ export function PromptsTab() {
                   </div>
                   <Button
                     type="button"
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     onClick={() => setPreview((p) => !p)}
                   >
@@ -274,7 +274,7 @@ export function PromptsTab() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="text-[0.6875rem] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {t("settings.prompts.promptCard.variablesLabel")}
                   </span>
                   {TEMPLATE_VARIABLES.map((v) => {
@@ -286,10 +286,10 @@ export function PromptsTab() {
                         type="button"
                         onClick={() => insertVar(v.key)}
                         title={t("settings.prompts.promptCard.insertVariableTitle", { label: varLabel })}
-                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] transition-colors hover:bg-primary/20"
+                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs transition-colors hover:bg-primary/20"
                       >
                         <span className="text-muted-foreground">{varLabel}</span>
-                        <code dir="ltr" className="font-mono text-primary [unicode-bidi:isolate]">
+                        <code dir="ltr" className="font-mono text-primary bidi-isolate">
                           {`{{${v.key}}}`}
                         </code>
                       </button>
@@ -300,7 +300,7 @@ export function PromptsTab() {
                 {preview ? (
                   <pre
                     dir="auto"
-                    className="max-h-72 min-h-40 overflow-y-auto rounded-xl border border-border bg-background p-3 font-sans text-xs leading-6 whitespace-pre-wrap"
+                    className="max-h-72 min-h-40 overflow-y-auto rounded-lg border border-border bg-background p-3 font-sans text-xs leading-6 whitespace-pre-wrap"
                   >
                     {samplePrompt}
                   </pre>
@@ -312,7 +312,7 @@ export function PromptsTab() {
                     onChange={(e) => patchForm({ prompt: e.target.value })}
                     dir="auto"
                     rows={7}
-                    className="min-h-40 w-full resize-y rounded-xl border border-input bg-background p-3 text-xs leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                    className="min-h-40 w-full resize-y rounded-lg border border-input bg-background p-3 text-xs leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 )}
               </section>
@@ -327,7 +327,7 @@ export function PromptsTab() {
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                  <div className="shrink-0 space-y-1.5">
+                  <div className="shrink-0 space-y-2">
                     <Label htmlFor="task-icon-trigger" className="text-xs">
                       {t("settings.prompts.details.iconLabel")}
                     </Label>
@@ -337,17 +337,17 @@ export function PromptsTab() {
                           id="task-icon-trigger"
                           type="button"
                           aria-label={t("settings.prompts.details.iconTriggerAria")}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-foreground transition-colors outline-none hover:border-ring hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                          className="inline-flex h-8 items-center gap-2 rounded-lg border border-input bg-background px-2 text-foreground transition-colors outline-none hover:border-ring hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
                         >
                           <TaskIcon icon={form.icon} id={form.id} className="size-4 text-primary" />
-                          <ChevronDown className="size-3.5 text-muted-foreground" />
+                          <ChevronDown className="size-4 text-muted-foreground" />
                         </button>
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-64 p-3">
                         <div className="text-xs font-medium text-muted-foreground">
                           {t("settings.prompts.details.iconPickerTitle")}
                         </div>
-                        <div className="grid grid-cols-6 gap-1.5">
+                        <div className="grid grid-cols-6 gap-2">
                           {TASK_ICON_LIST.map((iconName) => {
                             const active = form.icon === iconName;
                             return (
@@ -361,9 +361,9 @@ export function PromptsTab() {
                                   setIconPopoverOpen(false);
                                 }}
                                 className={cn(
-                                  "grid size-8 place-items-center rounded-lg border transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                                  "grid size-8 place-items-center rounded-lg border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                   active
-                                    ? "border-primary-solid bg-primary-solid text-primary-foreground shadow-xs"
+                                    ? "border-primary-solid bg-primary-solid text-primary-foreground"
                                     : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground",
                                 )}
                               >
@@ -376,7 +376,7 @@ export function PromptsTab() {
                     </Popover>
                   </div>
 
-                  <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <Label htmlFor="task-name" className="text-xs">
                       {t("settings.prompts.details.nameLabel")}
                     </Label>
@@ -388,7 +388,7 @@ export function PromptsTab() {
                     />
                   </div>
 
-                  <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <Label htmlFor="task-description" className="text-xs">
                       {t("settings.prompts.details.descriptionLabel")}
                     </Label>
@@ -411,15 +411,15 @@ export function PromptsTab() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
                   <div>
                     <div className="text-xs font-medium">{t("settings.prompts.behavior.inputTypeLabel")}</div>
-                    <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
+                    <div className="mt-0.5 text-xs text-muted-foreground">
                       {t("settings.prompts.behavior.inputTypeHint")}
                     </div>
                   </div>
                   <div
-                    className="inline-grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-0.5"
+                    className="inline-grid grid-cols-2 gap-1 rounded-lg border border-border bg-card p-0.5"
                     role="radiogroup"
                     aria-label={t("settings.prompts.behavior.inputTypeLabel")}
                   >
@@ -438,9 +438,9 @@ export function PromptsTab() {
                           aria-checked={active}
                           onClick={() => patchForm({ input: opt.id })}
                           className={cn(
-                            "rounded-lg px-3 py-1 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                            "rounded-lg px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             active
-                              ? "bg-primary-solid text-primary-foreground shadow-xs"
+                              ? "bg-primary-solid text-primary-foreground"
                               : "text-muted-foreground hover:bg-muted hover:text-foreground",
                           )}
                         >
@@ -451,13 +451,13 @@ export function PromptsTab() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
                     <div className="min-w-0">
                       <div className="text-xs font-medium">{t("settings.prompts.behavior.targetLanguageTitle")}</div>
-                      <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
+                      <div className="mt-0.5 text-xs text-muted-foreground">
                         {t("settings.prompts.behavior.variablePrefix")}{" "}
-                        <code dir="ltr" className="font-mono text-primary [unicode-bidi:isolate]">
+                        <code dir="ltr" className="font-mono text-primary bidi-isolate">
                           {"{{language}}"}
                         </code>
                       </div>
@@ -473,10 +473,10 @@ export function PromptsTab() {
                     />
                   </label>
 
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
                     <div className="min-w-0">
                       <div className="text-xs font-medium">{t("settings.prompts.behavior.showDiffTitle")}</div>
-                      <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
+                      <div className="mt-0.5 text-xs text-muted-foreground">
                         {t("settings.prompts.behavior.showDiffHint")}
                       </div>
                     </div>
@@ -486,12 +486,12 @@ export function PromptsTab() {
 
                 {form.input === "audio" && (
                   <>
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/35 px-3 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/50 bg-background/35 px-3 py-2">
                       <div className="min-w-0 flex-1">
                         <Label htmlFor="task-transcribe-style" className="text-xs">
                           {t("settings.prompts.behavior.transcribeStyleLabel")}
                         </Label>
-                        <div className="mt-0.5 text-[0.6875rem] leading-4 text-muted-foreground">
+                        <div className="mt-0.5 text-xs leading-4 text-muted-foreground">
                           {t(`settings.prompts.behavior.transcribeStyles.${form.transcribeStyle ?? "tidy"}.hint`)}
                         </div>
                       </div>
@@ -506,12 +506,12 @@ export function PromptsTab() {
                         </SelectTrigger>
                         <SelectContent position="popper" className="max-w-80">
                           {TRANSCRIBE_STYLES.map((style) => (
-                            <SelectItem key={style} value={style} className="items-start py-1.5">
+                            <SelectItem key={style} value={style} className="items-start py-2">
                               <div className="flex flex-col gap-0.5 text-start">
                                 <span className="font-medium">
                                   {t(`settings.prompts.behavior.transcribeStyles.${style}.label`)}
                                 </span>
-                                <span className="text-[0.6875rem] leading-4 whitespace-normal text-muted-foreground">
+                                <span className="text-xs leading-4 whitespace-normal text-muted-foreground">
                                   {t(`settings.prompts.behavior.transcribeStyles.${style}.hint`)}
                                 </span>
                               </div>
@@ -521,10 +521,10 @@ export function PromptsTab() {
                       </Select>
                     </div>
 
-                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/35 px-3 py-2.5">
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border/50 bg-background/35 px-3 py-2">
                       <div className="min-w-0">
                         <div className="text-xs font-medium">{t("settings.prompts.behavior.autoCorrectTitle")}</div>
-                        <div className="mt-0.5 text-[0.6875rem] leading-4 text-muted-foreground">
+                        <div className="mt-0.5 text-xs leading-4 text-muted-foreground">
                           {t("settings.prompts.behavior.autoCorrectHint")}
                         </div>
                       </div>
@@ -537,7 +537,7 @@ export function PromptsTab() {
                 )}
 
                 {form.useLanguage && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/35 px-3 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/50 bg-background/35 px-3 py-2">
                     <Label htmlFor="task-default-language" className="text-xs">
                       {t("settings.prompts.behavior.defaultLanguageLabel")}
                     </Label>
@@ -569,7 +569,7 @@ export function PromptsTab() {
                   <CollapsibleTrigger asChild>
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between gap-3 p-4 text-start transition-colors outline-none hover:bg-foreground/3 focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className="flex w-full items-center justify-between gap-3 p-4 text-start transition-colors outline-none hover:bg-foreground/3 focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <div className="min-w-0">
                         <div className="text-sm font-semibold">{t("settings.prompts.modelOverride.title")}</div>
@@ -577,7 +577,7 @@ export function PromptsTab() {
                           {!chosenModelLabel && !chosenEffortLabel ? (
                             t("settings.prompts.modelOverride.sameAsMain")
                           ) : (
-                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex flex-wrap items-center gap-2">
                               {chosenModelLabel ? (
                                 <bdi dir="ltr" className="font-medium text-foreground/85">
                                   {chosenModelLabel}
@@ -607,12 +607,12 @@ export function PromptsTab() {
                   </CollapsibleTrigger>
 
                   <CollapsibleContent>
-                    <div className="flex flex-col gap-3 border-t border-border/45 p-4 pt-3.5">
+                    <div className="flex flex-col gap-3 border-t border-border/45 p-4 pt-4">
                       <p className="text-xs leading-5 text-muted-foreground">
                         {t("settings.prompts.modelOverride.hint")}
                       </p>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
                           <Label htmlFor="task-model" className="text-xs">
                             {t("settings.prompts.modelOverride.modelLabel")}
                           </Label>
@@ -639,7 +639,7 @@ export function PromptsTab() {
                           </Select>
                         </div>
 
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
                           <Label htmlFor="task-effort" className="text-xs">
                             {t("settings.prompts.modelOverride.effortLabel")}
                           </Label>
@@ -721,7 +721,7 @@ export function PromptsTab() {
 
       {/* Confirm delete custom task dialog */}
       <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
-        <DialogContent className="surface-dialog sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
               {t("settings.prompts.deleteDialog.title", { name: form ? taskText(form, "name") : "" })}

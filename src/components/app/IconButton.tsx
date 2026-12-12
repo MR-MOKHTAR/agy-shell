@@ -15,10 +15,14 @@ export function IconButton({
   variant = "ghost",
   size = "icon",
   children,
-  ...props
-}: Omit<ButtonProps, "aria-label"> & {
-  /** What the button does, in a few words. Shown in the tooltip and read by screen readers. */
-  label: string;
+  "aria-label": ariaLabel,
+  ...rest
+}: ButtonProps & {
+  /**
+   * What the button does, in a few words. Shown in the tooltip and read by screen readers.
+   * When the tooltip needs markup, pass a node here and the plain text as `aria-label`.
+   */
+  label: React.ReactNode;
   /** Keyboard shortcut to show in the tooltip, e.g. "Ctrl+B". */
   shortcut?: string;
   side?: React.ComponentProps<typeof TooltipContent>["side"];
@@ -26,7 +30,12 @@ export function IconButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant={variant} size={size} aria-label={label} {...props}>
+        <Button
+          variant={variant}
+          size={size}
+          aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
+          {...rest}
+        >
           {children}
         </Button>
       </TooltipTrigger>

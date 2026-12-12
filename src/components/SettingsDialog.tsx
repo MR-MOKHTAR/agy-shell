@@ -68,7 +68,7 @@ export function SettingsDialog() {
   return (
     <Dialog open={open} onOpenChange={(o) => set({ settingsOpen: o })}>
       <DialogContent
-        className="surface-dialog flex h-[min(800px,88vh)] w-[min(1180px,92vw)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
+        className="flex h-[min(800px,88vh)] w-[min(1180px,92vw)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
         showCloseButton={false}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
@@ -79,7 +79,7 @@ export function SettingsDialog() {
               <Button
                 size="icon-sm"
                 variant="ghost"
-                className="rounded-lg text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                className="rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
                 aria-label={t("settings.close")}
                 onClick={() => set({ settingsOpen: false })}
               >
@@ -117,7 +117,7 @@ export function SettingsDialog() {
                       aria-current={active ? "page" : undefined}
                       onClick={() => set({ settingsTab: tab.id })}
                       className={cn(
-                        "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                        "flex items-center gap-3 rounded-lg px-4 py-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         active
                           ? "bg-muted font-semibold text-foreground ring-1 ring-primary/35"
                           : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
@@ -142,7 +142,7 @@ export function SettingsDialog() {
               <button
                 type="button"
                 onClick={() => set({ settingsTab: "updates" })}
-                className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start transition-colors outline-none hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition-colors outline-none hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <bdi dir="ltr">AgyShell {appVersion}</bdi>
                 <span className={cn("font-medium", availableAppVersion ? "text-primary" : "text-primary/80")}>

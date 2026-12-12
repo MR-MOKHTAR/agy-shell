@@ -10,11 +10,12 @@ import { cn } from "@/lib/utils";
 
 interface AgySetupCardProps {
   mode: "install" | "login";
+  /** Where the card sits. Both look the same now; kept so callers need not change. */
   variant?: "chat" | "settings";
   className?: string;
 }
 
-export function AgySetupCard({ mode, variant = "chat", className }: AgySetupCardProps) {
+export function AgySetupCard({ mode, className }: AgySetupCardProps) {
   const { t } = useTranslation();
   const openSetupDialog = useAgyStatus((s) => s.openSetupDialog);
 
@@ -26,27 +27,23 @@ export function AgySetupCard({ mode, variant = "chat", className }: AgySetupCard
   return (
     <div
       className={cn(
-        variant === "chat"
-          ? "glass-strong rounded-2xl p-4 sm:p-5"
-          : "settings-card rounded-2xl p-4",
-        isInstall ? "border-destructive/30" : "border-amber-500/35",
+        "rounded-lg border bg-card p-card",
+        isInstall ? "border-destructive/30" : "border-warning/30",
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-4">
         <div
           className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-xl",
-            isInstall
-              ? "bg-destructive/12 text-destructive"
-              : "bg-amber-500/14 text-amber-600 dark:text-amber-400",
+            "grid size-10 shrink-0 place-items-center rounded-lg",
+            isInstall ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning",
           )}
         >
           {isInstall ? <Download className="size-5" /> : <LogIn className="size-5" />}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="text-sm font-semibold text-foreground">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="text-sm font-medium text-foreground">
             {isInstall ? (
               <Trans i18nKey="setup.cards.notInstalledTitle" components={{ agy: <bdi dir="ltr" /> }} />
             ) : (
@@ -73,10 +70,10 @@ export function AgySetupCard({ mode, variant = "chat", className }: AgySetupCard
         >
           {installing ? (
             <>
-              <Spinner className="size-3.5" />
+              <Spinner />
               {t("setup.background.viewDownload")}
               {installPercent !== null && (
-                <span className="tabular-nums opacity-85">{t("common.percent", { value: fa(installPercent) })}</span>
+                <span className="tabular-nums">{t("common.percent", { value: fa(installPercent) })}</span>
               )}
             </>
           ) : isInstall ? <Download data-icon="inline-start" /> : <LogIn data-icon="inline-start" />}

@@ -21,7 +21,7 @@ export function ModelTab() {
       <PageHeader title={t("settings.model.title")} hint={t("settings.model.hint")} />
 
       <div className="settings-card divide-y divide-border/45 px-4">
-        <div className="flex flex-col gap-3 py-3.5">
+        <div className="flex flex-col gap-3 py-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <Label htmlFor="settings-default-model" className="text-sm">
@@ -34,7 +34,7 @@ export function ModelTab() {
             <Button
               type="button"
               variant="outline"
-              size="xs"
+              size="sm"
               aria-label={t("settings.model.defaultModel.refreshAria")}
               onClick={() => void loadModels(settings.bin)}
               disabled={modelsLoading}

@@ -59,7 +59,7 @@ function SmallAction({
           aria-label={label}
           disabled={disabled}
           onClick={onClick}
-          className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5"
+          className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4"
         >
           {children}
         </button>
@@ -113,17 +113,17 @@ export const UserMessage = memo(function UserMessage({
         id={`user-msg-${msg.id}`}
         data-user-msg-id={msg.id}
         data-msg-id={msg.id}
-        className="group/user msg-in flex flex-col items-start gap-1.5"
+        className="group/user msg-in flex flex-col items-start gap-2"
       >
-        <div className="flex max-w-full flex-wrap items-center gap-1.5">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 type="button"
                 onClick={() => onJumpToMessage?.(msg.quickAction!.fromMessageId)}
-                className="glass inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-foreground/80 transition-colors outline-none hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="inline-flex h-control-sm max-w-full items-center gap-2 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors duration-150 ease-out outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:bg-accent/70"
               >
-                <JumpIcon className="size-3.5 shrink-0 text-primary/80" />
+                <JumpIcon className="size-4 shrink-0 text-primary/80" />
                 <span className="truncate" dir="auto">
                   {quickLabel}
                 </span>
@@ -137,7 +137,7 @@ export const UserMessage = memo(function UserMessage({
               type="button"
               aria-expanded={showQuickText}
               onClick={() => setShowQuickText((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[0.6875rem] font-medium text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>{showQuickText ? t("chat.userMessage.hideText") : t("chat.userMessage.showText")}</span>
               <ChevronDown className={cn("size-3 transition-transform duration-200", showQuickText && "rotate-180")} />
@@ -146,15 +146,15 @@ export const UserMessage = memo(function UserMessage({
         </div>
 
         {showQuickText && msg.text && (
-          <div className="user-bubble w-full">
-            <p dir="auto" className="text-[0.925rem] leading-7 break-words whitespace-pre-wrap select-text">
+          <div className="w-full rounded-lg bg-muted px-4 py-2">
+            <p dir="auto" className="text-sm leading-7 break-words whitespace-pre-wrap select-text">
               {msg.text}
             </p>
           </div>
         )}
 
         <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-200 group-hover/user:opacity-100 focus-within:opacity-100">
-          <span className="px-1.5 text-[0.6875rem] text-muted-foreground tabular-nums">{timeOf(msg.timestamp)}</span>
+          <span className="px-2 text-xs text-muted-foreground tabular-nums">{timeOf(msg.timestamp)}</span>
           {msg.text && (
             <SmallAction label={copied ? t("common.copied") : t("common.copy")} onClick={() => void copy()}>
               {copied ? <Check className="text-success" /> : <Copy />}
@@ -183,9 +183,9 @@ export const UserMessage = memo(function UserMessage({
   // so a recording or file does not leave an empty row under it.
   const actions = (
     <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-200 group-hover/user:opacity-100 focus-within:opacity-100">
-      <span className="px-1.5 text-[0.6875rem] text-muted-foreground tabular-nums">{timeOf(msg.timestamp)}</span>
+      <span className="px-2 text-xs text-muted-foreground tabular-nums">{timeOf(msg.timestamp)}</span>
       {showTaskBadge && (
-        <span className="me-1 rounded-full bg-foreground/5 px-2 py-0.5 text-[0.625rem] font-medium text-muted-foreground">
+        <span className="me-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
           {taskTitle}
         </span>
       )}
@@ -209,33 +209,33 @@ export const UserMessage = memo(function UserMessage({
       id={`user-msg-${msg.id}`}
       data-user-msg-id={msg.id}
       data-msg-id={msg.id}
-      className="group/user msg-in -mb-2 flex flex-col items-start gap-1.5"
+      className="group/user msg-in -mb-2 flex flex-col items-start gap-2"
     >
       {(file || msg.language) && (
-        <div className="flex w-full flex-wrap items-center justify-start gap-1.5">
+        <div className="flex w-full flex-wrap items-center justify-start gap-2">
           {file && (
             <span
               title={file.path}
-              className="flex max-w-72 items-center gap-1.5 rounded-lg border border-border/50 bg-foreground/[0.03] px-2 py-0.5 text-xs text-foreground/85"
+              className="flex max-w-72 items-center gap-2 rounded-lg border border-border/50 bg-muted/50 px-2 py-0.5 text-xs text-foreground/85"
             >
               {isAudioFile ? (
-                <AudioLines className="size-3.5 shrink-0 text-primary" />
+                <AudioLines className="size-4 shrink-0 text-primary" />
               ) : (
-                <FileText className="size-3.5 shrink-0 text-primary" />
+                <FileText className="size-4 shrink-0 text-primary" />
               )}
               <span className="truncate font-medium" dir="auto">
                 {file.name}
               </span>
               {file.size > 0 && (
-                <span className="shrink-0 text-[0.625rem] text-muted-foreground tabular-nums">
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   {formatSize(file.size)}
                 </span>
               )}
             </span>
           )}
           {languageLabel && (
-            <span className="glass inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs text-muted-foreground">
-              <Languages className="size-3.5 shrink-0 text-primary" />
+            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs text-muted-foreground">
+              <Languages className="size-4 shrink-0 text-primary" />
               <span dir="auto" className="font-medium text-foreground/85">
                 {languageLabel}
               </span>
@@ -246,15 +246,14 @@ export const UserMessage = memo(function UserMessage({
       )}
 
       {msg.text && (
-        <div className="user-bubble relative w-full">
+        <div className="relative w-full rounded-lg bg-muted px-4 py-2">
           <p
             ref={textRef}
             dir="auto"
             className={cn(
-              "text-[0.975rem] leading-8 break-words whitespace-pre-wrap select-text",
-              long && !open && "overflow-hidden",
+              "text-sm leading-7 break-words whitespace-pre-wrap select-text",
+              long && !open && "max-h-58 overflow-hidden", // max-h-58 = COLLAPSED_PX
             )}
-            style={long && !open ? { maxHeight: COLLAPSED_PX } : undefined}
           >
             {msg.text}
           </p>
@@ -263,12 +262,11 @@ export const UserMessage = memo(function UserMessage({
               type="button"
               onClick={() => setOpen((v) => !v)}
               className={cn(
-                "flex w-full items-center justify-center gap-1 pt-1 text-xs font-medium text-primary outline-none hover:underline",
-                !open && "user-bubble-fade absolute inset-x-0 bottom-0 rounded-b-[inherit] pt-10 pb-2",
+                "flex w-full items-center justify-center gap-1 rounded-sm pt-1 text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
               )}
             >
               {open ? t("chat.userMessage.showLess") : t("chat.userMessage.showMore")}
-              <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+              <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
             </button>
           )}
         </div>

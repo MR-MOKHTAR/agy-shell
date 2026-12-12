@@ -46,10 +46,10 @@ export function DiffView({ before, after }: { before: string; after: string }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-success/15 px-2.5 py-0.5 font-medium text-success tabular-nums">
+        <span className="rounded-full bg-success/15 px-2 py-0.5 font-medium text-success tabular-nums">
           {t("chat.diff.added", { n: fa(added) })}
         </span>
-        <span className="rounded-full bg-destructive/15 px-2.5 py-0.5 font-medium text-destructive tabular-nums">
+        <span className="rounded-full bg-destructive/15 px-2 py-0.5 font-medium text-destructive tabular-nums">
           {t("chat.diff.removed", { n: fa(removed) })}
         </span>
         {added === 0 && removed === 0 && (

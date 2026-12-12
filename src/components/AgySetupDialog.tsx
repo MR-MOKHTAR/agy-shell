@@ -748,7 +748,7 @@ export function AgySetupDialog() {
   return (
     <Dialog open={!!kind} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent
-        className="surface-dialog flex max-h-[90vh] w-[min(740px,94vw)] max-w-none flex-col gap-4 overflow-y-auto p-5 sm:max-w-none"
+        className="flex max-h-[90vh] w-[min(740px,94vw)] max-w-none flex-col gap-4 overflow-y-auto p-5 sm:max-w-none"
         showCloseButton={false}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
@@ -760,9 +760,9 @@ export function AgySetupDialog() {
         }}
       >
         <DialogHeader className="flex-row items-start justify-between gap-3 space-y-0">
-          <div className="flex min-w-0 items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-4">
             <UpdateIconTile>{flowIcon(kind)}</UpdateIconTile>
-            <div className="min-w-0 space-y-1.5 pt-0.5">
+            <div className="min-w-0 space-y-2 pt-0.5">
               <DialogTitle className="text-base leading-6 font-semibold">
                 {kind === "install" ? (
                   <Trans i18nKey="setup.install.title" components={{ agy: <bdi dir="ltr" /> }} />
@@ -803,7 +803,7 @@ export function AgySetupDialog() {
             type="button"
             size="icon-sm"
             variant="ghost"
-            className="shrink-0 rounded-lg text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+            className="shrink-0 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
             aria-label={t("settings.close")}
             onClick={handleClose}
           >
@@ -814,7 +814,7 @@ export function AgySetupDialog() {
         {/* Status banner */}
         <div
           className={cn(
-            "flex flex-wrap items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs transition-colors",
+            "flex flex-wrap items-center gap-2 rounded-lg border px-4 py-2 text-xs transition-colors",
             isRunning && "border-border/70 bg-muted/45 text-foreground/85",
             phase === "success" && "border-success/35 bg-success/10 text-success",
             phase === "failed" && "border-destructive/35 bg-destructive/10 text-destructive",
@@ -881,24 +881,24 @@ export function AgySetupDialog() {
 
         {/* Guided 3-step sign-in with code paste */}
         {kind === "login" && phase !== "success" && (
-          <div className="flex flex-col gap-3 rounded-xl border border-border/65 bg-muted/25 p-4">
+          <div className="flex flex-col gap-3 rounded-lg border border-border/65 bg-muted/25 p-4">
             <ol className="flex flex-col gap-2 text-xs leading-5 text-foreground/90">
-              <li className="flex items-start gap-2.5">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-[0.7rem] font-semibold text-primary tabular-nums">
+              <li className="flex items-start gap-2">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-xs font-semibold text-primary tabular-nums">
                   {fa(1)}
                 </span>
                 <span>
                   <Trans i18nKey="setup.login.steps.openBrowser" components={{ google: <bdi dir="ltr" /> }} />
                 </span>
               </li>
-              <li className="flex items-start gap-2.5">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-[0.7rem] font-semibold text-primary tabular-nums">
+              <li className="flex items-start gap-2">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-xs font-semibold text-primary tabular-nums">
                   {fa(2)}
                 </span>
                 <span>{t("setup.login.steps.copyCode")}</span>
               </li>
-              <li className="flex items-start gap-2.5">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-[0.7rem] font-semibold text-primary tabular-nums">
+              <li className="flex items-start gap-2">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-xs font-semibold text-primary tabular-nums">
                   {fa(3)}
                 </span>
                 <span>{t("setup.login.steps.pasteCode")}</span>
@@ -963,7 +963,7 @@ export function AgySetupDialog() {
 
         {/* Visible 3-step progress list for logout */}
         {kind === "logout" && (
-          <ol className="flex flex-col gap-2 rounded-xl border border-border/65 bg-muted/25 p-4 text-xs">
+          <ol className="flex flex-col gap-2 rounded-lg border border-border/65 bg-muted/25 p-4 text-xs">
             {logoutSteps.map((step) => {
               const completed = phase === "success" || logoutStep > step.num;
               const active = phase === "running" && logoutStep === step.num;
@@ -972,7 +972,7 @@ export function AgySetupDialog() {
                 <li
                   key={step.num}
                   className={cn(
-                    "flex items-center gap-2.5 leading-5 transition-colors",
+                    "flex items-center gap-2 leading-5 transition-colors",
                     completed && "text-success",
                     active && "font-medium text-foreground",
                     failedHere && "font-medium text-destructive",
@@ -987,7 +987,7 @@ export function AgySetupDialog() {
                     ) : failedHere ? (
                       <XCircle className="size-4 text-destructive" />
                     ) : (
-                      <span className="grid size-5 place-items-center rounded-full border border-border/80 text-[0.7rem] tabular-nums">
+                      <span className="grid size-5 place-items-center rounded-full border border-border/80 text-xs tabular-nums">
                         {fa(step.num)}
                       </span>
                     )}
@@ -1008,13 +1008,13 @@ export function AgySetupDialog() {
             <Button
               type="button"
               variant="ghost"
-              size="xs"
+              size="sm"
               onClick={() => setTerminalExpanded((v) => !v)}
-              className="gap-1.5 text-muted-foreground hover:text-foreground"
+              className="gap-2 text-muted-foreground hover:text-foreground"
             >
-              <Terminal className="size-3.5" />
+              <Terminal className="size-4" />
               {terminalExpanded ? t("setup.details.hide") : t("setup.details.show")}
-              {terminalExpanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+              {terminalExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
             </Button>
           </div>
         )}
@@ -1061,7 +1061,7 @@ export function AgySetupDialog() {
         </div>
         )}
 
-        <DialogFooter className="-mx-5 -mb-5 px-5 py-3.5">
+        <DialogFooter className="-mx-5 -mb-5 px-5 py-4">
           {nativeActive && phase === "running" && (
             <Button
               type="button"
@@ -1071,7 +1071,7 @@ export function AgySetupDialog() {
               onClick={() => void cancelNative()}
               className="text-muted-foreground hover:text-destructive"
             >
-              {nativeCancelling ? <Spinner className="size-3.5" /> : <XCircle data-icon="inline-start" />}
+              {nativeCancelling ? <Spinner className="size-4" /> : <XCircle data-icon="inline-start" />}
               {t("setup.background.stop")}
             </Button>
           )}

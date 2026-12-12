@@ -13,7 +13,7 @@ function Progress({
   tone = "primary",
   ...props
 }: React.ComponentProps<typeof ProgressPrimitive.Root> & {
-  tone?: "primary" | "success" | "warning" | "destructive"
+  tone?: "primary" | "success" | "warning" | "destructive" | "muted"
 }) {
   const indeterminate = value === null || value === undefined
   const pct = Math.max(0, Math.min(100, value ?? 0))
@@ -24,7 +24,7 @@ function Progress({
       value={indeterminate ? null : pct}
       className={cn(
         "relative flex h-1.5 w-full items-center overflow-hidden rounded-full bg-muted",
-        "data-[tone=primary]:text-primary data-[tone=success]:text-success data-[tone=warning]:text-warning data-[tone=destructive]:text-destructive",
+        "data-[tone=primary]:text-primary data-[tone=success]:text-success data-[tone=warning]:text-warning data-[tone=destructive]:text-destructive data-[tone=muted]:text-muted-foreground/50",
         indeterminate && "progress-indeterminate",
         className
       )}

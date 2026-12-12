@@ -2,7 +2,8 @@ import { Check, ChevronDown } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Chip } from "@/components/Chip";
+import { Chip } from "@/components/app/Chip";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { focusInput, useActiveTask, useApp } from "@/lib/store";
 import { LANGUAGE_CODE_BY_VALUE, LANGUAGES } from "@/lib/tasks";
@@ -41,7 +42,7 @@ function LanguageSection({
       <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
         {t("composer.languagePicker.label")}
       </div>
-      <input
+      <Input
         value={draft}
         dir="auto"
         placeholder={t("composer.languagePicker.customPlaceholder")}
@@ -59,7 +60,7 @@ function LanguageSection({
             onPicked();
           }
         }}
-        className="mx-1 mb-1 h-8 w-[calc(100%-0.5rem)] rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 dark:bg-input/30"
+        className="mb-1 h-control-sm"
       />
       <div className="flex flex-col gap-0.5">
         {LANGUAGES.map((lang) => {
@@ -80,13 +81,13 @@ function LanguageSection({
                 onPicked();
               }}
               className={cn(
-                "flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-start transition-colors outline-none hover:bg-accent focus-visible:bg-accent",
-                on && "bg-primary/8",
+                "flex min-h-control-sm w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-start transition-colors duration-150 ease-out outline-none hover:bg-accent focus-visible:bg-accent active:bg-accent/70",
+                on && "bg-primary/10",
               )}
             >
               <span
                 dir="auto"
-                className={cn("min-w-0 flex-1 truncate text-sm", on ? "font-semibold text-primary" : "font-medium")}
+                className={cn("min-w-0 flex-1 truncate text-sm", on ? "font-medium text-primary" : "font-normal")}
               >
                 {label}
               </span>
@@ -118,16 +119,16 @@ export const LanguagePicker = memo(function LanguagePicker() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={busy}>
         <Chip
-          className="h-7 min-w-0 shrink rounded-lg px-2 text-xs text-muted-foreground hover:bg-foreground/6 hover:text-foreground aria-expanded:bg-foreground/6 aria-expanded:text-foreground"
+          className="min-w-0 shrink"
           title={t("composer.languagePicker.chipTitle", { language: displayValue })}
         >
-          <span className="hidden font-normal text-muted-foreground/80 sm:inline">
+          <span className="hidden font-normal sm:inline">
             {t("composer.languagePicker.labelColon")}
           </span>
-          <span className="min-w-0 truncate text-foreground/85" dir="auto">
+          <span className="min-w-0 truncate text-foreground" dir="auto">
             {displayValue}
           </span>
-          <ChevronDown className="size-3 opacity-55" />
+          <ChevronDown className="size-3 opacity-60" />
         </Chip>
       </PopoverTrigger>
       <PopoverContent
@@ -135,7 +136,7 @@ export const LanguagePicker = memo(function LanguagePicker() {
         align="start"
         sideOffset={8}
         collisionPadding={8}
-        className="max-h-(--radix-popover-content-available-height) w-64 gap-0 overflow-y-auto p-1.5"
+        className="max-h-(--radix-popover-content-available-height) w-64 gap-0 overflow-y-auto p-2"
         onCloseAutoFocus={(e) => {
           e.preventDefault();
           focusInput();

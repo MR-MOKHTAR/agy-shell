@@ -73,7 +73,7 @@ export const ModelPicker = memo(function ModelPicker({
               })
             : t("models.reasons.globalDefault")}
       </div>
-      <div className="mt-0.5 text-[0.6875rem] opacity-85">{resolved.reason}</div>
+      <div className="mt-0.5 text-xs opacity-85">{resolved.reason}</div>
     </>
   );
 

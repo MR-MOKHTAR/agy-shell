@@ -56,6 +56,14 @@
   --chart-4: oklch(0.55 0.15 300);
   --chart-5: oklch(0.55 0.2 27);
 
+  /* tags: the six colours a user can give a chat folder (dots only, never text) */
+  --tag-indigo: oklch(0.55 0.17 275);
+  --tag-emerald: oklch(0.6 0.13 160);
+  --tag-amber: oklch(0.72 0.15 75);
+  --tag-rose: oklch(0.6 0.19 15);
+  --tag-sky: oklch(0.65 0.13 230);
+  --tag-violet: oklch(0.56 0.2 300);
+
   --overlay-shadow: 0 8px 24px -6px oklch(0 0 0 / 0.14), 0 2px 6px oklch(0 0 0 / 0.06);
   --scrim: oklch(0.2 0.006 180 / 0.32);
 
@@ -129,6 +137,13 @@
   --chart-4: oklch(0.72 0.14 300);
   --chart-5: oklch(0.7 0.17 22);
 
+  --tag-indigo: oklch(0.68 0.15 275);
+  --tag-emerald: oklch(0.72 0.13 160);
+  --tag-amber: oklch(0.8 0.14 78);
+  --tag-rose: oklch(0.7 0.17 15);
+  --tag-sky: oklch(0.74 0.12 230);
+  --tag-violet: oklch(0.7 0.16 300);
+
   --overlay-shadow: 0 12px 32px -8px oklch(0 0 0 / 0.55), 0 2px 8px oklch(0 0 0 / 0.35);
   --scrim: oklch(0 0 0 / 0.5);
 }
@@ -174,6 +189,12 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-tag-indigo: var(--tag-indigo);
+  --color-tag-emerald: var(--tag-emerald);
+  --color-tag-amber: var(--tag-amber);
+  --color-tag-rose: var(--tag-rose);
+  --color-tag-sky: var(--tag-sky);
+  --color-tag-violet: var(--tag-violet);
 
   /* type: 12 / 14 / 16 / 18 / 24 only */
   --font-sans: var(--font-ui);

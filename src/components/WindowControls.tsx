@@ -15,7 +15,7 @@ function currentWindow() {
 }
 
 const BUTTON =
-  "grid h-full w-11.5 place-items-center text-foreground/60 transition-colors outline-none hover:text-foreground hover:bg-foreground/8 focus-visible:bg-foreground/8"
+  "grid h-full w-12 place-items-center text-muted-foreground transition-colors duration-150 ease-out outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground active:bg-accent/70"
 
 export function WindowControls() {
   const { t, i18n } = useTranslation()
@@ -82,7 +82,7 @@ export function WindowControls() {
         <TooltipTrigger asChild>
           <button
             type="button"
-            className={cn(BUTTON, "hover:bg-[#c42b1c] hover:text-white")}
+            className={cn(BUTTON, "hover:bg-destructive hover:text-destructive-foreground focus-visible:bg-destructive focus-visible:text-destructive-foreground")}
             aria-label={closeLabel}
             onClick={() => void currentWindow().close()}
           >

@@ -84,9 +84,9 @@ function ExportFontCombobox({
             <button
               type="button"
               aria-label={t("settings.appearance.export.font.suggestionsAria")}
-              className="absolute end-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="absolute end-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+              <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
             </button>
           </PopoverTrigger>
         </div>
@@ -94,7 +94,7 @@ function ExportFontCombobox({
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-56 gap-0.5 p-1.5"
+        className="w-56 gap-0.5 p-2"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <div role="listbox" aria-label={t("settings.appearance.export.font.suggestionsAria")} className="flex flex-col gap-0.5">
@@ -113,7 +113,7 @@ function ExportFontCombobox({
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:bg-accent",
+                  "flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors outline-none hover:bg-accent focus-visible:bg-accent",
                   active && "bg-primary/8",
                 )}
               >
@@ -123,7 +123,7 @@ function ExportFontCombobox({
                 >
                   {font}
                 </span>
-                {active && <Check className="size-3.5 shrink-0 text-primary" />}
+                {active && <Check className="size-4 shrink-0 text-primary" />}
               </button>
             );
           })}
@@ -143,13 +143,13 @@ export function AppearanceTab() {
     <div className="flex flex-col gap-4">
       <PageHeader title={t("settings.appearance.title")} hint={t("settings.appearance.hint")} />
 
-      <div className="settings-card flex flex-wrap items-center justify-between gap-3 p-3.5">
+      <div className="settings-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <div className="text-sm font-medium">{t("settings.appearance.language.title")}</div>
           <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.language.hint")}</div>
         </div>
         <div
-          className="inline-flex items-center gap-1 rounded-xl border border-border bg-background p-1"
+          className="inline-flex items-center gap-1 rounded-lg border border-border bg-background p-1"
           role="radiogroup"
           aria-label={t("settings.appearance.language.title")}
         >
@@ -165,9 +165,9 @@ export function AppearanceTab() {
                 dir={opt.dir}
                 onClick={() => updateSettings({ uiLanguage: opt.id })}
                 className={cn(
-                  "inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "inline-flex items-center rounded-lg px-2 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-primary-solid text-primary-foreground shadow-xs"
+                    ? "bg-primary-solid text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
@@ -178,21 +178,21 @@ export function AppearanceTab() {
         </div>
       </div>
 
-      <div className="settings-card flex flex-wrap items-center justify-between gap-3 p-3.5">
+      <div className="settings-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <div className="text-sm font-medium">{t("settings.appearance.themeMode.title")}</div>
           <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.themeMode.hint")}</div>
         </div>
         <div
-          className="inline-flex items-center gap-1 rounded-xl border border-border bg-background p-1"
+          className="inline-flex items-center gap-1 rounded-lg border border-border bg-background p-1"
           role="radiogroup"
           aria-label={t("settings.appearance.themeMode.title")}
         >
           {(
             [
-              { id: "light", label: t("settings.appearance.themeMode.light"), icon: <Sun className="size-3.5" /> },
-              { id: "dark", label: t("settings.appearance.themeMode.dark"), icon: <Moon className="size-3.5" /> },
-              { id: "system", label: t("settings.appearance.themeMode.system"), icon: <Monitor className="size-3.5" /> },
+              { id: "light", label: t("settings.appearance.themeMode.light"), icon: <Sun className="size-4" /> },
+              { id: "dark", label: t("settings.appearance.themeMode.dark"), icon: <Moon className="size-4" /> },
+              { id: "system", label: t("settings.appearance.themeMode.system"), icon: <Monitor className="size-4" /> },
             ] as const
           ).map((m) => {
             const active = settings.theme === m.id;
@@ -204,9 +204,9 @@ export function AppearanceTab() {
                 aria-checked={active}
                 onClick={() => updateSettings({ theme: m.id })}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "inline-flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-primary-solid text-primary-foreground shadow-xs"
+                    ? "bg-primary-solid text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
@@ -235,7 +235,7 @@ export function AppearanceTab() {
         </Row>
       </div>
 
-      <div className="settings-card px-4 pt-3.5 pb-1">
+      <div className="settings-card px-4 pt-4 pb-1">
         <div className="pb-2">
           <div className="text-sm font-medium">{t("settings.appearance.export.title")}</div>
           <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.export.hint")}</div>

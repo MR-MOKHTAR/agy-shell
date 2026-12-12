@@ -102,11 +102,11 @@ export function AppUpdateDialog() {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
       <DialogContent
-        className="surface-dialog flex max-h-[90vh] w-[min(600px,94vw)] max-w-none flex-col gap-4 overflow-y-auto p-5 sm:max-w-none"
+        className="flex max-h-[90vh] w-[min(600px,94vw)] max-w-none flex-col gap-4 overflow-y-auto p-5 sm:max-w-none"
         showCloseButton={false}
       >
         <DialogHeader className="flex-row items-start justify-between gap-3 space-y-0">
-          <div className="flex min-w-0 items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-4">
             <UpdateIconTile>
               <ArrowUpCircle />
             </UpdateIconTile>
@@ -114,7 +114,7 @@ export function AppUpdateDialog() {
               <DialogTitle className="text-base leading-6 font-semibold">
                 <Trans i18nKey="appUpdate.dialog.title" components={{ brand: <bdi dir="ltr" /> }} />
               </DialogTitle>
-              <DialogDescription className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs leading-5 text-muted-foreground">
+              <DialogDescription className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-muted-foreground">
                 <VersionChange from={fromVersion} to={toVersion} />
                 {formattedDate && <span>{t("appUpdate.dialog.releasedOn", { date: formattedDate })}</span>}
               </DialogDescription>
@@ -125,7 +125,7 @@ export function AppUpdateDialog() {
             type="button"
             size="icon-sm"
             variant="ghost"
-            className="shrink-0 rounded-lg text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+            className="shrink-0 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
             aria-label={t("settings.close")}
             onClick={closeDialog}
           >
@@ -135,7 +135,7 @@ export function AppUpdateDialog() {
 
         {/* Active agy run warning */}
         {running && !installing && !installed && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs leading-5 text-foreground">
+          <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-2 text-xs leading-5 text-foreground">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
             <span>{t("appUpdate.dialog.activeRunWarning")}</span>
           </div>
@@ -143,11 +143,11 @@ export function AppUpdateDialog() {
 
         {/* Release notes (hidden while downloading so the progress stays in focus) */}
         {!installing && !installed && update.body?.trim() ? (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <div className="text-xs font-medium text-muted-foreground">{t("appUpdate.dialog.releaseNotes")}</div>
             <div
               dir="auto"
-              className="doc max-h-64 overflow-y-auto rounded-2xl border border-border/60 bg-muted/20 px-4 py-3.5 text-xs leading-6"
+              className="doc max-h-64 overflow-y-auto rounded-lg border border-border/60 bg-muted/20 px-4 py-4 text-xs leading-6"
             >
               <Markdown text={update.body} />
             </div>
@@ -175,8 +175,8 @@ export function AppUpdateDialog() {
 
         {/* Installed -> prompt restart */}
         {installed && (
-          <div className="flex items-center gap-3 rounded-2xl border border-success/30 bg-success/8 p-4 text-xs leading-5">
-            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-success/15 text-success">
+          <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/8 p-4 text-xs leading-5">
+            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/15 text-success">
               <CheckCircle2 className="size-4.5" />
             </div>
             <span className="font-medium text-foreground">{t("appUpdate.dialog.readyToRestart")}</span>
@@ -185,13 +185,13 @@ export function AppUpdateDialog() {
 
         {/* Error banner */}
         {error && !installing && (
-          <div className="flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/8 p-4 text-xs leading-5">
-            <div className="flex items-start gap-2.5 text-destructive">
+          <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/8 p-4 text-xs leading-5">
+            <div className="flex items-start gap-2 text-destructive">
               <XCircle className="mt-0.5 size-4 shrink-0" />
-              <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="min-w-0 flex-1 space-y-2">
                 <div className="font-medium">{t("appUpdate.dialog.failed")}</div>
                 {isLinux && (
-                  <div className="space-y-1 text-[0.75rem] leading-5 text-foreground/85">
+                  <div className="space-y-1 text-xs leading-5 text-foreground/85">
                     <p>
                       <Trans
                         i18nKey="appUpdate.dialog.linuxPackageManagerHint"
@@ -199,7 +199,7 @@ export function AppUpdateDialog() {
                           code: (
                             <code
                               dir="ltr"
-                              className="rounded bg-foreground/8 px-1 py-0.5 font-mono text-[0.7rem]"
+                              className="rounded bg-foreground/8 px-1 py-0.5 font-mono text-xs"
                             />
                           ),
                           bdi: <bdi dir="ltr" />,
@@ -214,12 +214,12 @@ export function AppUpdateDialog() {
                     type="button"
                     aria-expanded={showErrorDetails}
                     onClick={() => setShowErrorDetails((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-md text-[0.7rem] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <span>{t("appUpdate.dialog.details")}</span>
                     <ChevronDown
                       className={cn(
-                        "size-3.5 transition-transform duration-150",
+                        "size-4 transition-transform duration-150",
                         showErrorDetails && "rotate-180",
                       )}
                     />
@@ -227,7 +227,7 @@ export function AppUpdateDialog() {
                   {showErrorDetails && (
                     <pre
                       dir="ltr"
-                      className="mt-1.5 max-h-32 overflow-auto rounded-lg bg-foreground/6 px-2.5 py-2 text-start font-mono text-[0.68rem] leading-4.5 break-words whitespace-pre-wrap text-foreground/80"
+                      className="mt-2 max-h-32 overflow-auto rounded-lg bg-foreground/6 px-2 py-2 text-start font-mono text-xs leading-4.5 break-words whitespace-pre-wrap text-foreground/80"
                     >
                       {error}
                     </pre>
@@ -238,7 +238,7 @@ export function AppUpdateDialog() {
           </div>
         )}
 
-        <DialogFooter className="-mx-5 -mb-5 flex-wrap gap-2 px-5 py-3.5">
+        <DialogFooter className="-mx-5 -mb-5 flex-wrap gap-2 px-5 py-4">
           {installed ? (
             <>
               <Button type="button" variant="outline" size="sm" onClick={closeDialog}>
@@ -284,7 +284,7 @@ export function AppUpdateDialog() {
                 onClick={() => void installUpdate()}
               >
                 {installing ? (
-                  <Spinner className="size-3.5" />
+                  <Spinner className="size-4" />
                 ) : (
                   <Download data-icon="inline-start" />
                 )}

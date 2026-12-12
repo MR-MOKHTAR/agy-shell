@@ -79,19 +79,19 @@ export function LanguageOnboarding() {
           e.preventDefault();
           cardRefs.current[0]?.focus();
         }}
-        className="surface-dialog max-w-[calc(100%-2rem)] gap-6 rounded-3xl p-6 sm:max-w-lg sm:p-7"
+        className="max-w-[calc(100%-2rem)] gap-6 rounded-lg p-6 sm:max-w-lg sm:p-7"
       >
         <DialogHeader className="items-center gap-4 text-center">
           <div className="relative grid place-items-center">
             <span className="logo-glow pointer-events-none absolute -inset-3 rounded-full" aria-hidden="true" />
-            <Logo className="relative size-14 rounded-2xl" />
+            <Logo className="relative size-14 rounded-lg" />
           </div>
 
-          <DialogTitle className="flex flex-col items-center gap-1.5 text-center leading-snug">
+          <DialogTitle className="flex flex-col items-center gap-2 text-center leading-snug">
             <span
               dir="rtl"
               lang="fa"
-              className="text-lg font-bold tracking-tight text-foreground"
+              className="text-lg font-semibold tracking-tight text-foreground"
               style={{ fontFamily: "'Vazirmatn Variable', 'Vazirmatn', Tahoma, sans-serif" }}
             >
               {resources.fa.translation.languagePicker.heading}
@@ -107,7 +107,7 @@ export function LanguageOnboarding() {
             <span
               dir="ltr"
               lang="en"
-              className="text-[0.9375rem] font-semibold text-muted-foreground"
+              className="text-sm font-semibold text-muted-foreground"
               style={{ fontFamily: "'Geist Variable', system-ui, sans-serif" }}
             >
               {resources.en.translation.languagePicker.heading}
@@ -120,7 +120,7 @@ export function LanguageOnboarding() {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-2.5" role="group" aria-label="Language selection">
+        <div className="flex flex-col gap-2" role="group" aria-label="Language selection">
           {OPTIONS.map((opt, idx) => {
             const ArrowIcon = opt.dir === "rtl" ? ArrowLeft : ArrowRight;
             return (
@@ -136,22 +136,22 @@ export function LanguageOnboarding() {
                 onClick={() => handleSelect(opt.id)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 className={cn(
-                  "group flex w-full items-center justify-between gap-4 rounded-2xl border border-border bg-card px-4 py-3.5 text-start transition-all outline-none",
-                  "hover:border-primary/60 hover:bg-muted hover:shadow-xs",
+                  "group flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-4 text-start transition-colors outline-none",
+                  "hover:border-primary/60 hover:bg-muted",
                   "focus-visible:border-primary focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-primary/30",
                   "active:scale-[0.995]",
                 )}
               >
-                <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex min-w-0 items-center gap-4">
                   <span
                     dir="ltr"
-                    className="grid size-10 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-xs font-bold tracking-wider text-primary transition-colors group-hover:bg-primary-solid group-hover:text-primary-foreground group-focus-visible:bg-primary-solid group-focus-visible:text-primary-foreground"
+                    className="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/25 bg-primary/12 text-xs font-semibold tracking-wider text-primary transition-colors group-hover:bg-primary-solid group-hover:text-primary-foreground group-focus-visible:bg-primary-solid group-focus-visible:text-primary-foreground"
                     style={{ fontFamily: "'Geist Variable', system-ui, sans-serif" }}
                   >
                     {opt.code}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[1.0625rem] leading-tight font-bold text-foreground">
+                    <div className="text-base leading-tight font-semibold text-foreground">
                       {opt.nativeName}
                     </div>
                     <div className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -161,7 +161,7 @@ export function LanguageOnboarding() {
                 </div>
                 <ArrowIcon
                   className={cn(
-                    "size-4 shrink-0 text-muted-foreground/60 transition-all group-hover:text-primary group-focus-visible:text-primary",
+                    "size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-primary group-focus-visible:text-primary",
                     opt.dir === "rtl"
                       ? "group-hover:-translate-x-0.5 group-focus-visible:-translate-x-0.5"
                       : "group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5",

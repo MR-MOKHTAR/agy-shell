@@ -70,13 +70,13 @@ export function SidebarSectionHeader({
                   aria-label={t("sidebar.searchToggleAria")}
                   aria-expanded={searchOpen}
                   className={cn(
-                    "grid size-7 place-items-center rounded-[0.5rem] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                    "grid size-7 place-items-center rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     searchOpen || query
                       ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
-                  <Search className="size-3.5" />
+                  <Search className="size-4" />
                 </button>
               </TooltipTrigger>
               <TooltipContent>{t("sidebar.searchToggleAria")}</TooltipContent>
@@ -92,10 +92,10 @@ export function SidebarSectionHeader({
                       type="button"
                       aria-label={t("sidebar.moreOptionsAria")}
                       className={cn(
-                        "relative grid size-7 place-items-center rounded-[0.5rem] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                        "relative grid size-7 place-items-center rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         hasActiveMenuFilter
                           ? "bg-accent text-accent-foreground"
-                          : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground",
+                          : "text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground",
                       )}
                     >
                       <Ellipsis className="size-4" />
@@ -127,8 +127,8 @@ export function SidebarSectionHeader({
             className="overflow-hidden"
           >
             <div className="px-3 pt-1 pb-2">
-              <label className="flex h-9 items-center gap-2 rounded-[0.5rem] border border-input bg-background/80 px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
-                <Search className="size-3.5 shrink-0" />
+              <label className="flex h-9 items-center gap-2 rounded-md border border-input bg-background/80 px-2 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+                <Search className="size-4 shrink-0" />
                 <input
                   ref={inputRef}
                   value={query}
@@ -149,7 +149,7 @@ export function SidebarSectionHeader({
                   onClick={closeSearch}
                   className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-4" />
                 </button>
               </label>
             </div>

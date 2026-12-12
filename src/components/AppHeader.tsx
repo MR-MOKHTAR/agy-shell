@@ -3,7 +3,9 @@ import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { QuotaIndicator } from "@/components/QuotaIndicator";
-import { WindowControls } from "@/components/WindowControls";
+import { IconButton } from "@/components/app/IconButton";
+import { TitleBar } from "@/components/app/TitleBar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -11,7 +13,6 @@ import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/us
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
 import { isRtlLang } from "@/i18n";
-import { inTauri } from "@/lib/agy";
 import { resolveTaskModel } from "@/lib/models";
 import { findQuotaGroupForModel, formatResetRelative, groupRemaining } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
@@ -96,21 +97,21 @@ function AgyStatusDot() {
     : null;
 
   const hitClass = cn(
-    "inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-transparent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-    clickable ? "cursor-pointer hover:bg-foreground/6" : "cursor-default",
+    "inline-flex size-control-sm shrink-0 items-center justify-center rounded-md transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+    clickable ? "cursor-pointer hover:bg-accent active:bg-accent/70" : "cursor-default",
   );
 
   const dot = (
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex size-2.5 rounded-full transition-colors",
-        status === "ready" && "bg-success ring-2 ring-success/25",
+        "inline-flex size-2 rounded-full transition-colors",
+        status === "ready" && "bg-success ring-4 ring-success/20",
         status === "running" && "bg-primary text-primary",
         status === "checking" && "bg-warning text-warning",
-        status === "unauthenticated" && "bg-warning ring-2 ring-warning/25",
-        status === "exhausted" && "bg-warning ring-2 ring-warning/25",
-        status === "error" && "bg-destructive ring-2 ring-destructive/25",
+        status === "unauthenticated" && "bg-warning ring-4 ring-warning/20",
+        status === "exhausted" && "bg-warning ring-4 ring-warning/20",
+        status === "error" && "bg-destructive ring-4 ring-destructive/20",
         pulsing && "agy-dot-pulse",
       )}
     />
@@ -268,12 +269,12 @@ function AgyBackgroundDownloadPill({ uiDir }: { uiDir: "rtl" | "ltr" }) {
         <Button
           type="button"
           size="sm"
-          variant="secondary"
+          variant="outline"
           dir={uiDir}
           onClick={() => openSetupDialog(mode)}
-          className="h-7 rounded-full border border-primary/35 bg-primary/12 px-2.5 text-xs font-medium text-primary hover:bg-primary/20"
+          className="text-primary"
         >
-          <Spinner className="size-3.5" />
+          <Spinner />
           <Trans i18nKey="setup.background.headerPill" components={{ agy: <bdi dir="ltr" /> }} />
           {pct !== null && <span className="tabular-nums">{t("common.percent", { value: fa(pct) })}</span>}
         </Button>
@@ -317,154 +318,129 @@ export function AppHeader() {
   const showRecheck = !running && !checking && info !== null && !agyOk;
   const updateAvailable = agyOk && !!update?.available;
 
+  const title = session?.title ? (
+    <>
+      {group && (
+        <Badge variant="secondary" className="pointer-events-none hidden sm:inline-flex">
+          <Folder />
+          <span dir="auto">{group.name}</span>
+        </Badge>
+      )}
+      <span className="pointer-events-none max-w-md truncate text-sm font-medium text-foreground" dir="auto">
+        {session.title}
+      </span>
+    </>
+  ) : null;
+
   return (
-    <header dir="ltr" className="app-header flex h-12 shrink-0 items-center select-none" data-tauri-drag-region>
-      <div className="flex shrink-0 items-center gap-1.5 ps-3">
-        <QuotaIndicator />
-        <AgyStatusDot />
-
-        {appUpdateVersion && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                dir={uiDir}
-                onClick={openAppUpdateDialog}
-                className="h-7 rounded-full border border-primary/35 bg-primary/12 px-2.5 text-xs font-medium text-primary hover:bg-primary/20"
-              >
-                {appInstalling ? (
-                  <>
-                    <Spinner className="size-3.5" />
-                    {t("appUpdate.viewDownload")}
-                    {appPct !== null && (
-                      <span className="tabular-nums">{t("common.percent", { value: fa(appPct) })}</span>
-                    )}
-                  </>
-                ) : appInstalled ? (
-                  <>
-                    <RotateCw data-icon="inline-start" />
-                    {t("appUpdate.headerReady")}
-                  </>
-                ) : (
-                  <>
-                    <ArrowUpCircle data-icon="inline-start" />
-                    {t("appUpdate.headerButton")}
-                  </>
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" align="start" collisionPadding={8} dir={uiDir}>
-              <Trans
-                i18nKey={appInstalling ? "appUpdate.headerDownloadingTooltip" : "appUpdate.headerTooltip"}
-                values={{ version: appUpdateVersion }}
-                components={{
-                  brand: <bdi dir="ltr" />,
-                  ver: <bdi dir="ltr" className="font-mono" />,
-                }}
-              />
-            </TooltipContent>
-          </Tooltip>
-        )}
-
-        <AgyBackgroundDownloadPill uiDir={uiDir} />
-
-        {showRecheck && (
-          <Button
-            size="sm"
-            variant="outline"
-            dir={uiDir}
-            className="h-7 rounded-full px-3 text-xs"
-            onClick={() =>
-              void check(bin).then(() => {
-                if (useAgyStatus.getState().info?.version) {
-                  void loadModels(bin);
-                  void loadQuota(bin);
-                  void checkUpdate(bin);
-                }
-              })
-            }
-          >
-            <RefreshCw data-icon="inline-start" />
-            {t("header.recheck")}
-          </Button>
-        )}
-      </div>
-
-      <div
-        dir={uiDir}
-        className="flex h-full min-w-0 flex-1 items-center justify-center gap-2 px-3"
-        data-tauri-drag-region
-      >
-        {session?.title && (
-          <>
-            {group && (
-              <span className="pointer-events-none hidden items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-primary sm:inline-flex">
-                <Folder className="size-3" />
-                <span dir="auto">{group.name}</span>
-              </span>
-            )}
-            <span
-              className="pointer-events-none max-w-md truncate text-[0.8125rem] font-semibold text-foreground/85"
-              dir="auto"
-            >
-              {session.title}
-            </span>
-          </>
-        )}
-      </div>
-
-      {/* Settings and theme sit fixed on the right, beside the window buttons, with a divider between. */}
-      <div className="flex h-full shrink-0 items-center gap-1 pe-1">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="relative rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-              aria-label={updateAvailable ? t("header.settingsUpdateAria") : t("header.settings")}
-              onClick={() => openSettings(updateAvailable ? "updates" : "model")}
-            >
-              <Settings className="size-4" />
-              {updateAvailable && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1 end-1 size-2 rounded-full bg-primary ring-2 ring-background"
+    <TitleBar
+      start={
+        <>
+          <QuotaIndicator />
+          <AgyStatusDot />
+          {appUpdateVersion && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  dir={uiDir}
+                  onClick={openAppUpdateDialog}
+                  className="text-primary"
+                >
+                  {appInstalling ? (
+                    <>
+                      <Spinner />
+                      {t("appUpdate.viewDownload")}
+                      {appPct !== null && (
+                        <span className="tabular-nums">{t("common.percent", { value: fa(appPct) })}</span>
+                      )}
+                    </>
+                  ) : appInstalled ? (
+                    <>
+                      <RotateCw data-icon="inline-start" />
+                      {t("appUpdate.headerReady")}
+                    </>
+                  ) : (
+                    <>
+                      <ArrowUpCircle data-icon="inline-start" />
+                      {t("appUpdate.headerButton")}
+                    </>
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="start" collisionPadding={8} dir={uiDir}>
+                <Trans
+                  i18nKey={appInstalling ? "appUpdate.headerDownloadingTooltip" : "appUpdate.headerTooltip"}
+                  values={{ version: appUpdateVersion }}
+                  components={{
+                    brand: <bdi dir="ltr" />,
+                    ver: <bdi dir="ltr" className="font-mono" />,
+                  }}
                 />
-              )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" align="end" collisionPadding={8} dir={uiDir}>
-            {updateAvailable ? (
-              <Trans i18nKey="header.settingsUpdateTooltip" components={{ agy: <bdi dir="ltr" /> }} />
-            ) : (
-              t("header.settings")
-            )}
-          </TooltipContent>
-        </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger asChild>
+              </TooltipContent>
+            </Tooltip>
+          )}
+          <AgyBackgroundDownloadPill uiDir={uiDir} />
+          {showRecheck && (
             <Button
-              variant="ghost"
-              size="icon-sm"
-              className="rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-              aria-label={t("header.toggleTheme")}
-              onClick={() => updateSettings({ theme: theme === "dark" ? "light" : "dark" })}
+              size="sm"
+              variant="outline"
+              dir={uiDir}
+              onClick={() =>
+                void check(bin).then(() => {
+                  if (useAgyStatus.getState().info?.version) {
+                    void loadModels(bin);
+                    void loadQuota(bin);
+                    void checkUpdate(bin);
+                  }
+                })
+              }
             >
-              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+              <RefreshCw data-icon="inline-start" />
+              {t("header.recheck")}
             </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" align="end" collisionPadding={8} dir={uiDir}>
-            {theme === "dark" ? t("header.lightTheme") : t("header.darkTheme")}
-          </TooltipContent>
-        </Tooltip>
-      </div>
-
-      {inTauri && <div aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />}
-
-      <WindowControls />
-    </header>
+          )}
+        </>
+      }
+      center={title}
+      end={
+        <>
+          <IconButton
+            size="icon-sm"
+            className="relative"
+            label={
+              updateAvailable ? (
+                <Trans i18nKey="header.settingsUpdateTooltip" components={{ agy: <bdi dir="ltr" /> }} />
+              ) : (
+                t("header.settings")
+              )
+            }
+            aria-label={updateAvailable ? t("header.settingsUpdateAria") : t("header.settings")}
+            shortcut="Ctrl+,"
+            side="bottom"
+            onClick={() => openSettings(updateAvailable ? "updates" : "model")}
+          >
+            <Settings />
+            {updateAvailable && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1 end-1 size-2 rounded-full bg-primary ring-2 ring-sidebar"
+              />
+            )}
+          </IconButton>
+          <IconButton
+            size="icon-sm"
+            label={theme === "dark" ? t("header.lightTheme") : t("header.darkTheme")}
+            aria-label={t("header.toggleTheme")}
+            side="bottom"
+            onClick={() => updateSettings({ theme: theme === "dark" ? "light" : "dark" })}
+          >
+            {theme === "dark" ? <Sun /> : <Moon />}
+          </IconButton>
+        </>
+      }
+    />
   );
 }

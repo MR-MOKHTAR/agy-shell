@@ -19,7 +19,7 @@ export function SidebarGroupHeader({
   onToggle: () => void;
 }) {
   return (
-    <div className="group/sec flex h-7 items-center gap-1 px-2.5">
+    <div className="group/sec flex h-7 items-center gap-1 px-2">
       <button
         type="button"
         onClick={onToggle}
@@ -30,7 +30,7 @@ export function SidebarGroupHeader({
         <span className="truncate leading-normal">{label}</span>
         <ChevronDown
           className={cn(
-            "size-3 shrink-0 opacity-0 transition-all group-hover/sec:opacity-100 group-focus-within/sec:opacity-100",
+            "size-3 shrink-0 opacity-0 transition-colors group-hover/sec:opacity-100 group-focus-within/sec:opacity-100",
             collapsed && (isRtl ? "rotate-90" : "-rotate-90"),
           )}
         />

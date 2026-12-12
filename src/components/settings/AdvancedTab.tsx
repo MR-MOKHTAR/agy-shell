@@ -30,7 +30,7 @@ export function AdvancedTab() {
       />
 
       {/* Notice for non-programmers */}
-      <div className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-muted/45 px-3.5 py-2.5 text-xs leading-5 text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/45 px-4 py-2 text-xs leading-5 text-muted-foreground">
         <Info className="size-4 shrink-0 text-primary" />
         <span>{t("settings.advanced.notice")}</span>
       </div>
@@ -75,7 +75,7 @@ export function AdvancedTab() {
                 code: (
                   <code
                     dir="ltr"
-                    className="rounded bg-foreground/6 px-1 py-0.5 font-mono text-[0.6875rem] [unicode-bidi:isolate]"
+                    className="rounded bg-foreground/6 px-1 py-0.5 font-mono text-xs bidi-isolate"
                   />
                 ),
               }}
@@ -97,7 +97,7 @@ export function AdvancedTab() {
           htmlFor="settings-cwd"
           hint={<Trans i18nKey="settings.advanced.cwd.hint" components={{ agy: <bdi dir="ltr" /> }} />}
         >
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Input
               id="settings-cwd"
               dir="ltr"
@@ -159,12 +159,12 @@ export function AdvancedTab() {
           placeholder={"--sandbox\n--agent\nmy-agent"}
           value={settings.extraArgs}
           onChange={(e) => updateSettings({ extraArgs: e.target.value })}
-          className="min-h-20 w-full resize-y rounded-xl border border-input bg-background p-2.5 font-mono text-xs leading-6 outline-none placeholder:font-sans placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="min-h-20 w-full resize-y rounded-lg border border-input bg-background p-2 font-mono text-xs leading-6 outline-none placeholder:font-sans placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
 
       {/* Global preamble card */}
-      <div className="settings-card flex flex-col gap-2.5 p-4">
+      <div className="settings-card flex flex-col gap-2 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <Label htmlFor="settings-preamble" className="text-sm">
@@ -177,7 +177,7 @@ export function AdvancedTab() {
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             disabled={settings.preamble === DEFAULT_PREAMBLE}
             onClick={() => {
               updateSettings({ preamble: DEFAULT_PREAMBLE });
@@ -194,12 +194,12 @@ export function AdvancedTab() {
           rows={4}
           value={settings.preamble}
           onChange={(e) => updateSettings({ preamble: e.target.value })}
-          className="min-h-24 w-full resize-y rounded-xl border border-input bg-background p-3 text-xs leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="min-h-24 w-full resize-y rounded-lg border border-input bg-background p-3 text-xs leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
 
       {/* Window behavior card */}
-      <div className="settings-card px-4 pt-3.5 pb-1">
+      <div className="settings-card px-4 pt-4 pb-1">
         <div className="pb-2">
           <div className="text-sm font-medium">{t("settings.advanced.windowBehavior.title")}</div>
           <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.advanced.windowBehavior.hint")}</div>
@@ -240,7 +240,7 @@ export function AdvancedTab() {
         className="settings-card flex cursor-pointer items-start justify-between gap-4 border-destructive/45 bg-destructive/8 p-4"
       >
         <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
+          <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
             <TriangleAlert className="size-4 shrink-0 text-destructive" />
             <span>{t("settings.advanced.skipPermissions.title")}</span>
           </div>
@@ -251,7 +251,7 @@ export function AdvancedTab() {
                 code: (
                   <code
                     dir="ltr"
-                    className="rounded bg-destructive/12 px-1.5 py-0.5 font-mono text-[0.6875rem] text-destructive [unicode-bidi:isolate]"
+                    className="rounded bg-destructive/12 px-2 py-0.5 font-mono text-xs text-destructive bidi-isolate"
                   />
                 ),
                 agy: <bdi dir="ltr" />,

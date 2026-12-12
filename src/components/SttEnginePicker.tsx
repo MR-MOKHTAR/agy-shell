@@ -2,7 +2,7 @@ import { AudioLines, ChevronDown, Settings2 } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Chip } from "@/components/Chip";
+import { Chip } from "@/components/app/Chip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,12 +63,11 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild disabled={busy}>
         <Chip
-          className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:bg-foreground/6 hover:text-foreground aria-expanded:bg-foreground/6 aria-expanded:text-foreground"
           aria-label={t("stt.picker.aria")}
         >
-          <AudioLines className={cn("size-3.5", notReady ? "text-amber-500" : "text-primary/90")} />
-          <span className="truncate text-foreground/85">{t(`stt.engine.short.${engine}`)}</span>
-          <ChevronDown className="size-3 opacity-55" />
+          <AudioLines className={cn("size-4", notReady ? "text-warning" : "text-primary")} />
+          <span className="truncate text-foreground">{t(`stt.engine.short.${engine}`)}</span>
+          <ChevronDown className="size-3 opacity-60" />
         </Chip>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -82,16 +81,16 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
           focusInput();
         }}
       >
-        <DropdownMenuLabel className="ps-2.5 pb-1.5 text-xs font-normal text-muted-foreground">{t("stt.picker.heading")}</DropdownMenuLabel>
+        <DropdownMenuLabel className="ps-2 pb-2 text-xs font-normal text-muted-foreground">{t("stt.picker.heading")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={engine} onValueChange={(v) => updateSttSettings({ engine: v as SttEngine })}>
           {STT_ENGINES.map((e) => (
-            <DropdownMenuRadioItem key={e} value={e} className="items-start py-2 ps-2.5">
+            <DropdownMenuRadioItem key={e} value={e} className="items-start py-2 ps-2">
               <span className="flex min-w-0 flex-col gap-0.5 text-start">
                 <bdi className="text-sm leading-5 font-medium text-foreground">{t(`stt.picker.title.${e}`)}</bdi>
                 <span
                   className={cn(
                     "text-xs leading-5",
-                    missing[e] ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground",
+                    missing[e] ? "text-warning" : "text-muted-foreground",
                   )}
                 >
                   {missing[e] ? t(`stt.picker.missing.${missing[e]}` as "stt.picker.missing.no_keys") : t(`stt.picker.about.${e}`)}
@@ -100,8 +99,8 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator className="my-1.5" />
-        <DropdownMenuItem onSelect={() => openSettings("stt")} className="py-2 ps-2.5 text-muted-foreground">
+        <DropdownMenuSeparator className="my-2" />
+        <DropdownMenuItem onSelect={() => openSettings("stt")} className="py-2 ps-2 text-muted-foreground">
           <Settings2 />
           {t("stt.picker.settings")}
         </DropdownMenuItem>

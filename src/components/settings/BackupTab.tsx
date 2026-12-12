@@ -138,7 +138,7 @@ export function BackupTab() {
 
       {/* Confirm restore built-in prompts dialog */}
       <Dialog open={confirmResetTasksOpen} onOpenChange={setConfirmResetTasksOpen}>
-        <DialogContent className="surface-dialog sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>{t("settings.backup.resetTasks.dialogTitle")}</DialogTitle>
             <DialogDescription className="leading-6">
@@ -158,7 +158,7 @@ export function BackupTab() {
 
       {/* Confirm reset default settings dialog */}
       <Dialog open={confirmResetSettingsOpen} onOpenChange={setConfirmResetSettingsOpen}>
-        <DialogContent className="surface-dialog sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>{t("settings.backup.resetSettings.dialogTitle")}</DialogTitle>
             <DialogDescription className="leading-6">

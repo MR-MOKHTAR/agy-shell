@@ -82,3 +82,12 @@
 .toaster .cn-toast [data-description] {
   color: var(--muted-foreground);
 }
+
+/* small helpers that Tailwind has no class for */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility scrollbar-thin { scrollbar-width: thin; }
+@utility scroll-gutter-stable { scrollbar-gutter: stable both-edges; }
+@utility bidi-isolate { unicode-bidi: isolate; }

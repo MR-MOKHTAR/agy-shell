@@ -31,7 +31,7 @@ export function AppSidebar() {
       <SidebarHeader className="gap-2">
         <div className="flex h-8 items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
           <div className="flex min-w-0 items-center gap-2 ps-1 group-data-[collapsible=icon]:hidden">
-            <Logo className="size-6 rounded-md shadow-none" />
+            <Logo className="size-6 rounded-md" />
             <bdi dir="ltr" className="truncate text-sm font-semibold text-foreground">
               AgyShell
             </bdi>

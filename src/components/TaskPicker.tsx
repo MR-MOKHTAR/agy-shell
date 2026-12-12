@@ -3,7 +3,7 @@ import { memo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Chip } from "@/components/Chip";
+import { Chip } from "@/components/app/Chip";
 import { TaskIcon } from "@/components/TaskIcon";
 import {
   AlertDialog,
@@ -55,10 +55,10 @@ export const TaskPicker = memo(function TaskPicker() {
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild disabled={busy}>
-          <Chip className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:bg-foreground/6 hover:text-foreground aria-expanded:bg-foreground/6 aria-expanded:text-foreground">
-            <TaskIcon icon={task.icon} id={task.id} className="size-3.5 text-primary/90" />
-            <span className="truncate text-foreground/85">{taskText(task, "name")}</span>
-            <ChevronDown className="size-3 opacity-55" />
+          <Chip>
+            <TaskIcon icon={task.icon} id={task.id} className="size-4 text-primary" />
+            <span className="truncate text-foreground">{taskText(task, "name")}</span>
+            <ChevronDown className="size-3 opacity-60" />
           </Chip>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -116,9 +116,9 @@ export const TaskPicker = memo(function TaskPicker() {
                       setMenuOpen(false);
                       setPendingDelete(item);
                     }}
-                    className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring/40"
+                    className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash2 className="size-4" />
                   </button>
                 )}
               </DropdownMenuItem>
@@ -130,9 +130,9 @@ export const TaskPicker = memo(function TaskPicker() {
               skipFocusRef.current = true;
               openSettings("prompts", task.id);
             }}
-            className="gap-2.5 py-1.5 text-xs text-muted-foreground"
+            className="gap-2 py-2 text-xs text-muted-foreground"
           >
-            <Pencil className="size-3.5" />
+            <Pencil className="size-4" />
             {t("composer.taskPicker.managePrompts")}
           </DropdownMenuItem>
         </DropdownMenuContent>
