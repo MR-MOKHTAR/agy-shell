@@ -228,7 +228,8 @@
   /* type: 12 / 14 / 16 / 18 / 24 only */
   --font-sans: var(--font-ui);
   --font-heading: var(--font-ui);
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  /* Vazirmatn before the generic fallback: Geist Mono has no Arabic-script glyphs. */
+  --font-mono: "Geist Mono Variable", "Vazirmatn Variable", ui-monospace, monospace;
   /* one script's font, whatever the UI language: font-latin, font-arabic (Persian and Arabic) */
   --font-latin: "Inter Variable", system-ui, sans-serif;
   --font-arabic: "Vazirmatn Variable", system-ui, sans-serif;

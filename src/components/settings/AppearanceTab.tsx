@@ -1,9 +1,11 @@
+import { Chip } from "@/components/app/Chip";
+import { OptionRow } from "@/components/app/OptionRow";
 import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { SettingsRow, SettingsSection } from "@/components/app/Settings";
-import { PageHeader, Row } from "@/components/settings/shared";
+import { PageHeader } from "@/components/settings/shared";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -83,41 +85,36 @@ function ExportFontCombobox({
             className="h-control pe-8 text-start"
           />
           <PopoverTrigger asChild>
-            <button
-              type="button"
+            <Chip
+              shape="icon"
               aria-label={t("settings.appearance.export.font.suggestionsAria")}
-              className="absolute end-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute end-1 top-1/2 -translate-y-1/2"
             >
-              <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-            </button>
+              <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
+            </Chip>
           </PopoverTrigger>
         </div>
       </PopoverAnchor>
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-56 gap-0.5 p-2"
+        className="w-56 gap-1 p-2"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <div role="listbox" aria-label={t("settings.appearance.export.font.suggestionsAria")} className="flex flex-col gap-0.5">
+        <div role="listbox" aria-label={t("settings.appearance.export.font.suggestionsAria")} className="flex flex-col gap-1">
           {EXPORT_FONTS.map((font) => {
             const active = value.trim().toLowerCase() === font.toLowerCase();
             return (
-              <button
+              <OptionRow
                 key={font}
-                type="button"
                 role="option"
-                aria-selected={active}
+                selected={active}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setDraft(font);
                   onChange(font);
                   setOpen(false);
                 }}
-                className={cn(
-                  "flex min-h-control-sm w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-sm transition-colors duration-150 ease-out outline-none hover:bg-accent focus-visible:bg-accent active:bg-accent/70",
-                  active && "bg-primary/10",
-                )}
               >
                 <span
                   dir="ltr"
@@ -126,7 +123,7 @@ function ExportFontCombobox({
                   {font}
                 </span>
                 {active && <Check className="size-4 shrink-0 text-primary" />}
-              </button>
+              </OptionRow>
             );
           })}
         </div>
@@ -198,69 +195,88 @@ export function AppearanceTab() {
       </SettingsSection>
 
       <div className="panel px-card">
-        <Row label={t("settings.appearance.uiScale.label")} htmlFor="settings-ui-scale">
-          <Select value={String(settings.uiScale)} onValueChange={(v) => updateSettings({ uiScale: Number(v) })}>
-            <SelectTrigger id="settings-ui-scale" className="min-w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {[90, 100, 110, 125, 140].map((v) => (
-                <SelectItem key={v} value={String(v)}>
-                  {t("common.percent", { value: fa(v) })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Row>
+        <SettingsRow
+          flush
+          label={t("settings.appearance.uiScale.label")}
+          htmlFor="settings-ui-scale"
+          control={
+            <>
+              <Select value={String(settings.uiScale)} onValueChange={(v) => updateSettings({ uiScale: Number(v) })}>
+                <SelectTrigger id="settings-ui-scale" className="min-w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {[90, 100, 110, 125, 140].map((v) => (
+                    <SelectItem key={v} value={String(v)}>
+                      {t("common.percent", { value: fa(v) })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          }
+        />
       </div>
 
       <SettingsSection title={t("settings.appearance.export.title")} description={t("settings.appearance.export.hint")}>
         <div className="divide-y divide-border px-card">
-          <Row
+          <SettingsRow
+            flush
             label={t("settings.appearance.export.font.label")}
             htmlFor="settings-export-font"
-            hint={t("settings.appearance.export.font.hint")}
-          >
-            <ExportFontCombobox
-              id="settings-export-font"
-              value={settings.exportFont}
-              onChange={(font) => updateSettings({ exportFont: font })}
-            />
-          </Row>
-          <Row
+            description={t("settings.appearance.export.font.hint")}
+            control={
+              <>
+                <ExportFontCombobox
+                  id="settings-export-font"
+                  value={settings.exportFont}
+                  onChange={(font) => updateSettings({ exportFont: font })}
+                />
+              </>
+            }
+          />
+          <SettingsRow
+            flush
             label={t("settings.appearance.export.fontSize.label")}
             htmlFor="settings-export-font-size"
-            hint={t("settings.appearance.export.fontSize.hint")}
-          >
-            <Select
-              value={String(settings.exportFontSize)}
-              onValueChange={(v) => updateSettings({ exportFontSize: Number(v) })}
-            >
-              <SelectTrigger id="settings-export-font-size" className="min-w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                {EXPORT_FONT_SIZES.map((sz) => (
-                  <SelectItem key={sz} value={String(sz)}>
-                    <bdi dir="ltr" className="tabular-nums">
-                      {t("settings.appearance.export.fontSize.pt", { value: fa(sz) })}
-                    </bdi>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Row>
-          <Row
+            description={t("settings.appearance.export.fontSize.hint")}
+            control={
+              <>
+                <Select
+                  value={String(settings.exportFontSize)}
+                  onValueChange={(v) => updateSettings({ exportFontSize: Number(v) })}
+                >
+                  <SelectTrigger id="settings-export-font-size" className="min-w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {EXPORT_FONT_SIZES.map((sz) => (
+                      <SelectItem key={sz} value={String(sz)}>
+                        <bdi dir="ltr" className="tabular-nums">
+                          {t("settings.appearance.export.fontSize.pt", { value: fa(sz) })}
+                        </bdi>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </>
+            }
+          />
+          <SettingsRow
+            flush
             label={t("settings.appearance.export.justify.label")}
             htmlFor="settings-export-justify"
-            hint={t("settings.appearance.export.justify.hint")}
-          >
-            <Switch
-              id="settings-export-justify"
-              checked={settings.exportJustify}
-              onCheckedChange={(v) => updateSettings({ exportJustify: v })}
-            />
-          </Row>
+            description={t("settings.appearance.export.justify.hint")}
+            control={
+              <>
+                <Switch
+                  id="settings-export-justify"
+                  checked={settings.exportJustify}
+                  onCheckedChange={(v) => updateSettings({ exportJustify: v })}
+                />
+              </>
+            }
+          />
         </div>
       </SettingsSection>
     </div>

@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { PromptsTab } from "@/components/settings/PromptsTab";
 import { useApp } from "@/lib/store";
 import { DEFAULT_TASKS, taskText } from "@/lib/tasks";
+import { renderUi } from "@/test/render";
 
 const first = DEFAULT_TASKS[0];
 const second = DEFAULT_TASKS[1];
@@ -24,14 +25,14 @@ describe("unsaved prompt edits", () => {
   });
 
   it("switches tasks freely when nothing changed", () => {
-    render(<PromptsTab />);
+    renderUi(<PromptsTab />);
     fireEvent.click(screen.getByRole("tab", { name: taskText(second, "name") }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByRole("tab", { name: taskText(second, "name") }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("asks before switching tasks, and Cancel keeps the edit", async () => {
-    render(<PromptsTab />);
+    renderUi(<PromptsTab />);
     editName("Edited name");
     fireEvent.click(screen.getByRole("tab", { name: taskText(second, "name") }));
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
@@ -41,7 +42,7 @@ describe("unsaved prompt edits", () => {
   });
 
   it("Discard drops the edit and switches", async () => {
-    render(<PromptsTab />);
+    renderUi(<PromptsTab />);
     editName("Edited name");
     fireEvent.click(screen.getByRole("tab", { name: taskText(second, "name") }));
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
@@ -52,7 +53,7 @@ describe("unsaved prompt edits", () => {
   });
 
   it("Save keeps the edit and then closes Settings", async () => {
-    render(<PromptsTab />);
+    renderUi(<PromptsTab />);
     editName("Edited name");
     act(() => useApp.getState().closeSettings());
     expect(useApp.getState().settingsOpen).toBe(true);
@@ -62,7 +63,7 @@ describe("unsaved prompt edits", () => {
   });
 
   it("guards switching sections and starting a new chat", async () => {
-    render(<PromptsTab />);
+    renderUi(<PromptsTab />);
     editName("Edited name");
     act(() => useApp.getState().setSettingsTab("model"));
     expect(useApp.getState().settingsTab).toBe("prompts");

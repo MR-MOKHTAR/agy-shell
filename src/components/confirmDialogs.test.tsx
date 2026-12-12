@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { AgyUpdateConfirmDialog } from "@/components/AgyUpdateConfirmDialog";
@@ -7,6 +7,7 @@ import { TaskPicker } from "@/components/TaskPicker";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useApp } from "@/lib/store";
 import { DEFAULT_TASKS, type TaskPreset } from "@/lib/tasks";
+import { renderUi } from "@/test/render";
 
 describe("confirmation dialogs open and close", () => {
   beforeEach(() => {
@@ -14,7 +15,7 @@ describe("confirmation dialogs open and close", () => {
   });
 
   it("sign-out confirmation", async () => {
-    render(<LogoutConfirmDialog />);
+    renderUi(<LogoutConfirmDialog />);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     useAgyStatus.setState({ logoutConfirmOpen: true });
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
@@ -24,7 +25,7 @@ describe("confirmation dialogs open and close", () => {
   });
 
   it("agy update confirmation", async () => {
-    render(<AgyUpdateConfirmDialog />);
+    renderUi(<AgyUpdateConfirmDialog />);
     useAgyStatus.setState({ updateConfirmOpen: true });
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -35,7 +36,7 @@ describe("confirmation dialogs open and close", () => {
   it("deleting a custom task from the task picker", async () => {
     const custom: TaskPreset = { ...DEFAULT_TASKS[0], id: "custom-test", name: "My task", description: "" };
     useApp.setState({ tasks: [...DEFAULT_TASKS, custom], taskId: custom.id, running: null });
-    render(<TaskPicker />);
+    renderUi(<TaskPicker />);
     fireEvent.keyDown(screen.getByRole("button", { name: /my task/i }), { key: "Enter" });
     fireEvent.click(await screen.findByLabelText("Delete task"));
     expect(await screen.findByRole("alertdialog")).toBeTruthy();

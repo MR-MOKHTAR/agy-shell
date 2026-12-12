@@ -37,7 +37,10 @@ export function PageHeader({
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold text-foreground">{title}</h1>
+          {/* tabIndex -1: a page can move focus to its heading when it opens. */}
+          <h1 tabIndex={-1} className="truncate text-lg font-semibold text-foreground outline-none">
+            {title}
+          </h1>
           {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         </div>
       </div>

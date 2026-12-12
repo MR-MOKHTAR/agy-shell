@@ -234,6 +234,7 @@ const UserMessagesNav = memo(function UserMessagesNav({
           return (
             <Tooltip key={msg.id}>
               <TooltipTrigger asChild>
+                {/* ui-lint-allow: a 16px jump-to-message dot on the side rail, smaller than any kit control */}
                 <button
                   type="button"
                   aria-label={t("chat.nav.jumpToAria", { n: fa(idx + 1), label })}
@@ -248,8 +249,8 @@ const UserMessagesNav = memo(function UserMessagesNav({
                     className={cn(
                       "rounded-full transition-colors duration-200",
                       isActive
-                        ? "size-2 bg-primary"
-                        : "size-1.5 bg-muted-foreground/40 group-hover/dot:bg-muted-foreground",
+                        ? "size-3 bg-primary"
+                        : "size-2 bg-muted-foreground/40 group-hover/dot:bg-muted-foreground",
                     )}
                   />
                 </button>
@@ -329,6 +330,7 @@ function useLiveMicMessage(): ChatMessage | null {
 }
 
 export function ChatView() {
+  const { t } = useTranslation();
   const session = useActiveSession();
   const liveMic = useLiveMicMessage();
   const messages = session?.messages ?? [];
@@ -399,11 +401,14 @@ export function ChatView() {
       if (!container) return false;
       const target = container.querySelector<HTMLElement>(`[data-msg-id="${CSS.escape(msgId)}"]`);
       if (!target) return false;
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-      target.animate(
-        [{ transform: "scale(1)" }, { transform: "scale(1.012)" }, { transform: "scale(1)" }],
-        { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-      );
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      if (!reduceMotion) {
+        target.animate(
+          [{ transform: "scale(1)" }, { transform: "scale(1.012)" }, { transform: "scale(1)" }],
+          { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
       return true;
     },
     [scrollRef],
@@ -455,7 +460,7 @@ export function ChatView() {
 
   if (!session || !messages.length) {
     return (
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <section aria-label={t("chat.viewAria")} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-section p-page">
           <div className="flex flex-col items-center gap-3 text-center">
             <Logo className="size-12 rounded-lg" />
@@ -471,7 +476,7 @@ export function ChatView() {
           <EmptyChatSetupNotice />
           <Composer large />
         </div>
-      </main>
+      </section>
     );
   }
 
@@ -480,12 +485,19 @@ export function ChatView() {
       {/* While a recording is written live, only that work is shown. The chat stays mounted
           underneath so its scroll position and state survive. */}
       {liveMic && <LiveSessionView msg={liveMic} />}
-    <main className={cn("flex min-h-0 flex-1 flex-col", liveMic && "hidden")}>
+    <section aria-labelledby="chat-view-title" className={cn("flex min-h-0 flex-1 flex-col", liveMic && "hidden")}>
+      <h1 id="chat-view-title" className="sr-only" dir="auto">
+        {session.title || t("chat.viewAria")}
+      </h1>
       <div className="relative flex min-h-0 flex-1">
         <div
           ref={scrollRef}
           data-scroll-area
-          className="min-h-0 flex-1 overflow-y-auto px-page scroll-gutter-stable"
+          // The jump dots sit at the inline end; keep the messages clear of them.
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto px-page scroll-gutter-stable",
+            userMessages.length > 0 && "pe-12",
+          )}
         >
           {/* same column as the composer below: padding outside the max width */}
           <div ref={contentRef} className="mx-auto flex w-full max-w-3xl flex-col gap-section py-page">
@@ -504,7 +516,7 @@ export function ChatView() {
       </div>
 
       <ComposerDock atBottom={atBottom} scrollToBottom={scrollToBottom} />
-    </main>
+    </section>
     </>
   );
 }

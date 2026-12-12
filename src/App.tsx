@@ -23,7 +23,8 @@ import { useUiLanguage } from "@/i18n/useUiLanguage";
 import { cancelActiveRun, cleanOldRecordings, inTauri, runFromComposer } from "@/lib/agy";
 import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporting";
 import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
-import { focusInput, useApp } from "@/lib/store";
+import { focusInput, SETTINGS_RAIL_QUERY, useApp } from "@/lib/store";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useApplyTheme } from "@/lib/theme";
 import { useTray } from "@/lib/tray";
 
@@ -257,8 +258,12 @@ export default function App() {
   useApplyTheme();
   const { dir, isRtl, needsLanguagePicker } = useUiLanguage();
   const settingsOpen = useApp((s) => s.settingsOpen);
-  const sidebarOpen = useApp((s) => s.sidebarOpen);
+  const savedSidebarOpen = useApp((s) => s.sidebarOpen);
+  const settingsRailOpen = useApp((s) => s.settingsRailOpen);
   const setSidebarOpen = useApp((s) => s.setSidebarOpen);
+  // Settings in a narrow window: the sidebar shows as its icon rail, so the page keeps its room.
+  const narrow = useMediaQuery(SETTINGS_RAIL_QUERY);
+  const sidebarOpen = settingsOpen && narrow ? settingsRailOpen : savedSidebarOpen;
   const setupDialogKind = useAgyStatus((s) => s.setupDialogKind);
   const appUpdateDialogOpen = useAppUpdate((s) => s.dialogOpen);
 

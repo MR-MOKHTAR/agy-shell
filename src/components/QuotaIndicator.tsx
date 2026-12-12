@@ -283,7 +283,7 @@ function QuotaPopoverBody({
                     {group.name}
                   </bdi>
                   {isCurrent && (
-                    <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
+                    <span className="shrink-0 inline-flex h-5 items-center rounded-full bg-primary/15 px-2 text-xs font-medium text-primary">
                       {t("quota.currentModel")}
                     </span>
                   )}
@@ -379,12 +379,12 @@ function QuotaPopoverBody({
                 className="flex items-start gap-2 text-xs leading-4 text-warning"
                 dir="auto"
               >
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                <AlertTriangle className="h-5 w-4 shrink-0" />
                 <span>{agyErrorMessage(quotaError)}</span>
               </div>
             )}
             {googleSignedIn && (
-              <div className="flex flex-col gap-1 pt-0.5">
+              <div className="flex flex-col gap-1">
                 {account?.email && (
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -521,6 +521,7 @@ export const QuotaIndicator = memo(function QuotaIndicator() {
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
+            {/* ui-lint-allow: usage trigger that takes the quota tone (normal, warning, exhausted) */}
             <button
               type="button"
               dir={uiDir}
@@ -552,7 +553,7 @@ export const QuotaIndicator = memo(function QuotaIndicator() {
           align="start"
           collisionPadding={8}
           dir={uiDir}
-          className="max-w-xs flex-col items-start gap-0.5 whitespace-pre-line"
+          className="max-w-xs flex-col items-start gap-1 whitespace-pre-line"
         >
           <QuotaTooltipBody data={data} />
         </TooltipContent>

@@ -1,3 +1,4 @@
+import { Chip } from "@/components/app/Chip";
 import {
   AudioLines,
   File,
@@ -75,23 +76,23 @@ export function AttachmentChip({
         "group/chip flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-lg border border-border bg-background ps-2 pe-1 transition-colors hover:border-primary/30 dark:bg-input/25",
         className,
       )}
-      title={tooltip}
+      title={tooltip} // ui-lint-allow: whole name and size of a truncated file name
     >
-      <div className={cn("grid size-5.5 shrink-0 place-items-center overflow-hidden rounded-md", tone)}>
+      <div className={cn("grid size-6 shrink-0 place-items-center overflow-hidden rounded-md", tone)}>
         <Icon className="size-3" />
       </div>
       <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground" dir="auto">
         {file.name}
       </span>
-      <button
-        type="button"
+      <Chip
+        shape="icon"
         disabled={disabled}
         onClick={onRemove}
         aria-label={t("composer.attachments.removeAria", { name: file.name })}
-        className="grid size-5 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:invisible"
+        className="size-6 disabled:invisible"
       >
         <X className="size-3" />
-      </button>
+      </Chip>
     </div>
   );
 }

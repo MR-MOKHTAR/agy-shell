@@ -1,3 +1,4 @@
+import { Chip } from "@/components/app/Chip";
 import { ArrowUpCircle, Folder, Moon, RefreshCw, RotateCw, Settings, Sun } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -130,14 +131,9 @@ function AgyStatusDot() {
     <Tooltip onOpenChange={(open) => open && setTooltipNow(Date.now())}>
       <TooltipTrigger asChild>
         {clickable ? (
-          <button
-            type="button"
-            aria-label={ariaLabel}
-            onClick={handleClick}
-            className={hitClass}
-          >
+          <Chip shape="icon" aria-label={ariaLabel} onClick={handleClick} className={hitClass}>
             {dot}
-          </button>
+          </Chip>
         ) : (
           <div role="status" aria-label={ariaLabel} className={hitClass}>
             {dot}
@@ -149,7 +145,7 @@ function AgyStatusDot() {
         align="start"
         collisionPadding={8}
         dir={uiDir}
-        className="max-w-sm flex-col items-start gap-0.5 whitespace-pre-line"
+        className="max-w-sm flex-col items-start gap-1 whitespace-pre-line"
       >
         {status === "running" ? (
           <>
@@ -321,7 +317,9 @@ export function AppHeader() {
   const showRecheck = !running && !checking && info !== null && !agyOk;
   const updateAvailable = agyOk && !!update?.available;
 
-  const title = session?.title ? (
+  const title = settingsOpen ? (
+    <span className="pointer-events-none truncate text-sm font-medium text-foreground">{t("settings.title")}</span>
+  ) : session?.title ? (
     <>
       {group && (
         <Badge variant="secondary" className="pointer-events-none hidden sm:inline-flex">

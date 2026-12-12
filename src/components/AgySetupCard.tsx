@@ -50,7 +50,7 @@ export function AgySetupCard({ mode, className }: AgySetupCardProps) {
               <Trans i18nKey="setup.cards.notSignedInTitle" components={{ google: <bdi dir="ltr" /> }} />
             )}
           </div>
-          <p className="text-xs leading-5 text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {isInstall ? (
               <Trans i18nKey="setup.cards.notInstalledHint" components={{ agy: <bdi dir="ltr" /> }} />
             ) : (

@@ -24,6 +24,7 @@ export function AppSidebar() {
   const { open } = useSidebar();
   const newChat = useApp((s) => s.newChat);
   const openSettings = useApp((s) => s.openSettings);
+  const settingsOpen = useApp((s) => s.settingsOpen);
   const toggleLabel = open ? t("sidebar.collapse") : t("sidebar.expand");
 
   return (
@@ -62,7 +63,12 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip={t("header.settings")} onClick={() => openSettings()}>
+            <SidebarMenuButton
+              tooltip={t("header.settings")}
+              isActive={settingsOpen}
+              aria-current={settingsOpen ? "page" : undefined}
+              onClick={() => openSettings()}
+            >
               <Settings />
               <span>{t("header.settings")}</span>
             </SidebarMenuButton>

@@ -103,7 +103,7 @@ export function AppUpdateDialog() {
             <UpdateIconTile>
               <ArrowUpCircle />
             </UpdateIconTile>
-            <div className="min-w-0 space-y-2 pt-0.5">
+            <div className="min-w-0 space-y-2">
               <DialogTitle className="text-base leading-6 font-semibold">
                 <Trans i18nKey="appUpdate.dialog.title" components={{ brand: <bdi dir="ltr" /> }} />
               </DialogTitle>
@@ -129,7 +129,7 @@ export function AppUpdateDialog() {
         {/* Active agy run warning */}
         {running && !installing && !installed && (
           <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-4 py-2 text-xs leading-5 text-foreground">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+            <AlertTriangle className="h-5 w-4 shrink-0 text-warning" />
             <span>{t("appUpdate.dialog.activeRunWarning")}</span>
           </div>
         )}
@@ -170,7 +170,7 @@ export function AppUpdateDialog() {
         {installed && (
           <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/10 p-4 text-xs leading-5">
             <div className="grid size-control shrink-0 place-items-center rounded-lg bg-success/15 text-success">
-              <CheckCircle2 className="size-4.5" />
+              <CheckCircle2 className="size-5" />
             </div>
             <span className="font-medium text-foreground">{t("appUpdate.dialog.readyToRestart")}</span>
           </div>
@@ -180,7 +180,7 @@ export function AppUpdateDialog() {
         {error && !installing && (
           <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-xs leading-5">
             <div className="flex items-start gap-2 text-destructive">
-              <XCircle className="mt-0.5 size-4 shrink-0" />
+              <XCircle className="h-5 w-4 shrink-0" />
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="font-medium">{t("appUpdate.dialog.failed")}</div>
                 {isLinux && (
@@ -192,7 +192,7 @@ export function AppUpdateDialog() {
                           code: (
                             <code
                               dir="ltr"
-                              className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs"
+                              className="rounded-sm bg-muted px-1 font-mono text-xs"
                             />
                           ),
                           bdi: <bdi dir="ltr" />,
@@ -202,12 +202,13 @@ export function AppUpdateDialog() {
                     <p>{t("appUpdate.dialog.linuxPasswordHint")}</p>
                   </div>
                 )}
-                <div className="pt-0.5">
-                  <button
-                    type="button"
+                <div>
+                  <Button
+                    variant="link"
+                    size="sm"
                     aria-expanded={showErrorDetails}
                     onClick={() => setShowErrorDetails((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="h-auto text-muted-foreground hover:text-foreground"
                   >
                     <span>{t("appUpdate.dialog.details")}</span>
                     <ChevronDown
@@ -216,11 +217,11 @@ export function AppUpdateDialog() {
                         showErrorDetails && "rotate-180",
                       )}
                     />
-                  </button>
+                  </Button>
                   {showErrorDetails && (
                     <pre
                       dir="ltr"
-                      className="mt-2 max-h-32 overflow-auto rounded-lg bg-muted px-2 py-2 text-start font-mono text-xs leading-4.5 break-words whitespace-pre-wrap text-foreground"
+                      className="mt-2 max-h-32 overflow-auto rounded-lg bg-muted px-2 py-2 text-start font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground"
                     >
                       {error}
                     </pre>

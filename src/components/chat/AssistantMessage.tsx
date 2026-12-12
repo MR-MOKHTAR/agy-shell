@@ -27,7 +27,9 @@ import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Chip } from "@/components/app/Chip";
 import { IconButton } from "@/components/app/IconButton";
+import { MessageAction, SplitAction, SplitActionDivider, SplitActionPart } from "@/components/app/MessageAction";
 import { effortLabel } from "@/components/ModelPicker";
 import { TaskIcon } from "@/components/TaskIcon";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
@@ -117,7 +119,7 @@ function Thinking({ tool, startedAt, progress }: { tool?: string; startedAt: num
           <span className="shimmer-text">{t("chat.assistant.usingToolPrefix")}</span>
           <code
             dir="ltr"
-            className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-primary"
+            className="inline-flex h-5 items-center rounded-md bg-muted px-2 font-mono text-xs text-primary"
           >
             {tool}
           </code>
@@ -134,45 +136,6 @@ function Thinking({ tool, startedAt, progress }: { tool?: string; startedAt: num
 }
 
 /* ─── small icon button with tooltip ─── */
-function ActionButton({
-  label,
-  shortcut,
-  onClick,
-  disabled,
-  active,
-  children,
-}: {
-  label: string;
-  shortcut?: string;
-  onClick: () => void;
-  disabled?: boolean;
-  active?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={label}
-          disabled={disabled}
-          onClick={onClick}
-          className={cn(
-            "rounded-lg text-muted-foreground hover:text-foreground",
-            active && "bg-primary/10 text-primary hover:text-primary",
-          )}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        {label} {shortcut && <Kbd dir="ltr">{shortcut}</Kbd>}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 const FREE_MIN_WORDS = 300;
 
 function countWords(text: string): number {
@@ -219,9 +182,9 @@ function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessa
     <div
       role="group"
       aria-label={t("chat.assistant.nextSteps.ariaLabel")}
-      className="flex flex-wrap items-center gap-0.5"
+      className="flex flex-wrap items-center gap-1"
     >
-      <span className="mx-2 h-4 w-px bg-border/60" aria-hidden />
+      <span className="mx-2 h-4 w-px bg-border" aria-hidden />
       {items.map(({ kind, task }) => {
         if (kind === "translate") {
           const quickLang = quickTranslateLanguage || task.defaultLanguage || LANGUAGES[0];
@@ -229,38 +192,34 @@ function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessa
           const quickLangLabel = quickLangCode ? t(`languages.${quickLangCode}`) : quickLang;
 
           return (
-            <div
-              key={kind}
-              className={cn(
-                "inline-flex h-7 items-center overflow-hidden rounded-lg text-xs text-muted-foreground transition-colors",
-                !anyRunning && "hover:bg-accent",
-                anyRunning && "opacity-45",
-              )}
-            >
-              <button
-                type="button"
-                disabled={anyRunning}
-                title={t("chat.assistant.nextSteps.translateTitle", { language: quickLangLabel })}
-                onClick={() => void runQuickAction(sessionId, msg.id, "translate", quickLang)}
-                className="inline-flex h-full items-center gap-2 ps-2 pe-2 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground disabled:pointer-events-none"
-              >
-                <TaskIcon icon={task.icon} id={task.id} className="size-4" />
-                <span>{t("chat.assistant.nextSteps.translate")}</span>
-                <span className="text-xs text-muted-foreground" dir="auto">
-                  {quickLangLabel}
-                </span>
-              </button>
-              <span className="h-3.5 w-px bg-border/50" aria-hidden />
+            <SplitAction key={kind} className={cn(!anyRunning && "hover:bg-accent/50")}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <SplitActionPart
+                    disabled={anyRunning}
+                    onClick={() => void runQuickAction(sessionId, msg.id, "translate", quickLang)}
+                  >
+                    <TaskIcon icon={task.icon} id={task.id} className="size-4" />
+                    <span>{t("chat.assistant.nextSteps.translate")}</span>
+                    <span className="text-xs text-muted-foreground" dir="auto">
+                      {quickLangLabel}
+                    </span>
+                  </SplitActionPart>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  {t("chat.assistant.nextSteps.translateTitle", { language: quickLangLabel })}
+                </TooltipContent>
+              </Tooltip>
+              <SplitActionDivider />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild disabled={anyRunning}>
-                  <button
-                    type="button"
+                  <SplitActionPart
                     disabled={anyRunning}
                     aria-label={t("chat.assistant.nextSteps.chooseLanguageAria")}
-                    className="inline-flex h-full items-center px-1 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground disabled:pointer-events-none"
+                    className="px-1"
                   >
-                    <ChevronDown className="size-3 opacity-75" />
-                  </button>
+                    <ChevronDown className="size-3" />
+                  </SplitActionPart>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" align="start" sideOffset={6} className="max-h-72 w-48 overflow-y-auto">
                   {LANGUAGES.map((lang) => {
@@ -285,21 +244,15 @@ function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessa
                   })}
                 </DropdownMenuContent>
               </DropdownMenu>
-            </div>
+            </SplitAction>
           );
         }
 
         return (
-          <button
-            key={kind}
-            type="button"
-            disabled={anyRunning}
-            onClick={() => void runQuickAction(sessionId, msg.id, kind)}
-            className="inline-flex h-7 items-center gap-2 rounded-lg px-2 text-xs text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45"
-          >
+          <Chip key={kind} disabled={anyRunning} onClick={() => void runQuickAction(sessionId, msg.id, kind)}>
             <TaskIcon icon={task.icon} id={task.id} className="size-4" />
             <span>{t(`chat.assistant.nextSteps.${kind}`)}</span>
-          </button>
+          </Chip>
         );
       })}
     </div>
@@ -332,20 +285,16 @@ const SUGGESTIONS = [
 function SuggestionsToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const { t } = useTranslation();
   return (
-    <button
-      type="button"
+    <Chip
       aria-expanded={open}
       aria-controls="answer-suggestions"
       onClick={onToggle}
-      className={cn(
-        "ms-auto flex h-control-sm items-center gap-2 rounded-md px-2 text-xs font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:opacity-80",
-        open ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
-      )}
+      className="ms-auto"
     >
-      <ListPlus className="size-4" />
+      <ListPlus />
       {t("chat.assistant.suggestions.toggle")}
       <ChevronDown className={cn("size-3 transition-transform duration-200", open && "rotate-180")} />
-    </button>
+    </Chip>
   );
 }
 
@@ -527,7 +476,7 @@ function CliDetailsDrawer({ msg }: { msg: ChatMessage }) {
               >
                 <span
                   className={cn(
-                    "mt-2 size-1.5 shrink-0 rounded-full",
+                    "mt-1 size-2 shrink-0 rounded-full",
                     s.state === "DONE" ? "bg-success" : "animate-pulse bg-primary",
                   )}
                 />
@@ -782,51 +731,42 @@ export const AssistantMessage = memo(function AssistantMessage({
         {finished && (
           <div
             className={cn(
-              "mt-2 flex flex-wrap items-center gap-0.5 transition-opacity duration-200",
+              "mt-2 flex flex-wrap items-center gap-1 transition-opacity duration-200",
               isLatest || diffActive || detailsOpen
                 ? "opacity-100"
                 : "opacity-0 group-hover/answer:opacity-100 focus-within:opacity-100",
             )}
           >
-            <ActionButton
+            <MessageAction
               label={copied ? t("common.copied") : t("common.copy")}
               shortcut={isLatest ? "Ctrl+Shift+C" : undefined}
               onClick={() => void copy()}
             >
               {copied ? <Check className="text-success" /> : <Copy />}
-            </ActionButton>
+            </MessageAction>
 
-            <div className="inline-flex h-7 items-center overflow-hidden rounded-lg border border-transparent transition-colors hover:border-border hover:bg-accent">
+            <SplitAction>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={saveMainLabel}
-                    onClick={() => void handleSave(lastExportFormat)}
-                    className="inline-flex h-full items-center justify-center ps-2 pe-2 text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground"
-                  >
-                    <Download className="size-4" />
-                  </button>
+                  <SplitActionPart aria-label={saveMainLabel} onClick={() => void handleSave(lastExportFormat)}>
+                    <Download />
+                  </SplitActionPart>
                 </TooltipTrigger>
-                <TooltipContent>
+                <TooltipContent side="top">
                   {saveMainLabel} {isLatest && <Kbd dir="ltr">Ctrl+S</Kbd>}
                 </TooltipContent>
               </Tooltip>
-              <span className="h-3.5 w-px bg-border/60" aria-hidden />
+              <SplitActionDivider />
               <DropdownMenu>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={t("export.menuAria")}
-                        className="inline-flex h-full items-center justify-center px-1 text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
-                      >
-                        <ChevronDown className="size-4" />
-                      </button>
+                      <SplitActionPart aria-label={t("export.menuAria")} className="px-1">
+                        <ChevronDown />
+                      </SplitActionPart>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
-                  <TooltipContent>{t("export.menuAria")}</TooltipContent>
+                  <TooltipContent side="top">{t("export.menuAria")}</TooltipContent>
                 </Tooltip>
                 <DropdownMenuContent side="top" align="start" sideOffset={6} className="w-56">
                   <DropdownMenuItem onSelect={() => void handleSave("docx")}>
@@ -856,20 +796,20 @@ export const AssistantMessage = memo(function AssistantMessage({
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </div>
+            </SplitAction>
 
             {canDiff && (
-              <ActionButton
+              <MessageAction
                 label={diffActive ? t("chat.assistant.normalView") : t("chat.assistant.compareOriginal")}
                 active={diffActive}
                 onClick={() => setShowDiffView((v) => !v)}
               >
                 <GitCompareArrows />
-              </ActionButton>
+              </MessageAction>
             )}
 
             {!msg.sttEngine && (
-            <ActionButton
+            <MessageAction
               label={detailsOpen ? t("chat.assistant.closeCliDetails") : t("chat.assistant.cliDetails")}
               active={detailsOpen}
               onClick={() => setDetailsOpen((v) => !v)}
@@ -877,30 +817,32 @@ export const AssistantMessage = memo(function AssistantMessage({
               <span className="relative inline-flex">
                 <Terminal className="size-4" />
                 {hasDetailsActivity && !detailsOpen && (
-                  <span className="absolute -top-0.5 -end-0.5 size-1.5 rounded-full bg-primary" />
+                  <span className="absolute -top-1 -end-1 size-2 rounded-full bg-primary" />
                 )}
               </span>
-            </ActionButton>
+            </MessageAction>
             )}
 
             {isLatest && (
-              <ActionButton
+              <MessageAction
                 label={t("chat.assistant.regenerate")}
                 disabled={busy}
                 onClick={() => void retryMessage(sessionId, msg.id)}
               >
                 <RefreshCw />
-              </ActionButton>
+              </MessageAction>
             )}
 
 
             {durationSeconds > 0 && (
-              <span
-                title={formatSeconds(durationSeconds)}
-                className="ms-2 text-xs text-muted-foreground tabular-nums"
-              >
-                {formatShortSeconds(durationSeconds)}
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="ms-2 text-xs text-muted-foreground tabular-nums">
+                    {formatShortSeconds(durationSeconds)}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top">{formatSeconds(durationSeconds)}</TooltipContent>
+              </Tooltip>
             )}
 
             {showSuggest && (
@@ -958,9 +900,9 @@ export const AssistantMessage = memo(function AssistantMessage({
         )}
 
         {!live && !hasContent && (status === "error" || status === "canceled") && (
-          <div className="mt-2 flex items-center gap-0.5">
+          <div className="mt-2 flex items-center gap-1">
             {!msg.sttEngine && (
-            <ActionButton
+            <MessageAction
               label={detailsOpen ? t("chat.assistant.closeCliDetails") : t("chat.assistant.cliDetails")}
               active={detailsOpen}
               onClick={() => setDetailsOpen((v) => !v)}
@@ -968,17 +910,17 @@ export const AssistantMessage = memo(function AssistantMessage({
               <span className="relative inline-flex">
                 <Terminal className="size-4" />
                 {hasDetailsActivity && !detailsOpen && (
-                  <span className="absolute -top-0.5 -end-0.5 size-1.5 rounded-full bg-primary" />
+                  <span className="absolute -top-1 -end-1 size-2 rounded-full bg-primary" />
                 )}
               </span>
-            </ActionButton>
+            </MessageAction>
             )}
-            <ActionButton
+            <MessageAction
               label={t("chat.assistant.deleteExchange")}
               onClick={() => void deleteExchangeWithUndo(sessionId, msg.id)}
             >
               <Trash2 />
-            </ActionButton>
+            </MessageAction>
           </div>
         )}
 

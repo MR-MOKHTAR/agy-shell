@@ -1,3 +1,4 @@
+import { IconButton } from "@/components/app/IconButton";
 import { Check, ChevronDown, Cpu, Info, RefreshCw, SlidersHorizontal, Sparkles } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -175,6 +176,7 @@ export const ModelSelect = memo(function ModelSelect({
         <ChevronDown className="size-3 shrink-0 opacity-60" />
       </Chip>
     ) : (
+      // ui-lint-allow: a form-field trigger styled like the kit SelectTrigger, for a dropdown menu
       <button
         type="button"
         aria-label={resolvedAriaLabel}
@@ -195,7 +197,7 @@ export const ModelSelect = memo(function ModelSelect({
           )}
           <span className="flex min-w-0 items-center gap-2 truncate">
             {isAuto && (
-              <span className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-xs leading-none font-medium text-primary">
+              <span className="shrink-0 inline-flex h-5 items-center rounded-md bg-primary/10 px-2 text-xs leading-none font-medium text-primary">
                 {t("models.picker.autoBadge")}
               </span>
             )}
@@ -246,23 +248,19 @@ export const ModelSelect = memo(function ModelSelect({
         {/* Header */}
         <div className="flex items-center justify-between px-2 pt-1 pb-2">
           <span className="text-xs font-semibold text-muted-foreground">{t("models.picker.heading")}</span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                disabled={modelsLoading}
-                aria-label={t("models.picker.refresh")}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void loadModels(bin);
-                }}
-                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              >
-                <RefreshCw className={cn("size-4", modelsLoading && "animate-spin")} />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top">{t("models.picker.refresh")}</TooltipContent>
-          </Tooltip>
+          <IconButton
+            label={t("models.picker.refresh")}
+            side="top"
+            size="icon-sm"
+            disabled={modelsLoading}
+            onClick={(e) => {
+              e.stopPropagation();
+              void loadModels(bin);
+            }}
+            className="size-6 text-muted-foreground"
+          >
+            <RefreshCw className={cn(modelsLoading && "animate-spin")} />
+          </IconButton>
         </div>
 
         {/* Smart per-task Auto option */}
@@ -275,7 +273,7 @@ export const ModelSelect = memo(function ModelSelect({
             <span className={cn("block text-sm font-medium", isAuto && "font-semibold text-primary")}>
               {autoLabel ?? t("models.picker.autoRecommended")}
             </span>
-            <span className="mt-0.5 flex items-center gap-2 truncate text-xs text-muted-foreground">
+            <span className="mt-1 flex items-center gap-2 truncate text-xs text-muted-foreground">
               <bdi dir="ltr">{autoPreview.displayFamily}</bdi>
               {autoPreview.displayEffort && (
                 <>
@@ -304,7 +302,7 @@ export const ModelSelect = memo(function ModelSelect({
         )}
 
         {/* Grouped model families with separate cascading Thinking Effort submenu */}
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {families.map((fam) => {
             const isFamilyActive = resolved.familyId === fam.id;
             const defaultClickVariant = defaultEffortVariantForTask(fam, taskId);

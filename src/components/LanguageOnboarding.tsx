@@ -118,6 +118,7 @@ export function LanguageOnboarding() {
           {OPTIONS.map((opt, idx) => {
             const ArrowIcon = opt.dir === "rtl" ? ArrowLeft : ArrowRight;
             return (
+              // ui-lint-allow: full-width language card with arrow-key focus between cards
               <button
                 key={opt.id}
                 ref={(el) => {

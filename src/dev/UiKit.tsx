@@ -9,13 +9,16 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Cpu,
   Download,
   FileAudio,
+  GitCompareArrows,
   Italic,
   Languages,
   Mic,
   Moon,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   Sparkles,
@@ -27,15 +30,21 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 
+import { Chip } from "@/components/app/Chip";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { ErrorDetails } from "@/components/app/ErrorDetails";
 import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { IconButton } from "@/components/app/IconButton";
+import { MessageAction, SplitAction, SplitActionDivider, SplitActionPart } from "@/components/app/MessageAction";
+import { NavItem } from "@/components/app/NavItem";
+import { OptionRow } from "@/components/app/OptionRow";
 import { PageBody, PageHeader } from "@/components/app/PageHeader";
 import { SettingsRow, SettingsSection } from "@/components/app/Settings";
 import { StatusBadge } from "@/components/app/StatusBadge";
+import { SwatchPicker } from "@/components/app/SwatchPicker";
 import { TaskCard } from "@/components/app/TaskCard";
+import { VariableChip } from "@/components/app/VariableChip";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -189,6 +198,23 @@ const COPY = {
     popDesc: "Gemini 2.5 Flash answers fast and costs little.",
     showToast: "Show toast",
     toastText: "Text copied",
+    patterns: "Chat and list patterns",
+    chipTask: "Correct",
+    chipTask2: "Translate",
+    chipNew: "New task",
+    compare: "Compare with the original",
+    saveWord: "Save as Word",
+    moreFormats: "More formats",
+    navModel: "Model",
+    navUpdates: "Updates",
+    varLanguage: "Language",
+    varInsert: "Insert Language",
+    optPersian: "Persian",
+    optEnglish: "English",
+    swatchLabel: "Colour",
+    swatchTeal: "Teal",
+    swatchAmber: "Amber",
+    swatchRose: "Rose",
     misc: "Other",
     shortcut: "Shortcut",
   },
@@ -293,6 +319,23 @@ const COPY = {
     popDesc: "Gemini 2.5 Flash سریع پاسخ می‌دهد و کم‌هزینه است.",
     showToast: "نمایش اعلان",
     toastText: "متن کپی شد",
+    patterns: "الگوهای گفتگو و فهرست",
+    chipTask: "اصلاح",
+    chipTask2: "ترجمه",
+    chipNew: "کار تازه",
+    compare: "مقایسه با متن اصلی",
+    saveWord: "ذخیره به‌صورت Word",
+    moreFormats: "قالب‌های دیگر",
+    navModel: "مدل",
+    navUpdates: "به‌روزرسانی‌ها",
+    varLanguage: "زبان",
+    varInsert: "درج زبان",
+    optPersian: "فارسی",
+    optEnglish: "انگلیسی",
+    swatchLabel: "رنگ",
+    swatchTeal: "سبزآبی",
+    swatchAmber: "کهربایی",
+    swatchRose: "گلی",
     misc: "سایر",
     shortcut: "میان‌بر",
   },
@@ -397,6 +440,23 @@ const COPY = {
     popDesc: "Gemini 2.5 Flash سريع ومنخفض التكلفة.",
     showToast: "إظهار إشعار",
     toastText: "تم نسخ النص",
+    patterns: "أنماط المحادثة والقوائم",
+    chipTask: "تصحيح",
+    chipTask2: "ترجمة",
+    chipNew: "مهمة جديدة",
+    compare: "المقارنة بالنص الأصلي",
+    saveWord: "الحفظ بصيغة Word",
+    moreFormats: "صيغ أخرى",
+    navModel: "النموذج",
+    navUpdates: "التحديثات",
+    varLanguage: "اللغة",
+    varInsert: "إدراج اللغة",
+    optPersian: "الفارسية",
+    optEnglish: "الإنجليزية",
+    swatchLabel: "اللون",
+    swatchTeal: "أزرق مخضر",
+    swatchAmber: "كهرماني",
+    swatchRose: "وردي",
     misc: "أخرى",
     shortcut: "اختصار",
   },
@@ -1032,6 +1092,96 @@ function Overlays({ c, open }: { c: Copy; open: string | null }) {
   );
 }
 
+function Patterns({ c }: { c: Copy }) {
+  const [task, setTask] = React.useState("a");
+  const [compare, setCompare] = React.useState(true);
+  const [nav, setNav] = React.useState("model");
+  const [option, setOption] = React.useState("fa");
+  const [swatch, setSwatch] = React.useState("teal");
+  return (
+    <div className="flex flex-col gap-4">
+      <Row label="Chip (quiet, primary, outline choices)">
+        <Chip>
+          <Languages />
+          {c.chipTask2}
+        </Chip>
+        <Chip tone="primary">
+          <Plus />
+          {c.chipNew}
+        </Chip>
+        <div role="tablist" className="flex gap-2">
+          <Chip tone="outline" role="tab" aria-selected={task === "a"} onClick={() => setTask("a")}>
+            {c.chipTask}
+          </Chip>
+          <Chip tone="outline" role="tab" aria-selected={task === "b"} onClick={() => setTask("b")}>
+            {c.chipTask2}
+          </Chip>
+        </div>
+      </Row>
+      <Row label="MessageAction · SplitAction (actions under an answer)">
+        <MessageAction label={c.copy}>
+          <Copy />
+        </MessageAction>
+        <MessageAction label={c.compare} active={compare} onClick={() => setCompare((v) => !v)}>
+          <GitCompareArrows />
+        </MessageAction>
+        <SplitAction>
+          <SplitActionPart aria-label={c.saveWord} onClick={() => toast(c.saveWord)}>
+            <Download />
+          </SplitActionPart>
+          <SplitActionDivider />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SplitActionPart aria-label={c.moreFormats} className="px-1">
+                <ChevronDown />
+              </SplitActionPart>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem>{c.saveWord}</DropdownMenuItem>
+              <DropdownMenuItem>{c.export}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SplitAction>
+      </Row>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Row label="NavItem">
+          <nav className="flex w-48 flex-col gap-1">
+            <NavItem icon={<Cpu />} active={nav === "model"} onClick={() => setNav("model")}>
+              {c.navModel}
+            </NavItem>
+            <NavItem icon={<RefreshCw />} dot active={nav === "updates"} onClick={() => setNav("updates")}>
+              {c.navUpdates}
+            </NavItem>
+          </nav>
+        </Row>
+        <Row label="OptionRow">
+          <div role="radiogroup" aria-label={c.varLanguage} className="flex w-48 flex-col gap-1">
+            {(["fa", "en"] as const).map((id) => (
+              <OptionRow key={id} selected={option === id} onClick={() => setOption(id)}>
+                <span>{id === "fa" ? c.optPersian : c.optEnglish}</span>
+                {option === id && <Check className="size-4 text-primary" />}
+              </OptionRow>
+            ))}
+          </div>
+        </Row>
+        <Row label="VariableChip · SwatchPicker">
+          <VariableChip label={c.varLanguage} token="{{language}}" hint={c.varInsert} onInsert={() => toast(c.varInsert)} />
+          <SwatchPicker
+            label={c.swatchLabel}
+            value={swatch}
+            onChange={setSwatch}
+            swatches={[
+              { id: "teal", label: c.swatchTeal, className: "bg-primary" },
+              { id: "amber", label: c.swatchAmber, className: "bg-warning" },
+              { id: "rose", label: c.swatchRose, className: "bg-destructive" },
+            ]}
+          />
+        </Row>
+      </div>
+    </div>
+  );
+}
+
 function Misc({ c }: { c: Copy }) {
   return (
     <Row>
@@ -1126,6 +1276,9 @@ export default function UiKit() {
             </Section>
             <Section title={c.overlays}>
               <Overlays c={c} open={open} />
+            </Section>
+            <Section title={c.patterns}>
+              <Patterns c={c} />
             </Section>
             <Section title={c.misc}>
               <Misc c={c} />

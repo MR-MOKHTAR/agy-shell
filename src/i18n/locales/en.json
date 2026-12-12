@@ -306,7 +306,8 @@
       "noDiff": "No differences found"
     },
     "deletedToast": "Chat deleted",
-    "exchangeDeletedToast": "Message deleted"
+    "exchangeDeletedToast": "Message deleted",
+    "viewAria": "Chat"
   },
   "windowControls": {
     "minimize": "Minimize",
@@ -501,7 +502,7 @@
       },
       "appearance": {
         "label": "Appearance",
-        "hint": "Theme, color mode, and text size"
+        "hint": "Color mode and text size"
       },
       "prompts": {
         "label": "Tasks",
@@ -560,7 +561,7 @@
     },
     "appearance": {
       "title": "Appearance",
-      "hint": "Choose light or dark mode, color theme, and text size.",
+      "hint": "Choose light or dark mode and the text size.",
       "language": {
         "title": "Interface language",
         "hint": "Display language, numerals, and layout direction"

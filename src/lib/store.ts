@@ -203,6 +203,14 @@ export function focusInput() {
   requestAnimationFrame(() => tryFocus(1));
 }
 
+/** Below this width the sidebar collapses to its icon rail while Settings is open. */
+export const SETTINGS_RAIL_QUERY = "(max-width: 1099px)";
+
+/** True while Settings is open in a window narrow enough for the icon rail. */
+export function isSettingsRail(s: { settingsOpen: boolean }): boolean {
+  return s.settingsOpen && typeof window !== "undefined" && !!window.matchMedia?.(SETTINGS_RAIL_QUERY).matches;
+}
+
 interface AppState {
   settings: Settings;
   tasks: TaskPreset[];
@@ -215,6 +223,11 @@ interface AppState {
   languages: Record<string, string>;
 
   sidebarOpen: boolean;
+  /**
+   * While Settings is open in a narrow window the sidebar shows as its icon rail; this is
+   * whether the user opened it anyway. Not saved, and the saved `sidebarOpen` stays as it is.
+   */
+  settingsRailOpen: boolean;
   settingsOpen: boolean;
   settingsTab: SettingsTab;
   editingTaskId: string | null;
@@ -337,6 +350,7 @@ export const useApp = create<AppState>()(
       languages: {},
 
       sidebarOpen: true,
+      settingsRailOpen: false,
       settingsOpen: false,
       settingsTab: "model",
       editingTaskId: null,
@@ -418,12 +432,19 @@ export const useApp = create<AppState>()(
         focusInput();
       },
 
-      setSidebarOpen: (open) => set({ sidebarOpen: open }),
-      toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+      setSidebarOpen: (open) => set(isSettingsRail(get()) ? { settingsRailOpen: open } : { sidebarOpen: open }),
+      toggleSidebar: () =>
+        set((s) => (isSettingsRail(s) ? { settingsRailOpen: !s.settingsRailOpen } : { sidebarOpen: !s.sidebarOpen })),
       openSettings: (tab, taskId = null) => {
         const s = get();
         const next = tab ?? s.settingsTab;
-        const apply = () => set({ settingsOpen: true, settingsTab: next, editingTaskId: taskId });
+        const apply = () =>
+          set({
+            settingsOpen: true,
+            settingsTab: next,
+            editingTaskId: taskId,
+            ...(s.settingsOpen ? {} : { settingsRailOpen: false }),
+          });
         if (s.settingsOpen && (next !== s.settingsTab || taskId)) runGuarded(apply);
         else apply();
       },

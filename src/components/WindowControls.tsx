@@ -50,8 +50,9 @@ export function WindowControls() {
 
   return (
     // physical order like Windows: minimise, maximise, close (close in the top-right corner)
+    // window chrome sized and coloured like the OS caption buttons, so it does not use the kit
     <div dir="ltr" className="flex h-full shrink-0">
-      <button
+      <button // ui-lint-allow: window caption button
         type="button"
         className={BUTTON}
         aria-label={t("windowControls.minimize")}
@@ -61,7 +62,7 @@ export function WindowControls() {
           <path d="M0 5.5h10" stroke="currentColor" />
         </svg>
       </button>
-      <button
+      <button // ui-lint-allow: window caption button
         type="button"
         className={BUTTON}
         aria-label={maximized ? t("windowControls.restore") : t("windowControls.maximize")}
@@ -80,7 +81,7 @@ export function WindowControls() {
       </button>
       <Tooltip>
         <TooltipTrigger asChild>
-          <button
+          <button // ui-lint-allow: window caption button
             type="button"
             className={cn(BUTTON, "hover:bg-destructive hover:text-destructive-foreground focus-visible:bg-destructive focus-visible:text-destructive-foreground")}
             aria-label={closeLabel}

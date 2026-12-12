@@ -1,3 +1,4 @@
+import { IconButton } from "@/components/app/IconButton";
 import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { memo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -96,10 +97,10 @@ export const TaskPicker = memo(function TaskPicker() {
                   </Kbd>
                 )}
                 {!isBuiltinTaskId(item.id) && (
-                  <button
-                    type="button"
-                    title={t("settings.prompts.actions.delete")}
-                    aria-label={t("settings.prompts.actions.delete")}
+                  <IconButton
+                    label={t("settings.prompts.actions.delete")}
+                    side="top"
+                    size="icon-sm"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -107,10 +108,10 @@ export const TaskPicker = memo(function TaskPicker() {
                       setMenuOpen(false);
                       setPendingDelete(item);
                     }}
-                    className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                    className="size-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   >
-                    <Trash2 className="size-4" />
-                  </button>
+                    <Trash2 />
+                  </IconButton>
                 )}
               </DropdownMenuItem>
             );
