@@ -227,55 +227,14 @@ export function Composer({ large = false }: { large?: boolean }) {
       {/* Main rounded input box */}
       <section className={cn("composer relative w-full overflow-hidden", dragging && "min-h-28")}>
         {isAudio && <RecordBar />}
-        <div dir="ltr" className="flex items-end gap-1.5 py-2 pl-3.5 pr-2">
-          <textarea
-            id={INPUT_ID}
-            ref={box}
-            dir={text ? "auto" : isRtl ? "rtl" : "ltr"}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onFocus={() => {
-              caret.current = null;
-            }}
-            onBlur={(e) => {
-              caret.current = [e.currentTarget.selectionStart, e.currentTarget.selectionEnd];
-            }}
-            placeholder={placeholder}
-            spellCheck={false}
-            rows={1}
-            className="block min-w-0 flex-1 resize-none bg-transparent py-1 text-[0.9375rem] leading-6 outline-none placeholder:text-muted-foreground/75"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                if (e.nativeEvent.isComposing) return;
-                if (ready && !busy) {
-                  e.preventDefault();
-                  void runFromComposer();
-                }
-              }
-            }}
-          />
-
-          {isAudio && file && (
-            <AttachmentChip file={file} disabled={busy} onRemove={() => setFile(null)} className="shrink-0" />
-          )}
-
-          {isAudio && !file && inTauri && <RecordButton disabled={busy} />}
-          <SendButton ready={ready} />
-        </div>
-
-        {dragging && <DropOverlay task={task} />}
-      </section>
-
-      {/* Minimal ghost toolbar row below the box */}
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <div dir="ltr" className="flex items-end gap-1.5 py-2 pl-2 pr-2">
           <DropdownMenu>
             <Tooltip>
               <TooltipTrigger asChild>
                 <DropdownMenuTrigger asChild disabled={busy}>
                   <Chip
                     className={cn(
-                      "size-7 justify-center rounded-lg p-0",
+                      "size-8 shrink-0 justify-center rounded-full p-0",
                       needFile
                         ? "bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary aria-expanded:bg-primary/18"
                         : "text-muted-foreground hover:bg-foreground/6 hover:text-foreground aria-expanded:bg-foreground/6 aria-expanded:text-foreground",
@@ -322,7 +281,47 @@ export function Composer({ large = false }: { large?: boolean }) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <textarea
+            id={INPUT_ID}
+            ref={box}
+            dir={text ? "auto" : isRtl ? "rtl" : "ltr"}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onFocus={() => {
+              caret.current = null;
+            }}
+            onBlur={(e) => {
+              caret.current = [e.currentTarget.selectionStart, e.currentTarget.selectionEnd];
+            }}
+            placeholder={placeholder}
+            spellCheck={false}
+            rows={1}
+            className="block min-w-0 flex-1 resize-none bg-transparent py-1 text-[0.9375rem] leading-6 outline-none placeholder:text-muted-foreground/75"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (e.nativeEvent.isComposing) return;
+                if (ready && !busy) {
+                  e.preventDefault();
+                  void runFromComposer();
+                }
+              }
+            }}
+          />
 
+          {isAudio && file && (
+            <AttachmentChip file={file} disabled={busy} onRemove={() => setFile(null)} className="shrink-0" />
+          )}
+
+          {isAudio && !file && inTauri && <RecordButton disabled={busy} />}
+          <SendButton ready={ready} />
+        </div>
+
+        {dragging && <DropOverlay task={task} />}
+      </section>
+
+      {/* Minimal ghost toolbar row below the box */}
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
           <TaskPicker />
           {isAudio && <SttEnginePicker />}
           <LanguagePicker />
