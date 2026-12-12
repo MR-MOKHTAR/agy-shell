@@ -14,8 +14,8 @@
 //! put on the WebSocket address here.
 
 use std::collections::VecDeque;
-use std::io::ErrorKind;
-use std::net::{TcpStream, ToSocketAddrs};
+use std::io::{ErrorKind, Read as _, Write as _};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -59,6 +59,9 @@ pub enum LiveEvent {
     KeyProblem { key_id: String, kind: String, detail: String },
     /// How much of the file has been fed (files only).
     Progress { sent_secs: f64, total_secs: f64 },
+    /// Seconds of audio waiting to be sent, at most every 500 ms while above a second, and once
+    /// more with 0 when the queue has caught up.
+    Backlog { secs: f64 },
 }
 
 /// Where a run's events go.
@@ -73,17 +76,66 @@ pub struct LiveConfig {
     pub keys: Vec<LiveKey>,
     pub model: String,
     pub language_codes: Vec<String>,
-    pub mode: String,
+    /// Words to recognise (`customVocabulary`), at most [`VOCABULARY_MAX`].
+    pub vocabulary: Vec<String>,
 }
+
+/// Google takes up to 1,000 custom vocabulary terms.
+pub const VOCABULARY_MAX: usize = 1_000;
+
+/// Trimmed terms without empties or repeats (case-insensitive), at most [`VOCABULARY_MAX`].
+pub fn clean_vocabulary(terms: &[String]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    terms
+        .iter()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty() && seen.insert(t.to_lowercase()))
+        .take(VOCABULARY_MAX)
+        .collect()
+}
+
+/// The live model always writes word for word. In `SMART` mode Google sends the whole cleaned
+/// transcript of the session with every finished turn, which this run (and the core) would
+/// append again and again; bookish correction cleans the text afterwards instead.
+pub const LIVE_MODE: &str = "VERBATIM";
 
 /// The transcript, and why it stopped early when it did.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiveResult {
     pub text: String,
-    /// Set when the run ended before every word was written.
+    /// Set when the run ended before every word was written: an English detail.
     pub failure: Option<String>,
+    /// What kind of failure, for the webview to put in words: `location`, `invalid_key`,
+    /// `quota`, `network`, `model_unavailable` or `unanswered_audio`.
+    pub failure_code: Option<String>,
+    /// With `unanswered_audio`: how many seconds of audio got no answer.
+    pub failure_secs: Option<f64>,
     pub duration_secs: f64,
+}
+
+/// Sorts the core's failure text into a code (and the unanswered seconds when there are some).
+pub fn failure_code(failure: &str) -> (&'static str, Option<f64>) {
+    let lower = failure.to_lowercase();
+    if let Some(n) = lower.strip_suffix(" s of audio got no answer") {
+        return ("unanswered_audio", n.trim().parse::<f64>().ok());
+    }
+    if lower.starts_with("invalid:") {
+        return ("invalid_key", None);
+    }
+    if lower.starts_with("quota:") {
+        return ("quota", None);
+    }
+    if lower.contains("location is not") || lower.contains("user location") {
+        return ("location", None);
+    }
+    if ["not found", "is not supported", "not supported for", "unsupported", "invalid argument", "invalid_argument"]
+        .iter()
+        .any(|w| lower.contains(w))
+    {
+        return ("model_unavailable", None);
+    }
+    ("network", None)
 }
 
 type Ws = WebSocket<MaybeTlsStream<TcpStream>>;
@@ -104,7 +156,7 @@ fn classify_text(text: &str, status: Option<u16>) -> Failure {
     if has(&["overloaded", "unavailable", "high demand", "try again", "deadline", "internal error"]) {
         return Failure::Retry(detail);
     }
-    if has(&["not found", "is not supported", "not supported for", "unsupported", "invalid argument", "invalid_argument", "location is not"])
+    if has(&["not found", "is not supported", "not supported for", "unsupported", "invalid argument", "invalid_argument", "location is not", "user location"])
         || matches!(status, Some(400 | 404))
     {
         return Failure::Fatal(detail);
@@ -112,13 +164,27 @@ fn classify_text(text: &str, status: Option<u16>) -> Failure {
     Failure::Retry(detail)
 }
 
+/// Whether a close reason is about the key or its permissions.
+fn names_auth(reason: &str) -> bool {
+    let lower = reason.to_lowercase();
+    ["api key", "api_key", "unauthenticated", "permission_denied", "permission denied"].iter().any(|w| lower.contains(w))
+}
+
 fn classify_close(frame: Option<&CloseFrame>) -> Failure {
     let Some(f) = frame else { return Failure::Retry("closed".into()) };
     let code: u16 = f.code.into();
-    let reason = f.reason.to_string();
-    match classify_text(&reason, None) {
-        Failure::Retry(_) if code == 1008 => Failure::Key { kind: "invalid", detail: format!("{code} {reason}") },
-        Failure::Retry(_) => Failure::Retry(format!("{code} {reason}").trim().to_string()),
+    classify_close_code(code, &f.reason)
+}
+
+/// Google closes with 1008 (policy violation) for a refused key, but also after 120 s with no
+/// client message and for other misuse. Only a reason that names the key or its permissions
+/// marks the key invalid (which keeps it out of every Gemini model until it is tested again);
+/// any other 1008 is tried again.
+fn classify_close_code(code: u16, reason: &str) -> Failure {
+    let detail = format!("{code} {reason}").trim().to_string();
+    match classify_text(reason, None) {
+        Failure::Retry(_) if code == 1008 && names_auth(reason) => Failure::Key { kind: "invalid", detail },
+        Failure::Retry(_) => Failure::Retry(detail),
         other => other,
     }
 }
@@ -173,8 +239,10 @@ fn setup_message(cfg: &LiveConfig) -> Value {
     if !cfg.language_codes.is_empty() {
         transcription["languageCodes"] = json!(cfg.language_codes);
     }
-    if !cfg.mode.is_empty() {
-        transcription["mode"] = json!(cfg.mode);
+    transcription["mode"] = json!(LIVE_MODE);
+    let vocabulary = clean_vocabulary(&cfg.vocabulary);
+    if !vocabulary.is_empty() {
+        transcription["customVocabulary"] = json!(vocabulary);
     }
     json!({
         "setup": {
@@ -246,18 +314,186 @@ fn server_msgs(v: &Value) -> Result<Vec<ServerMsg>, Failure> {
     Ok(out)
 }
 
-/// Opens a session and waits for Google to accept its setup.
-fn connect(key: &LiveKey, cfg: &LiveConfig, tls: &Arc<rustls::ClientConfig>, cancel: &AtomicBool) -> Result<Ws, Failure> {
-    let hide = |s: String| s.replace(&key.secret, "***");
-    let addr = (HOST, 443)
-        .to_socket_addrs()
-        .map_err(|e| Failure::Retry(e.to_string()))?
-        .next()
-        .ok_or_else(|| Failure::Retry("no address".into()))?;
-    let tcp = TcpStream::connect_timeout(&addr, Duration::from_secs(10)).map_err(|e| Failure::Retry(e.to_string()))?;
+// ---- network: addresses and proxy ---------------------------------------------------------
+
+/// How long each resolved address gets to answer.
+const DIAL_TIMEOUT: Duration = Duration::from_secs(4);
+
+/// Tries `addrs` in turn, `preferred` first when it is among them (the address that worked
+/// earlier in this run). After an IPv6 address fails, IPv4 addresses go first, since a broken
+/// IPv6 route usually fails for every IPv6 address. Returns the stream and the address that
+/// answered.
+fn dial_any(
+    addrs: Vec<SocketAddr>,
+    preferred: Option<SocketAddr>,
+    mut dial: impl FnMut(SocketAddr) -> std::io::Result<TcpStream>,
+) -> Result<(TcpStream, SocketAddr), String> {
+    let mut left = addrs;
+    if let Some(p) = preferred
+        && let Some(i) = left.iter().position(|a| *a == p)
+    {
+        let p = left.remove(i);
+        left.insert(0, p);
+    }
+    let mut v6_failed = false;
+    let mut last = "no address".to_string();
+    while !left.is_empty() {
+        let i = if v6_failed { left.iter().position(SocketAddr::is_ipv4).unwrap_or(0) } else { 0 };
+        let addr = left.remove(i);
+        match dial(addr) {
+            Ok(s) => return Ok((s, addr)),
+            Err(e) => {
+                v6_failed |= addr.is_ipv6();
+                last = format!("{addr}: {e}");
+            }
+        }
+    }
+    Err(last)
+}
+
+/// An HTTP proxy to tunnel through, from the environment.
+#[derive(Debug, Clone, PartialEq)]
+struct Proxy {
+    host: String,
+    port: u16,
+    /// `user:password`, already decoded.
+    auth: Option<String>,
+}
+
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%'
+            && i + 2 < b.len()
+            && let Some(Ok(v)) = s.get(i + 1..i + 3).map(|h| u8::from_str_radix(h, 16))
+        {
+            out.push(v);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Reads `http://user:pass@host:port` (the scheme may be left out; the port defaults to 80).
+/// Other schemes, such as `https://` (TLS to the proxy) or `socks5://`, are not handled here and
+/// are ignored, so the run connects directly as before.
+fn parse_proxy(url: &str) -> Option<Proxy> {
+    let url = url.trim();
+    let rest = match url.split_once("://") {
+        Some((scheme, rest)) if scheme.eq_ignore_ascii_case("http") => rest,
+        Some(_) => return None,
+        None => url,
+    };
+    let rest = rest.split('/').next().unwrap_or_default();
+    let (auth, hostport) = match rest.rsplit_once('@') {
+        Some((a, h)) => (Some(a), h),
+        None => (None, rest),
+    };
+    let (host, port) = match hostport.rsplit_once(':') {
+        Some((h, p)) if !p.contains(']') => (h, p.parse::<u16>().ok()?),
+        _ => (hostport, 80),
+    };
+    let host = host.trim_start_matches('[').trim_end_matches(']').to_string();
+    if host.is_empty() {
+        return None;
+    }
+    let auth = auth.map(|a| match a.split_once(':') {
+        Some((u, p)) => format!("{}:{}", percent_decode(u), percent_decode(p)),
+        None => format!("{}:", percent_decode(a)),
+    });
+    Some(Proxy { host, port, auth })
+}
+
+/// Whether `NO_PROXY` exempts `host`: `*`, the host itself, or a domain it ends in (with or
+/// without a leading dot).
+fn no_proxy_matches(list: &str, host: &str) -> bool {
+    let host = host.to_lowercase();
+    list.split(',').map(|e| e.trim().to_lowercase()).filter(|e| !e.is_empty()).any(|e| {
+        if e == "*" {
+            return true;
+        }
+        let e = e.split(':').next().unwrap_or_default().trim_start_matches("*.").trim_start_matches('.').to_string();
+        host == e || host.ends_with(&format!(".{e}"))
+    })
+}
+
+/// The proxy for `host` from `HTTPS_PROXY`, `https_proxy`, `ALL_PROXY` or `all_proxy`, unless
+/// `NO_PROXY`/`no_proxy` exempts it. `env` reads a variable (the real environment outside tests).
+fn proxy_for(host: &str, env: impl Fn(&str) -> Option<String>) -> Option<Proxy> {
+    let get = |names: &[&str]| names.iter().find_map(|n| env(n).filter(|v| !v.trim().is_empty()));
+    if let Some(list) = get(&["NO_PROXY", "no_proxy"])
+        && no_proxy_matches(&list, host)
+    {
+        return None;
+    }
+    get(&["HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"]).and_then(|u| parse_proxy(&u))
+}
+
+/// Asks the proxy on `stream` to open a tunnel to `host:port` (HTTP `CONNECT`). Returns once the
+/// proxy answers 2xx; anything the proxy sent after its answer would be lost, but a proxy sends
+/// nothing before the client speaks TLS.
+fn tunnel(stream: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<(), String> {
+    let mut req = format!("CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\n");
+    if let Some(auth) = &proxy.auth {
+        req.push_str(&format!("Proxy-Authorization: Basic {}\r\n", STANDARD.encode(auth)));
+    }
+    req.push_str("\r\n");
+    stream.write_all(req.as_bytes()).map_err(|e| format!("proxy: {e}"))?;
+    let mut head = Vec::new();
+    let mut byte = [0u8; 1];
+    while !head.ends_with(b"\r\n\r\n") {
+        if head.len() > 16 * 1024 {
+            return Err("proxy: answer too long".into());
+        }
+        match stream.read(&mut byte) {
+            Ok(0) => return Err("proxy: closed the connection".into()),
+            Ok(_) => head.push(byte[0]),
+            Err(e) => return Err(format!("proxy: {e}")),
+        }
+    }
+    let text = String::from_utf8_lossy(&head);
+    let status = text.lines().next().unwrap_or_default().to_string();
+    let code = status.split_whitespace().nth(1).and_then(|c| c.parse::<u16>().ok()).unwrap_or(0);
+    if (200..300).contains(&code) { Ok(()) } else { Err(format!("proxy refused the tunnel: {status}")) }
+}
+
+/// A TCP connection to Google, through the environment's HTTP proxy when there is one. `good`
+/// keeps the address that answered, for the rest of the run.
+fn open_tcp(good: &mut Option<SocketAddr>) -> Result<TcpStream, Failure> {
+    let proxy = proxy_for(HOST, |n| std::env::var(n).ok());
+    let (target, port) = match &proxy {
+        Some(p) => (p.host.clone(), p.port),
+        None => (HOST.to_string(), 443),
+    };
+    let addrs: Vec<SocketAddr> =
+        (target.as_str(), port).to_socket_addrs().map_err(|e| Failure::Retry(e.to_string()))?.collect();
+    let (mut tcp, addr) =
+        dial_any(addrs, *good, |a| TcpStream::connect_timeout(&a, DIAL_TIMEOUT)).map_err(Failure::Retry)?;
+    *good = Some(addr);
     let _ = tcp.set_read_timeout(Some(Duration::from_secs(15)));
     let _ = tcp.set_write_timeout(Some(Duration::from_secs(15)));
     let _ = tcp.set_nodelay(true);
+    if let Some(p) = &proxy {
+        tunnel(&mut tcp, p, HOST, 443).map_err(Failure::Retry)?;
+    }
+    Ok(tcp)
+}
+
+/// Opens a session and waits for Google to accept its setup.
+fn connect(
+    key: &LiveKey,
+    cfg: &LiveConfig,
+    tls: &Arc<rustls::ClientConfig>,
+    cancel: &AtomicBool,
+    good: &mut Option<SocketAddr>,
+) -> Result<Ws, Failure> {
+    let hide = |s: String| s.replace(&key.secret, "***");
+    let tcp = open_tcp(good)?;
     let url = format!("wss://{HOST}{PATH}?key={}", key.secret);
     let (mut ws, _) = tungstenite::client_tls_with_config(
         url.as_str(),
@@ -331,6 +567,11 @@ struct WsIo<'a> {
     sink: Sink,
     /// Unsent blocks, for a file feeder that waits for them.
     backlog: Option<Arc<AtomicUsize>>,
+    /// The address that answered, tried first next time.
+    good_addr: Option<SocketAddr>,
+    /// When the backlog was last reported, and whether the webview is showing one.
+    backlog_said: Option<Instant>,
+    backlog_shown: bool,
 }
 
 impl WsIo<'_> {
@@ -389,7 +630,7 @@ impl Io for WsIo<'_> {
     fn connect(&mut self, key: usize) -> Result<(), Failure> {
         self.close();
         let k = self.cfg.keys.get(key).ok_or_else(|| Failure::Fatal("no key".into()))?;
-        self.ws = Some(connect(k, self.cfg, &self.tls, &self.cancel)?);
+        self.ws = Some(connect(k, self.cfg, &self.tls, &self.cancel, &mut self.good_addr)?);
         Ok(())
     }
 
@@ -446,6 +687,18 @@ impl Io for WsIo<'_> {
         if let Some(b) = &self.backlog {
             b.store(unsent, Ordering::SeqCst);
         }
+        // More than a second waiting is worth showing, at most twice a second.
+        if unsent > 10 {
+            if self.backlog_said.is_none_or(|t| t.elapsed() >= Duration::from_millis(500)) {
+                self.backlog_said = Some(Instant::now());
+                self.backlog_shown = true;
+                (self.sink)(LiveEvent::Backlog { secs: unsent as f64 * BLOCK as f64 / RATE as f64 });
+            }
+        } else if self.backlog_shown {
+            self.backlog_shown = false;
+            self.backlog_said = None;
+            (self.sink)(LiveEvent::Backlog { secs: 0.0 });
+        }
     }
 }
 
@@ -469,13 +722,20 @@ fn run(
         cancel,
         sink,
         backlog,
+        good_addr: None,
+        backlog_said: None,
+        backlog_shown: false,
     };
     let out = Core::new(opt).run(&mut io);
     io.close();
     if out.cancelled {
         return Err("cancelled".into());
     }
-    Ok(LiveResult { text: out.text, failure: out.failure, duration_secs: out.audio_secs })
+    let (failure_code, failure_secs) = match out.failure.as_deref().map(failure_code) {
+        Some((code, secs)) => (Some(code.to_string()), secs),
+        None => (None, None),
+    };
+    Ok(LiveResult { text: out.text, failure: out.failure, failure_code, failure_secs, duration_secs: out.audio_secs })
 }
 
 /// Loudness (RMS, 0..1) of each 100 ms block and whether it sounds like speech, against a
@@ -564,7 +824,8 @@ pub fn transcribe_file(
     if cfg.keys.is_empty() {
         return Err("no_keys".into());
     }
-    let samples = super::audio::decode_mono_16k(path)?;
+    // A decode error is marked, so the webview can tell it from a failure of the run.
+    let samples = super::audio::decode_mono_16k(path).map_err(|e| format!("audio_read: {e}"))?;
     let duration_secs = samples.len() as f64 / RATE as f64;
     let pace = pace.clamp(0.5, 8.0);
     let backlog = Arc::new(AtomicUsize::new(0));
@@ -616,10 +877,221 @@ mod tests {
 
     #[test]
     fn setup_names_the_model() {
-        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec!["fa-IR".into()], mode: "VERBATIM".into() };
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec!["fa-IR".into()], vocabulary: vec![] };
         let v = setup_message(&cfg);
         assert_eq!(v["setup"]["model"], "models/gemini-transcribe-live-1");
         assert_eq!(v["setup"]["inputAudioTranscription"]["languageCodes"][0], "fa-IR");
+    }
+
+    #[test]
+    fn setup_is_always_verbatim() {
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec![], vocabulary: vec![] };
+        let v = setup_message(&cfg);
+        assert_eq!(v["setup"]["inputAudioTranscription"]["mode"], "VERBATIM");
+        assert!(!v.to_string().contains("SMART"));
+    }
+
+    #[test]
+    fn setup_carries_the_words_to_recognise() {
+        let words = ["  اصول ", "Kifayah", "", "kifayah", "Najaf"].map(String::from).to_vec();
+        let cfg = LiveConfig { keys: vec![], model: "gemini-transcribe-live-1".into(), language_codes: vec![], vocabulary: words };
+        let v = setup_message(&cfg);
+        assert_eq!(v["setup"]["inputAudioTranscription"]["customVocabulary"], json!(["اصول", "Kifayah", "Najaf"]));
+        // No words, no field.
+        let cfg = LiveConfig { keys: vec![], model: "m".into(), language_codes: vec![], vocabulary: vec![" ".into()] };
+        assert!(setup_message(&cfg)["setup"]["inputAudioTranscription"].get("customVocabulary").is_none());
+        // At most 1,000 terms are sent.
+        let many: Vec<String> = (0..1_200).map(|i| format!("w{i}")).collect();
+        assert_eq!(clean_vocabulary(&many).len(), VOCABULARY_MAX);
+    }
+
+    #[test]
+    fn policy_close_marks_a_key_only_when_it_names_one() {
+        assert!(matches!(classify_close_code(1008, "Request ABORTED: no client message"), Failure::Retry(_)));
+        assert!(matches!(classify_close_code(1008, ""), Failure::Retry(_)));
+        assert!(matches!(classify_close_code(1008, "API key not valid. Please pass a valid API key."), Failure::Key { kind: "invalid", .. }));
+        assert!(matches!(classify_close_code(1008, "PERMISSION_DENIED"), Failure::Key { kind: "invalid", .. }));
+        assert!(matches!(classify_close_code(1008, "Quota exceeded for this API key"), Failure::Key { kind: "quota", .. }));
+        assert!(matches!(classify_close_code(1008, "The API key was revoked"), Failure::Key { kind: "invalid", .. }));
+        assert!(matches!(classify_close_code(1011, "Internal error"), Failure::Retry(_)));
+        assert!(matches!(classify_close_code(1007, "Request contains an invalid argument."), Failure::Fatal(_)));
+    }
+
+    // ---- network -------------------------------------------------------------------------
+
+    fn env_of(vars: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
+        let vars: Vec<(String, String)> = vars.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        move |name| vars.iter().find(|(k, _)| k == name).map(|(_, v)| v.clone())
+    }
+
+    #[test]
+    fn proxy_comes_from_the_environment() {
+        assert_eq!(proxy_for(HOST, env_of(&[])), None);
+        let p = proxy_for(HOST, env_of(&[("HTTPS_PROXY", "http://10.0.0.1:3128")])).unwrap();
+        assert_eq!((p.host.as_str(), p.port, p.auth), ("10.0.0.1", 3128, None));
+        let p = proxy_for(HOST, env_of(&[("https_proxy", "proxy.lan:8080/")])).unwrap();
+        assert_eq!((p.host.as_str(), p.port), ("proxy.lan", 8080));
+        let p = proxy_for(HOST, env_of(&[("ALL_PROXY", "http://me:p%40ss@proxy.lan")])).unwrap();
+        assert_eq!((p.host.as_str(), p.port, p.auth.as_deref()), ("proxy.lan", 80, Some("me:p@ss")));
+        let p = proxy_for(HOST, env_of(&[("HTTPS_PROXY", "http://[::1]:9000")])).unwrap();
+        assert_eq!((p.host.as_str(), p.port), ("::1", 9000));
+        // HTTPS_PROXY wins over ALL_PROXY; unsupported schemes are ignored.
+        let p = proxy_for(HOST, env_of(&[("ALL_PROXY", "http://a:1"), ("HTTPS_PROXY", "http://b:2")])).unwrap();
+        assert_eq!(p.host, "b");
+        assert_eq!(proxy_for(HOST, env_of(&[("ALL_PROXY", "socks5://a:1080")])), None);
+        assert_eq!(proxy_for(HOST, env_of(&[("HTTPS_PROXY", "https://a:443")])), None);
+        assert_eq!(proxy_for(HOST, env_of(&[("HTTPS_PROXY", "http://a:notaport")])), None);
+    }
+
+    #[test]
+    fn no_proxy_exempts_matching_hosts() {
+        let with = |list: &str| proxy_for(HOST, env_of(&[("HTTPS_PROXY", "http://p:1"), ("NO_PROXY", list)]));
+        assert!(with("*").is_none());
+        assert!(with("googleapis.com").is_none());
+        assert!(with(".googleapis.com").is_none());
+        assert!(with("localhost, *.googleapis.com").is_none());
+        assert!(with("generativelanguage.googleapis.com:443").is_none());
+        assert!(with("example.com,apis.com").is_some());
+        assert!(with("").is_some());
+    }
+
+    /// A one-shot HTTP proxy on localhost: checks the CONNECT request, answers `status`, then
+    /// sends `hello` through the "tunnel".
+    fn fake_proxy(status: &'static str, want_auth: Option<&'static str>) -> (SocketAddr, std::thread::JoinHandle<String>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let mut head = Vec::new();
+            let mut b = [0u8; 1];
+            while !head.ends_with(b"\r\n\r\n") {
+                s.read_exact(&mut b).unwrap();
+                head.push(b[0]);
+            }
+            let head = String::from_utf8(head).unwrap();
+            if let Some(auth) = want_auth {
+                assert!(head.contains(&format!("Proxy-Authorization: Basic {}\r\n", STANDARD.encode(auth))), "{head}");
+            }
+            s.write_all(format!("HTTP/1.1 {status}\r\nX-Note: hi\r\n\r\n").as_bytes()).unwrap();
+            if status.starts_with('2') {
+                s.write_all(b"hello").unwrap();
+            }
+            head
+        });
+        (addr, handle)
+    }
+
+    #[test]
+    fn tunnel_through_a_proxy() {
+        let (addr, server) = fake_proxy("200 Connection established", Some("me:p@ss"));
+        let proxy = Proxy { host: "127.0.0.1".into(), port: addr.port(), auth: Some("me:p@ss".into()) };
+        let mut s = TcpStream::connect(addr).unwrap();
+        tunnel(&mut s, &proxy, HOST, 443).unwrap();
+        let mut got = [0u8; 5];
+        s.read_exact(&mut got).unwrap();
+        assert_eq!(&got, b"hello", "bytes after the answer belong to the tunnel");
+        let head = server.join().unwrap();
+        assert!(head.starts_with(&format!("CONNECT {HOST}:443 HTTP/1.1\r\nHost: {HOST}:443\r\n")), "{head}");
+    }
+
+    #[test]
+    fn a_refused_tunnel_is_a_retry_detail() {
+        let (addr, server) = fake_proxy("407 Proxy Authentication Required", None);
+        let proxy = Proxy { host: "127.0.0.1".into(), port: addr.port(), auth: None };
+        let mut s = TcpStream::connect(addr).unwrap();
+        let err = tunnel(&mut s, &proxy, HOST, 443).unwrap_err();
+        assert!(err.contains("407"), "{err}");
+        assert!(!server.join().unwrap().contains("Proxy-Authorization"));
+    }
+
+    #[test]
+    fn dial_moves_to_ipv4_after_ipv6_fails_and_keeps_the_good_address() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let ok = listener.local_addr().unwrap();
+        let v6a: SocketAddr = "[2001:db8::1]:443".parse().unwrap();
+        let v6b: SocketAddr = "[2001:db8::2]:443".parse().unwrap();
+        let v4a: SocketAddr = "192.0.2.1:443".parse().unwrap();
+        let v4b: SocketAddr = "192.0.2.2:443".parse().unwrap();
+        let mut tried = Vec::new();
+        let dial = |tried: &mut Vec<SocketAddr>, a: SocketAddr, good: SocketAddr| {
+            tried.push(a);
+            if a == good { TcpStream::connect(ok) } else { Err(std::io::Error::new(ErrorKind::TimedOut, "timed out")) }
+        };
+        // IPv6 first as resolved; after it fails the IPv4 addresses go first.
+        let (_, used) = dial_any(vec![v6a, v6b, v4a, v4b], None, |a| dial(&mut tried, a, v4b)).unwrap();
+        assert_eq!(used, v4b);
+        assert_eq!(tried, vec![v6a, v4a, v4b]);
+        // The next connection of the run starts with the address that worked.
+        tried.clear();
+        let (_, used) = dial_any(vec![v6a, v6b, v4a, v4b], Some(v4b), |a| dial(&mut tried, a, v4b)).unwrap();
+        assert_eq!(used, v4b);
+        assert_eq!(tried, vec![v4b]);
+        // Nothing answers: the last error is kept.
+        tried.clear();
+        let err = dial_any(vec![v4a, v6a], None, |a| dial(&mut tried, a, v4b)).unwrap_err();
+        assert!(err.contains("2001:db8::1"), "{err}");
+        assert_eq!(tried, vec![v4a, v6a]);
+        assert_eq!(dial_any(vec![], None, |a| dial(&mut tried, a, v4b)).unwrap_err(), "no address");
+    }
+
+    #[test]
+    fn failures_get_codes() {
+        assert_eq!(failure_code("12.5 s of audio got no answer"), ("unanswered_audio", Some(12.5)));
+        assert_eq!(failure_code("invalid: 1008 API key not valid").0, "invalid_key");
+        assert_eq!(failure_code("quota: 429 RESOURCE_EXHAUSTED").0, "quota");
+        assert_eq!(failure_code("User location is not supported for the API use.").0, "location");
+        assert_eq!(failure_code("400 FAILED_PRECONDITION: billing").0, "network");
+        assert_eq!(failure_code("models/x is not found for API version v1beta").0, "model_unavailable");
+        assert_eq!(failure_code("last words missing").0, "network");
+        assert_eq!(failure_code("connection reset by peer").0, "network");
+    }
+
+    /// A real run against Google, by hand: compares language hints and paces on one recording.
+    /// Needs a key and a file, and costs live sessions:
+    ///
+    /// ```sh
+    /// AGYSHELL_LIVE_KEY=... AGYSHELL_LIVE_WAV=/path/lesson.wav \
+    ///   cargo test --locked --lib live_eval -- --ignored --nocapture
+    /// ```
+    ///
+    /// Transcripts go to `src-tauri/target/live-eval/<language>-pace<n>.txt`. See AGENTS.md.
+    #[test]
+    #[ignore = "calls Google with a real key; run by hand"]
+    fn live_eval() {
+        let (Ok(secret), Ok(wav)) = (std::env::var("AGYSHELL_LIVE_KEY"), std::env::var("AGYSHELL_LIVE_WAV")) else {
+            panic!("set AGYSHELL_LIVE_KEY and AGYSHELL_LIVE_WAV");
+        };
+        let model = std::env::var("AGYSHELL_LIVE_MODEL").unwrap_or_else(|_| "gemini-transcribe-live-1".into());
+        let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/live-eval");
+        std::fs::create_dir_all(&out).unwrap();
+        let languages: [(&str, &[&str]); 4] =
+            [("auto", &[]), ("fa-IR", &["fa-IR"]), ("ar-EG", &["ar-EG"]), ("fa+ar", &["fa-IR", "ar-EG"])];
+        for (name, codes) in languages {
+            for pace in [1.0, 2.0] {
+                let cfg = LiveConfig {
+                    keys: vec![LiveKey { id: "eval".into(), secret: secret.clone() }],
+                    model: model.clone(),
+                    language_codes: codes.iter().map(|c| c.to_string()).collect(),
+                    vocabulary: vec![],
+                };
+                let started = Instant::now();
+                let sink: Sink = Arc::new(|_| {});
+                let res = transcribe_file(cfg, std::path::Path::new(&wav), pace, Arc::new(AtomicBool::new(false)), sink);
+                let file = out.join(format!("{name}-pace{pace}.txt"));
+                let body = match res {
+                    Ok(r) => format!(
+                        "language: {name}\npace: {pace}\naudio: {:.1} s\ntook: {:.1} s\nfailure: {}\n\n{}\n",
+                        r.duration_secs,
+                        started.elapsed().as_secs_f64(),
+                        r.failure.as_deref().unwrap_or("none"),
+                        r.text
+                    ),
+                    Err(e) => format!("language: {name}\npace: {pace}\nerror: {e}\n"),
+                };
+                std::fs::write(&file, body).unwrap();
+                println!("wrote {}", file.display());
+            }
+        }
     }
 
     #[test]

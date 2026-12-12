@@ -8,7 +8,7 @@ import { formatQuickActionLabel, UserMessage } from "@/components/chat/UserMessa
 import { ErrorBoundary, MessageErrorCard } from "@/components/app/ErrorBoundary";
 import { IconButton } from "@/components/app/IconButton";
 import { Composer } from "@/components/Composer";
-import { LiveSessionView } from "@/components/LiveSessionView";
+import { LiveSessionErrorFallback, LiveSessionView } from "@/components/LiveSessionView";
 import { Logo } from "@/components/TaskIcon";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -484,7 +484,11 @@ export function ChatView() {
     <>
       {/* While a recording is written live, only that work is shown. The chat stays mounted
           underneath so its scroll position and state survive. */}
-      {liveMic && <LiveSessionView msg={liveMic} />}
+      {liveMic && (
+        <ErrorBoundary resetKeys={[liveMic]} fallback={(caught) => <LiveSessionErrorFallback {...caught} />}>
+          <LiveSessionView msg={liveMic} />
+        </ErrorBoundary>
+      )}
     <section aria-labelledby="chat-view-title" className={cn("flex min-h-0 flex-1 flex-col", liveMic && "hidden")}>
       <h1 id="chat-view-title" className="sr-only" dir="auto">
         {session.title || t("chat.viewAria")}

@@ -23,7 +23,6 @@ import {
   X,
 } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
-import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -60,6 +59,7 @@ import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 import { ErrorDetails } from "@/components/app/ErrorDetails";
+import { SttProgressText } from "@/components/chat/SttProgressText";
 
 const Markdown = lazy(() => import("@/components/markdown").then((m) => ({ default: m.Markdown })));
 const DiffView = lazy(() => import("@/components/diff-view").then((m) => ({ default: m.DiffView })));
@@ -80,29 +80,6 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 }
 
 /* ─── waiting for the first response chunks ─── */
-export function sttProgressText(t: TFunction, p: SttProgress): string {
-  switch (p.stage) {
-    case "prepare":
-      return t("stt.progress.prepare");
-    case "upload":
-      return t("stt.progress.upload", { model: p.model, key: p.key });
-    case "transcribe":
-      return p.parts && p.parts > 1
-        ? t("stt.progress.part", { model: p.model, part: fa(p.part ?? 1), parts: fa(p.parts) })
-        : t("stt.progress.transcribe", { model: p.model });
-    case "retry":
-      return t("stt.progress.retry", { model: p.model, n: fa(p.attempt) });
-    case "wait":
-      return t("stt.progress.wait", { n: fa(p.seconds) });
-    case "local":
-      return t("stt.progress.local", { model: p.model, percent: fa(p.percent) });
-    case "live":
-      if (p.state === "retrying" && p.attempt) return t("stt.progress.live.retryingN", { model: p.model, n: fa(p.attempt) });
-      if (p.mic && p.state === "listening") return t("stt.progress.live.listeningMic", { model: p.model });
-      return t(`stt.progress.live.${p.state}` as const, { model: p.model, percent: fa(p.percent) });
-  }
-}
-
 function Thinking({ tool, startedAt, progress }: { tool?: string; startedAt: number; progress?: SttProgress }) {
   const { t } = useTranslation();
   return (
@@ -113,7 +90,9 @@ function Thinking({ tool, startedAt, progress }: { tool?: string; startedAt: num
         <i />
       </span>
       {progress ? (
-        <bdi className="shimmer-text font-medium">{sttProgressText(t, progress)}</bdi>
+        <bdi className="shimmer-text font-medium">
+          <SttProgressText p={progress} />
+        </bdi>
       ) : tool ? (
         <span className="flex items-center gap-2 font-medium">
           <span className="shimmer-text">{t("chat.assistant.usingToolPrefix")}</span>
@@ -546,6 +525,8 @@ export const AssistantMessage = memo(function AssistantMessage({
   const SendToTaskIcon = isRtl ? CornerDownLeft : CornerDownRight;
 
   const live = useApp((s) => s.running?.messageId === msg.id);
+  // Words a live transcript may still change: drawn muted after the finished text.
+  const interim = live && msg.sttProgress?.stage === "live" ? msg.sttProgress.interim : undefined;
   const startedAt = useApp((s) => (s.running?.messageId === msg.id ? s.running.startedAt : msg.timestamp));
   const busy = useApp((s) => (isLatest ? !!s.running : false));
   const tasks = useApp((s) => s.tasks);
@@ -677,6 +658,12 @@ export const AssistantMessage = memo(function AssistantMessage({
             </>
           )}
 
+          {interim && (
+            <p dir="auto" className={cn("break-words whitespace-pre-wrap text-muted-foreground", hasContent && "mt-1")}>
+              {interim}
+            </p>
+          )}
+
           {streaming && msg.sttProgress && (
             <div className="mt-2 border-t border-border pt-1">
               <Thinking startedAt={startedAt} progress={msg.sttProgress} />
@@ -693,13 +680,25 @@ export const AssistantMessage = memo(function AssistantMessage({
           {msg.notice && !live && msg.noticeTone !== "info" && (
             <Alert variant="warning" className="mt-3">
               <TriangleAlert />
-              <AlertDescription dir="auto">{msg.notice}</AlertDescription>
+              <AlertDescription dir="auto">
+                {msg.notice}
+                {msg.noticeRetry && isLatest && (
+                  <div className="mt-2">
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void retryMessage(sessionId, msg.id)}>
+                      <RotateCcw data-icon="inline-start" />
+                      {t("stt.retryWhole")}
+                    </Button>
+                  </div>
+                )}
+              </AlertDescription>
               <AlertAction>
                 <IconButton
                   size="icon-sm"
                   label={t("chat.assistant.dismissNotice")}
                   onClick={() =>
-                    useApp.getState().patchMessage(sessionId, msg.id, () => ({ notice: undefined, noticeTone: undefined }))
+                    useApp
+                      .getState()
+                      .patchMessage(sessionId, msg.id, () => ({ notice: undefined, noticeTone: undefined, noticeRetry: undefined }))
                   }
                 >
                   <X />

@@ -14,7 +14,21 @@ export type SttProgress =
   | { stage: "retry"; model: string; key: string; attempt: number }
   | { stage: "wait"; model: string; seconds: number }
   | { stage: "local"; model: string; percent: number }
-  | { stage: "live"; model: string; state: LiveStage; percent: number; attempt?: number; mic?: boolean };
+  | {
+      stage: "live";
+      model: string;
+      state: LiveStage;
+      percent: number;
+      attempt?: number;
+      mic?: boolean;
+      /** Seconds of audio waiting to be sent, while there is more than a second. */
+      waitingSecs?: number;
+      /**
+       * Words Google may still change. They are kept apart from the message text, which holds
+       * only finished words, and drawn muted after it.
+       */
+      interim?: string;
+    };
 
 /**
  * Where a Gemini Transcribe Live run stands, as the chat shows it. `mic` runs (written while

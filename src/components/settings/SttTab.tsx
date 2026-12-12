@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
   CircleCheck,
   Download,
   Info,
@@ -24,10 +25,12 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/settings/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { pickDirectory } from "@/lib/io";
 import { fa, formatSize } from "@/lib/rtl";
@@ -49,6 +52,7 @@ import {
   COHERE_LANGUAGES,
   GEMINI_MODELS,
   geminiModel,
+  cleanVocabulary,
   LIVE_LANGUAGES,
   LIVE_PACES,
   type LiveLanguage,
@@ -339,6 +343,8 @@ function GeminiPrompt() {
   const { t } = useTranslation();
   const style = useApp((s) => s.settings.stt.geminiStyle);
   const mode = useApp((s) => s.settings.stt.transcribeMode);
+  // The live model always writes word for word, so the style does not apply to it.
+  const liveChosen = useApp((s) => geminiModel(s.settings.stt.geminiModel)?.api === "live");
   return (
     <>
       <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.prompt.about")}</p>
@@ -363,10 +369,10 @@ function GeminiPrompt() {
       <SettingsRow
         flush
         label={t("stt.gemini.mode.label")}
-        description={t("stt.gemini.mode.hint")}
+        description={liveChosen ? t("stt.gemini.mode.liveNote") : t("stt.gemini.mode.hint")}
         control={
           <>
-            <Select value={mode} onValueChange={(v) => updateSttSettings({ transcribeMode: v as "verbatim" | "smart" })}>
+            <Select disabled={liveChosen} value={mode} onValueChange={(v) => updateSttSettings({ transcribeMode: v as "verbatim" | "smart" })}>
               <SelectTrigger className="min-w-40">
                 <SelectValue />
               </SelectTrigger>
@@ -383,12 +389,57 @@ function GeminiPrompt() {
 }
 
 /** Language and speed for Gemini Transcribe Live; shown while that model is picked. */
+/** Names and terms for the live model, one per line; kept tidy when the field loses focus. */
+function LiveVocabulary() {
+  const { t } = useTranslation();
+  const words = useApp((s) => s.settings.stt.liveVocabulary);
+  const [text, setText] = useState(() => words.join("\n"));
+  useEffect(() => setText(words.join("\n")), [words]);
+  const save = () => {
+    const next = cleanVocabulary(text.split("\n"));
+    setText(next.join("\n"));
+    if (next.join("\n") !== words.join("\n")) updateSttSettings({ liveVocabulary: next });
+  };
+  return (
+    <SettingsRow
+      flush
+      stacked
+      htmlFor="live-vocabulary"
+      label={t("stt.gemini.live.vocabulary")}
+      description={t("stt.gemini.live.vocabularyHint", { count: words.length, n: fa(words.length) })}
+      control={
+        <Textarea
+          id="live-vocabulary"
+          dir="auto"
+          rows={4}
+          className="max-h-60"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          placeholder={t("stt.gemini.live.vocabularyPlaceholder")}
+        />
+      }
+    />
+  );
+}
+
 function GeminiLiveOptions() {
   const { t } = useTranslation();
   const stt = useApp((s) => s.settings.stt);
   return (
     <>
-      <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.live.about")}</p>
+      <div className="flex flex-col gap-1 py-3 text-sm text-muted-foreground">
+        <p>{t("stt.gemini.live.about")}</p>
+        <Collapsible>
+          <CollapsibleTrigger className="group inline-flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            {t("stt.gemini.live.howTitle")}
+            <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <p className="mt-1">{t("stt.gemini.live.howBody")}</p>
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
       <SettingsRow
         flush
         label={t("stt.gemini.live.language")}
@@ -431,6 +482,7 @@ function GeminiLiveOptions() {
           </>
         }
       />
+      <LiveVocabulary />
     </>
   );
 }
@@ -1108,6 +1160,7 @@ export function SttTab() {
                   reload={reload}
                   dashboardUrl="https://aistudio.google.com/apikey"
                 />
+                <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.freeTierNote")}</p>
               </Section>
               <Section title={t("stt.gemini.modelsTitle")} hint={t("stt.gemini.modelsHint")}>
                 <GeminiModels keyCount={keys.gemini.length} />

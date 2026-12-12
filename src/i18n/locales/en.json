@@ -1124,23 +1124,25 @@
         "classic": "Classic (correction prompt)"
       },
       "mode": {
-        "label": "Gemini Transcribe 1 and Live style",
+        "label": "Gemini Transcribe 1 style",
         "hint": "This model takes no prompt. Verbatim writes everything said; Clean drops repetitions and fillers.",
         "verbatim": "Verbatim",
-        "smart": "Clean"
+        "smart": "Clean",
+        "liveNote": "Gemini Transcribe Live 1 always writes word for word. Bookish correction cleans the text afterwards."
       },
       "liveNote": "Google publishes no daily limit",
       "sessionsToday": "Today {{used}} sessions",
       "live": {
         "title": "Gemini Transcribe Live 1",
-        "about": "This model hears audio the way it hears live speech: the file is sent in 100 ms pieces. A session lasts at most 10 minutes, so near 9 minutes a fresh one starts at the next pause. After a dropped connection, a busy moment or a refused key, the audio not written yet is sent again and the next key takes over. When you record with this model picked, the words appear in the chat as you speak, and the recording is kept as the message's file.",
+        "about": "Words appear in the chat as you speak, and the recording is kept with the message. Long recordings and dropped connections are handled for you.",
         "language": "Audio language",
-        "languageHint": "If you know the spoken language, pick it for better accuracy.",
+        "languageHint": "Detect automatically already handles a lesson that moves between languages. Pick a language, or Persian + Arabic, only if it writes better on your recordings. Google lists only Egyptian Arabic, so Arabic is sent as an Egyptian hint.",
         "languages": {
           "auto": "Detect automatically",
           "fa": "Persian",
-          "ar": "Arabic",
-          "en": "English"
+          "ar": "Arabic (Egyptian hint)",
+          "en": "English",
+          "fa_ar": "Persian + Arabic"
         },
         "pace": "Sending speed",
         "paceHint": "The model is made for live speech; normal speed is the safest. Faster is experimental and may lower accuracy.",
@@ -1148,8 +1150,15 @@
           "1": "Normal (as fast as spoken)",
           "2": "Twice as fast (experimental)",
           "4": "Four times as fast (experimental)"
-        }
-      }
+        },
+        "vocabulary": "Words to recognise",
+        "vocabularyHint_one": "Names and terms the model should spell right, one per line ({{n}} saved). Up to 1,000; about 100 works best.",
+        "vocabularyHint_other": "Names and terms the model should spell right, one per line ({{n}} saved). Up to 1,000; about 100 works best.",
+        "vocabularyPlaceholder": "One word or name per line",
+        "howTitle": "How it works",
+        "howBody": "This model hears audio the way it hears live speech: the audio is sent in 100 ms pieces. A session lasts at most 10 minutes, so near 9 minutes a fresh one starts at the next pause. After a dropped connection, a busy moment or a refused key, the audio not written yet is sent again and the next key takes over."
+      },
+      "freeTierNote": "On the free tier, Google may use the audio you send to improve its products."
     },
     "groq": {
       "title": "Whisper on Groq",
@@ -1220,21 +1229,23 @@
     },
     "progress": {
       "prepare": "Preparing the audio…",
-      "upload": "Sending the audio to {{model}} (key {{key}})…",
-      "transcribe": "{{model}} is writing the transcript…",
-      "part": "{{model}}: part {{part}} of {{parts}}…",
-      "retry": "{{model}} is busy; attempt {{n}}…",
-      "wait": "{{model}}: every key is busy or briefly at its limit; waiting {{n}} seconds before trying again…",
-      "local": "{{model}}: {{percent}}%",
+      "upload": "Sending the audio to <model>{{model}}</model> (key {{key}})…",
+      "transcribe": "<model>{{model}}</model> is writing the transcript…",
+      "part": "<model>{{model}}</model>: part {{part}} of {{parts}}…",
+      "retry": "<model>{{model}}</model> is busy; attempt {{n}}…",
+      "wait": "<model>{{model}}</model>: every key is busy or briefly at its limit; waiting {{n}} seconds before trying again…",
+      "local": "<model>{{model}}</model>: {{percent}}%",
       "live": {
-        "connecting": "Connecting to {{model}}…",
-        "listening": "{{model}} is writing… {{percent}}%",
-        "rotating": "{{model}}: starting a fresh session (10-minute limit)…",
-        "retrying": "{{model}}: connection lost; reconnecting…",
-        "retryingN": "{{model}}: connection lost; reconnect try {{n}}…",
-        "finishing": "{{model}}: writing the last sentences…",
-        "listeningMic": "{{model}} is writing as you speak…",
-        "stopped": "{{model}} stopped writing. The recording goes on and will be kept."
+        "connecting": "Connecting to <model>{{model}}</model>…",
+        "listening": "<model>{{model}}</model> is writing… {{percent}}%",
+        "rotating": "<model>{{model}}</model>: starting a fresh session (10-minute limit)…",
+        "retrying": "<model>{{model}}</model>: connection lost; reconnecting…",
+        "retryingN": "<model>{{model}}</model>: connection lost; reconnect try {{n}}…",
+        "finishing": "<model>{{model}}</model>: writing the last sentences…",
+        "listeningMic": "<model>{{model}}</model> is writing as you speak…",
+        "stopped": "<model>{{model}}</model> stopped writing. The recording goes on and will be kept.",
+        "waiting": "{{n}} s waiting to be sent",
+        "withWaiting": "<state/> · {{waiting}}"
       }
     },
     "errors": {
@@ -1257,7 +1268,8 @@
       "model_unknown": "The chosen model is unknown.",
       "engine_start_failed": "The local engine couldn't start.",
       "engine_failed": "The local engine stopped with an error.",
-      "no_speech": "No speech was heard in this audio."
+      "no_speech": "No speech was heard in this audio.",
+      "live_failed": "Gemini Transcribe Live stopped before writing anything."
     },
     "record": {
       "hint": "The microphone button in the message box records audio and saves it in the folder below. When you stop, the file is attached to the message like an uploaded one, and Send transcribes it with the engine and model you picked.",
@@ -1314,7 +1326,21 @@
         "input": "Microphone and save folder",
         "sound": "Sound clean-up",
         "autoStop": "Automatic stop"
-      }
+      },
+      "discardConfirm": {
+        "title": "Delete this recording ({{length}}) and its text?",
+        "description": "This can't be undone.",
+        "confirm": "Delete recording"
+      },
+      "deviceErrors": {
+        "device_lost": "The microphone stopped working (unplugged?). The recording was saved up to {{time}}.",
+        "no_audio": "The microphone stopped sending sound (unplugged?). The recording was saved up to {{time}}.",
+        "write_failed": "The recording couldn't be written to disk. It was saved up to {{time}}. ({{detail}})",
+        "unknown": "The recording stopped. It was saved up to {{time}}. ({{detail}})"
+      },
+      "silenceSoon": "No speech for a while. Recording stops in 30 seconds.",
+      "keepRecording": "Keep recording",
+      "liveUnavailableBusy": "Another answer is being written, so this recording will be attached to the message when it stops instead of being written live."
     },
     "panes": {
       "aria": "Speech-to-text settings sections",
@@ -1330,7 +1356,19 @@
       "ended": "Recording ended",
       "words": "Words",
       "markers": "Markers",
-      "empty": "Start speaking; the text appears here."
+      "empty": "Start speaking; the text appears here.",
+      "paused": "Paused. Press Resume to continue.",
+      "jumpToLatest": "Jump to latest",
+      "failed": "The live text couldn't be shown. The recording goes on; stop it to keep it."
+    },
+    "retryWhole": "Transcribe the whole recording again",
+    "liveFailures": {
+      "location": "Google doesn't offer the live model in your current location. If you use a VPN, try another country or turn it off.",
+      "invalid_key": "Google refused the key. Test it in Settings › Speech to text.",
+      "quota": "Every key's allowance for the live model is used up.",
+      "network": "The connection to Google kept failing.",
+      "model_unavailable": "Google didn't accept the live model or its settings.",
+      "unanswered_audio": "{{n}} seconds of audio got no answer."
     }
   },
   "states": {
