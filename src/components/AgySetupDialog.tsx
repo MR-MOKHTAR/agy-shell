@@ -748,7 +748,8 @@ export function AgySetupDialog() {
   return (
     <Dialog open={!!kind} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent
-        className="flex max-h-[90vh] w-[min(740px,94vw)] max-w-none flex-col gap-4 overflow-y-auto p-5 sm:max-w-none"
+        size="xl"
+        className="flex flex-col"
         showCloseButton={false}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
@@ -815,9 +816,9 @@ export function AgySetupDialog() {
         <div
           className={cn(
             "flex flex-wrap items-center gap-2 rounded-lg border px-4 py-2 text-xs transition-colors",
-            isRunning && "border-border/70 bg-muted/45 text-foreground/85",
-            phase === "success" && "border-success/35 bg-success/10 text-success",
-            phase === "failed" && "border-destructive/35 bg-destructive/10 text-destructive",
+            isRunning && "border-border bg-muted/50 text-foreground",
+            phase === "success" && "border-success/30 bg-success/10 text-success",
+            phase === "failed" && "border-destructive/30 bg-destructive/10 text-destructive",
           )}
         >
           {isRunning ? (
@@ -881,10 +882,10 @@ export function AgySetupDialog() {
 
         {/* Guided 3-step sign-in with code paste */}
         {kind === "login" && phase !== "success" && (
-          <div className="flex flex-col gap-3 rounded-lg border border-border/65 bg-muted/25 p-4">
-            <ol className="flex flex-col gap-2 text-xs leading-5 text-foreground/90">
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-4">
+            <ol className="flex flex-col gap-2 text-xs leading-5 text-foreground">
               <li className="flex items-start gap-2">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-xs font-semibold text-primary tabular-nums">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
                   {fa(1)}
                 </span>
                 <span>
@@ -892,13 +893,13 @@ export function AgySetupDialog() {
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-xs font-semibold text-primary tabular-nums">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
                   {fa(2)}
                 </span>
                 <span>{t("setup.login.steps.copyCode")}</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/14 text-xs font-semibold text-primary tabular-nums">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
                   {fa(3)}
                 </span>
                 <span>{t("setup.login.steps.pasteCode")}</span>
@@ -963,7 +964,7 @@ export function AgySetupDialog() {
 
         {/* Visible 3-step progress list for logout */}
         {kind === "logout" && (
-          <ol className="flex flex-col gap-2 rounded-lg border border-border/65 bg-muted/25 p-4 text-xs">
+          <ol className="flex flex-col gap-2 rounded-lg border border-border bg-muted/25 p-4 text-xs">
             {logoutSteps.map((step) => {
               const completed = phase === "success" || logoutStep > step.num;
               const active = phase === "running" && logoutStep === step.num;
@@ -987,7 +988,7 @@ export function AgySetupDialog() {
                     ) : failedHere ? (
                       <XCircle className="size-4 text-destructive" />
                     ) : (
-                      <span className="grid size-5 place-items-center rounded-full border border-border/80 text-xs tabular-nums">
+                      <span className="grid size-5 place-items-center rounded-full border border-border text-xs tabular-nums">
                         {fa(step.num)}
                       </span>
                     )}
@@ -1061,7 +1062,7 @@ export function AgySetupDialog() {
         </div>
         )}
 
-        <DialogFooter className="-mx-5 -mb-5 px-5 py-4">
+        <DialogFooter className="-mx-5 -mb-5 px-4 py-4">
           {nativeActive && phase === "running" && (
             <Button
               type="button"

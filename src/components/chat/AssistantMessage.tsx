@@ -156,7 +156,7 @@ function ActionButton({
           onClick={onClick}
           className={cn(
             "rounded-lg text-muted-foreground hover:text-foreground",
-            active && "bg-primary/12 text-primary hover:text-primary",
+            active && "bg-primary/10 text-primary hover:text-primary",
           )}
         >
           {children}
@@ -242,7 +242,7 @@ function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessa
               >
                 <TaskIcon icon={task.icon} id={task.id} className="size-4" />
                 <span>{t("chat.assistant.nextSteps.translate")}</span>
-                <span className="text-xs text-muted-foreground/70" dir="auto">
+                <span className="text-xs text-muted-foreground" dir="auto">
                   {quickLangLabel}
                 </span>
               </button>
@@ -441,7 +441,7 @@ function StoppedNote({
     <div
       className={cn(
         "flex flex-wrap items-center gap-3 text-sm text-muted-foreground",
-        hasContent && "mt-3 border-t border-border/60 pt-3",
+        hasContent && "mt-3 border-t border-border pt-3",
       )}
     >
       <span>{msg.error || t("chat.assistant.stoppedDefault")}</span>
@@ -468,7 +468,7 @@ function CliMetaItem({ label, value, mono }: { label: string; value?: string | n
     <div className="min-w-0 rounded-lg bg-muted px-2 py-2">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
-        className={cn("mt-0.5 truncate text-xs font-medium text-foreground/90 tabular-nums select-text", mono && "font-mono")}
+        className={cn("mt-0.5 truncate text-xs font-medium text-foreground tabular-nums select-text", mono && "font-mono")}
         dir={mono ? "ltr" : undefined}
         style={mono ? { textAlign: isRtl ? "right" : "left" } : undefined}
       >
@@ -485,7 +485,7 @@ function CliDetailsDrawer({ msg }: { msg: ChatMessage }) {
   const usage = msg.usage;
 
   return (
-    <div className="mt-3 space-y-4 border-t border-border/60 pt-4 text-sm">
+    <div className="mt-3 space-y-4 border-t border-border pt-4 text-sm">
       {msg.command && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -494,7 +494,7 @@ function CliDetailsDrawer({ msg }: { msg: ChatMessage }) {
           </div>
           <code
             dir="ltr"
-            className="block rounded-lg bg-muted/80 px-3 py-2 text-start font-mono text-xs break-all text-foreground/90 select-text"
+            className="block rounded-lg bg-muted/80 px-3 py-2 text-start font-mono text-xs break-all text-foreground select-text"
           >
             {msg.command}
           </code>
@@ -533,7 +533,7 @@ function CliDetailsDrawer({ msg }: { msg: ChatMessage }) {
                   )}
                 />
                 <div className="min-w-0 flex-1 text-start select-text" dir="ltr">
-                  <span className="font-mono font-medium text-foreground/90">{s.tool ?? s.type}</span>
+                  <span className="font-mono font-medium text-foreground">{s.tool ?? s.type}</span>
                   {s.detail && <span className="ms-2 break-all text-muted-foreground">{s.detail}</span>}
                 </div>
                 {s.duration != null && (
@@ -723,7 +723,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           )}
 
           {streaming && msg.sttProgress && (
-            <div className="mt-2 border-t border-border/60 pt-1">
+            <div className="mt-2 border-t border-border pt-1">
               <Thinking startedAt={startedAt} progress={msg.sttProgress} />
             </div>
           )}
@@ -790,7 +790,7 @@ export const AssistantMessage = memo(function AssistantMessage({
               {copied ? <Check className="text-success" /> : <Copy />}
             </ActionButton>
 
-            <div className="inline-flex h-7 items-center overflow-hidden rounded-lg border border-transparent transition-colors hover:border-border/60 hover:bg-accent">
+            <div className="inline-flex h-7 items-center overflow-hidden rounded-lg border border-transparent transition-colors hover:border-border hover:bg-accent">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
@@ -891,7 +891,7 @@ export const AssistantMessage = memo(function AssistantMessage({
             {durationSeconds > 0 && (
               <span
                 title={formatSeconds(durationSeconds)}
-                className="ms-2 text-xs text-muted-foreground/80 tabular-nums"
+                className="ms-2 text-xs text-muted-foreground tabular-nums"
               >
                 {formatShortSeconds(durationSeconds)}
               </span>

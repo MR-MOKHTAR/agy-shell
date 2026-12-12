@@ -30,20 +30,20 @@ export function AgyUpdateConfirmDialog() {
 
   return (
     <AlertDialog open={open} onOpenChange={(o) => !o && cancelUpdateRequest()}>
-      <AlertDialogContent className="rounded-lg p-5">
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="size-11 rounded-lg bg-primary/12 text-primary ring-1 ring-primary/20 ring-inset">
+          <AlertDialogMedia className="size-control-lg rounded-lg bg-primary/10 text-primary">
             <ArrowUpCircle className="size-5" />
           </AlertDialogMedia>
           <AlertDialogTitle>
             <Trans i18nKey="setup.update.confirmTitle" components={{ agy: <bdi dir="ltr" /> }} />
           </AlertDialogTitle>
-          <AlertDialogDescription className="flex flex-col gap-3 leading-6">
+          <AlertDialogDescription className="flex flex-col gap-3">
             {(latest || sizeText) && (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 {latest && <VersionChange from={current} to={latest} />}
                 {sizeText && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-foreground/7 px-2 py-1 text-xs leading-none text-muted-foreground tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs leading-none text-muted-foreground tabular-nums">
                     <HardDriveDownload className="size-4" />
                     <bdi dir="ltr">{sizeText}</bdi>
                   </span>

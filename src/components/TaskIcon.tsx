@@ -67,7 +67,7 @@ export function TaskIcon({
   return <Sparkles className={className} />
 }
 
-export function Logo({ className = "size-9" }: { className?: string }) {
+export function Logo({ className = "size-control" }: { className?: string }) {
   return (
     <div
       className={cn(

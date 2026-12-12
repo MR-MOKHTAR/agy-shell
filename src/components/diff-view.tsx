@@ -69,7 +69,7 @@ export function DiffView({ before, after }: { before: string; after: string }) {
                 className={
                   onlySpace
                     ? "rounded-xs bg-success/15 no-underline"
-                    : "rounded bg-success/20 px-0.5 text-success no-underline decoration-transparent"
+                    : "rounded-sm bg-success/20 px-0.5 text-success no-underline decoration-transparent"
                 }
               >
                 {text}
@@ -83,8 +83,8 @@ export function DiffView({ before, after }: { before: string; after: string }) {
                 key={i}
                 className={
                   onlySpace
-                    ? "rounded-xs bg-destructive/12 line-through"
-                    : "rounded bg-destructive/15 px-0.5 text-destructive/90 line-through"
+                    ? "rounded-xs bg-destructive/10 line-through"
+                    : "rounded-sm bg-destructive/15 px-0.5 text-destructive/90 line-through"
                 }
               >
                 {text}

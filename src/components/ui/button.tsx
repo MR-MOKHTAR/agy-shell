@@ -30,13 +30,9 @@ const buttonVariants = cva(
         sm: "h-control-sm px-3 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
         default: "h-control px-3 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
         lg: "h-control-lg px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3",
-        /** @deprecated use "sm". Kept so old screens compile until they are redesigned. */
-        xs: "h-control-sm px-2 text-xs",
         "icon-sm": "size-control-sm",
         icon: "size-control",
         "icon-lg": "size-control-lg",
-        /** @deprecated use "icon-sm". */
-        "icon-xs": "size-control-sm",
       },
     },
     defaultVariants: {

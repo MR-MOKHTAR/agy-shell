@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { PageHeader, Row } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -78,9 +79,9 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
     <section className="flex flex-col gap-2">
       <div>
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-        {hint && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{hint}</p>}
+        {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       </div>
-      <div className="settings-card divide-y divide-border/45 px-4">{children}</div>
+      <div className="panel divide-y divide-border px-card">{children}</div>
     </section>
   );
 }
@@ -284,7 +285,7 @@ function GeminiModels({ keyCount }: { keyCount: number }) {
               className={cn(
                 "flex items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors outline-none",
                 "hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
-                on && "bg-primary/6",
+                on && "bg-primary/10",
               )}
             >
               <span
@@ -462,12 +463,7 @@ function DownloadButton({
     return (
       <div className="flex items-center gap-2">
         {extracting && <span className="text-xs text-muted-foreground">{t("stt.local.extracting")}</span>}
-        <div className="h-1.5 w-28 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-valuenow={pct ?? undefined}>
-          <div
-            className={cn("h-full rounded-full bg-primary transition-[width]", pct === null && "w-1/3 animate-pulse")}
-            style={pct !== null ? { width: `${pct}%` } : undefined}
-          />
-        </div>
+        <Progress value={pct} aria-label={t("common.loading")} className="w-28" />
         <span className="w-10 text-xs text-muted-foreground tabular-nums">
           {pct !== null ? t("common.percent", { value: fa(pct) }) : extracting ? "…" : ""}
         </span>
@@ -484,7 +480,7 @@ function DownloadButton({
           role="img"
           aria-label={t("stt.local.installedBadge")}
           title={t("stt.local.installedBadge")}
-          className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-background ring-2 ring-success/25"
+          className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-background ring-2 ring-success/30"
         >
           <Check className="size-4" strokeWidth={3} />
         </span>
@@ -879,12 +875,12 @@ export function SttTab() {
   const count = (p: Pane) => (p === "gemini" ? keys.gemini.length : p === "groq" ? keys.groq.length : null);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-section">
       <PageHeader title={t("stt.title")} hint={t("stt.hint")} />
 
       {!sttAvailable && <p className="text-xs text-destructive">{t("stt.desktopOnly")}</p>}
 
-      <div className="settings-card divide-y divide-border/45 px-4">
+      <div className="panel divide-y divide-border px-card">
         <Row label={t("stt.engine.label")} hint={t("stt.engine.hint")}>
           <Select value={engine} onValueChange={(v) => updateSttSettings({ engine: v as SttEngine })}>
             <SelectTrigger className="min-w-52">
@@ -905,7 +901,7 @@ export function SttTab() {
         <div
           role="tablist"
           aria-label={t("stt.panes.aria")}
-          className="flex flex-wrap gap-1 rounded-lg border border-border/60 bg-muted/45 p-1"
+          className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/50 p-1"
         >
           {PANES.map((p) => {
             const active = pane === p;
@@ -921,18 +917,18 @@ export function SttTab() {
                   "flex min-w-28 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
                     ? "bg-background font-semibold text-foreground ring-1 ring-border"
-                    : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                    : "text-muted-foreground hover:bg-background hover:text-foreground",
                 )}
               >
                 <span>{t(`stt.panes.${p}`)}</span>
                 {n !== null && n > 0 && (
-                  <span className="rounded-full bg-foreground/8 px-2 text-xs tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-muted px-2 text-xs tabular-nums text-muted-foreground">
                     {fa(n)}
                   </span>
                 )}
                 {p !== "record" && p === engine && (
                   <span
-                    className="rounded-full bg-primary/12 px-2 text-xs font-medium text-primary"
+                    className="rounded-full bg-primary/10 px-2 text-xs font-medium text-primary"
                     title={t("stt.panes.inUse")}
                   >
                     {t("stt.panes.inUse")}
@@ -943,7 +939,7 @@ export function SttTab() {
           })}
         </div>
 
-        <div role="tabpanel" className="flex flex-col gap-5">
+        <div role="tabpanel" className="flex flex-col gap-4">
           {pane === "gemini" && (
             <>
               <Section title={t("stt.gemini.title")} hint={t("stt.gemini.hint")}>

@@ -83,12 +83,12 @@ export const TaskPicker = memo(function TaskPicker() {
               <DropdownMenuItem
                 key={item.id}
                 onSelect={() => selectTask(item.id)}
-                className={cn("gap-3 py-2", active && "bg-primary/8")}
+                className={cn("gap-3 py-2", active && "bg-primary/10")}
               >
                 <span
                   className={cn(
                     "grid size-8 shrink-0 place-items-center rounded-lg",
-                    active ? "bg-primary-solid text-primary-foreground" : "bg-muted text-primary",
+                    active ? "bg-primary text-primary-foreground" : "bg-muted text-primary",
                   )}
                 >
                   <TaskIcon icon={item.icon} id={item.id} className="size-4" />

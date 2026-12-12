@@ -71,14 +71,14 @@ export function BackupTab() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-section">
       <PageHeader title={t("settings.backup.title")} hint={t("settings.backup.hint")} />
 
       {/* Export JSON */}
-      <div className="settings-card flex flex-wrap items-center justify-between gap-4 p-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{t("settings.backup.export.title")}</div>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.export.description" components={{ json: <bdi dir="ltr" /> }} />
           </p>
         </div>
@@ -89,10 +89,10 @@ export function BackupTab() {
       </div>
 
       {/* Import & replace */}
-      <div className="settings-card flex flex-wrap items-center justify-between gap-4 p-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{t("settings.backup.import.title")}</div>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.import.description" components={{ json: <bdi dir="ltr" /> }} />
           </p>
         </div>
@@ -103,10 +103,10 @@ export function BackupTab() {
       </div>
 
       {/* Restore built-in prompts */}
-      <div className="settings-card flex flex-wrap items-center justify-between gap-4 p-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{t("settings.backup.resetTasks.title")}</div>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t("settings.backup.resetTasks.description")}
           </p>
         </div>
@@ -117,10 +117,10 @@ export function BackupTab() {
       </div>
 
       {/* Reset default settings */}
-      <div className="settings-card flex flex-wrap items-center justify-between gap-4 border-destructive/25 p-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 border-destructive/30 p-card">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{t("settings.backup.resetSettings.title")}</div>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.resetSettings.description" components={{ agy: <bdi dir="ltr" /> }} />
           </p>
         </div>
@@ -128,7 +128,7 @@ export function BackupTab() {
           type="button"
           size="sm"
           variant="outline"
-          className="border-destructive/35 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
           onClick={() => setConfirmResetSettingsOpen(true)}
         >
           <RotateCcw data-icon="inline-start" />

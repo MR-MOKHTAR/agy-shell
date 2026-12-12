@@ -40,17 +40,17 @@ export function UpdatesTab() {
   const agyUpdate = agyOk && !!update?.available;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-section">
       <PageHeader title={t("settings.updates.title")} hint={t("settings.updates.hint")} />
 
       {/* AgyShell itself */}
-      <div className={cn("settings-card px-4 pt-4 pb-1", availableAppVersion && "border-primary/40")}>
+      <div className={cn("panel px-card pt-card pb-1", availableAppVersion && "border-primary/30")}>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
           <div className="flex min-w-0 items-center gap-3">
             <div
               className={cn(
-                "grid size-9 shrink-0 place-items-center rounded-lg",
-                availableAppVersion ? "bg-primary/12 text-primary" : "bg-success/12 text-success",
+                "grid size-control shrink-0 place-items-center rounded-lg",
+                availableAppVersion ? "bg-primary/10 text-primary" : "bg-success/10 text-success",
               )}
             >
               {availableAppVersion ? <ArrowUpCircle className="size-4.5" /> : <CheckCircle2 className="size-4.5" />}
@@ -63,7 +63,7 @@ export function UpdatesTab() {
                 <Trans
                   i18nKey="settings.advanced.appUpdates.currentVersion"
                   values={{ version: appVersion }}
-                  components={{ ver: <bdi dir="ltr" className="font-mono text-foreground/85" /> }}
+                  components={{ ver: <bdi dir="ltr" className="font-mono text-foreground" /> }}
                 />
                 {availableAppVersion && (
                   <>
@@ -105,7 +105,7 @@ export function UpdatesTab() {
             </Button>
           </div>
         </div>
-        <div className="divide-y divide-border/45 border-t border-border/45">
+        <div className="divide-y divide-border border-t border-border">
           <Row
             label={t("settings.advanced.appUpdates.autoCheck.label")}
             htmlFor="settings-app-update-auto"
@@ -121,12 +121,12 @@ export function UpdatesTab() {
       </div>
 
       {/* The agy command-line tool */}
-      <div className={cn("settings-card flex flex-wrap items-center justify-between gap-3 p-4", agyUpdate && "border-primary/40")}>
+      <div className={cn("panel flex flex-wrap items-center justify-between gap-3 p-card", agyUpdate && "border-primary/30")}>
         <div className="flex min-w-0 items-center gap-3">
           <div
             className={cn(
-              "grid size-9 shrink-0 place-items-center rounded-lg",
-              agyUpdate ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground",
+              "grid size-control shrink-0 place-items-center rounded-lg",
+              agyUpdate ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
             )}
           >
             {agyUpdate ? <ArrowUpCircle className="size-4.5" /> : <RefreshCw className="size-4.5" />}
@@ -139,7 +139,7 @@ export function UpdatesTab() {
               {agyOk ? (
                 <>
                   {t("header.status.versionLabel")}{" "}
-                  <bdi dir="ltr" className="font-mono text-foreground/85">
+                  <bdi dir="ltr" className="font-mono text-foreground">
                     {info?.version}
                   </bdi>
                   {agyUpdate && update?.latest && (

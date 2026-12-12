@@ -291,7 +291,7 @@ export const ModelSelect = memo(function ModelSelect({
 
         {modelsError && (
           <div
-            className="mx-1 mb-2 rounded-lg bg-destructive/8 px-2 py-2 text-xs leading-5 text-destructive"
+            className="mx-1 mb-2 rounded-lg bg-destructive/10 px-2 py-2 text-xs leading-5 text-destructive"
             dir="auto"
           >
             {modelsError}
@@ -329,7 +329,7 @@ export const ModelSelect = memo(function ModelSelect({
                     dir="ltr"
                     className={cn(
                       "truncate text-sm",
-                      isFamilyActive ? "font-semibold text-foreground" : "font-medium text-foreground/90",
+                      isFamilyActive ? "font-semibold text-foreground" : "font-medium text-foreground",
                     )}
                   >
                     {fam.name}
@@ -365,7 +365,7 @@ export const ModelSelect = memo(function ModelSelect({
                       dir="ltr"
                       className={cn(
                         "truncate",
-                        isFamilyActive ? "font-semibold text-foreground" : "font-medium text-foreground/90",
+                        isFamilyActive ? "font-semibold text-foreground" : "font-medium text-foreground",
                       )}
                     >
                       {fam.name}
@@ -383,7 +383,7 @@ export const ModelSelect = memo(function ModelSelect({
                     {fam.isEffortGroup && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="cursor-help text-muted-foreground/75 hover:text-foreground">
+                          <span className="cursor-help text-muted-foreground hover:text-foreground">
                             <Info className="size-4" />
                           </span>
                         </TooltipTrigger>
@@ -409,13 +409,13 @@ export const ModelSelect = memo(function ModelSelect({
                           <span
                             className={cn(
                               "text-sm",
-                              variantActive ? "font-semibold text-primary" : "font-medium text-foreground/90",
+                              variantActive ? "font-semibold text-primary" : "font-medium text-foreground",
                             )}
                           >
                             {v.labelFa}
                           </span>
                           {fam.isEffortGroup && v.labelFa !== v.labelEn && (
-                            <bdi dir="ltr" className="text-xs text-muted-foreground/75">
+                            <bdi dir="ltr" className="text-xs text-muted-foreground">
                               {v.labelEn}
                             </bdi>
                           )}

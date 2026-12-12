@@ -470,32 +470,6 @@
     "subtitle": "You can change this anytime in Settings",
     "cardSubline": "Left-to-right interface"
   },
-  "backdrop": {
-    "github": {
-      "title": "<bdi>GitHub</bdi>",
-      "hint": "Official <bdi>GitHub</bdi> palette; crisp contrast and clean borders"
-    },
-    "dracula": {
-      "title": "<bdi>Dracula</bdi>",
-      "hint": "Classic dark purple & pink; warm <bdi>Alucard</bdi> light variant"
-    },
-    "catppuccin": {
-      "title": "<bdi>Catppuccin</bdi>",
-      "hint": "Soothing pastel palette; <bdi>Latte</bdi> for light and <bdi>Mocha</bdi> for dark"
-    },
-    "nord": {
-      "title": "<bdi>Nord</bdi>",
-      "hint": "Arctic north-bluish palette; calm for long reading sessions"
-    },
-    "one": {
-      "title": "<bdi>One</bdi>",
-      "hint": "Iconic <bdi>Atom</bdi> One palette; balanced and easy on the eyes"
-    },
-    "neutral": {
-      "title": "Neutral (<bdi>Tailwind</bdi>)",
-      "hint": "Pure zinc grayscale; minimal and distraction-free"
-    }
-  },
   "settings": {
     "title": "Settings",
     "close": "Close",
@@ -585,11 +559,6 @@
         "light": "Light",
         "dark": "Dark",
         "system": "System"
-      },
-      "backdrop": {
-        "title": "Theme",
-        "hint": "Updates the palette for pages, cards, borders, and controls across the app.",
-        "ariaLabel": "Color theme"
       },
       "uiScale": {
         "label": "Text size"

@@ -94,7 +94,7 @@ const ChatRow = memo(function ChatRow({
 
   if (renaming) {
     return (
-      <div className="flex h-9 items-center rounded-md bg-background px-2 ring-2 ring-ring/40">
+      <div className="flex h-control items-center rounded-md bg-background px-2 ring-2 ring-ring/40">
         <input
           ref={inputRef}
           defaultValue={session.title}
@@ -140,10 +140,10 @@ const ChatRow = memo(function ChatRow({
         }
       }}
       className={cn(
-        "group/item relative flex h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group/item relative flex h-control cursor-pointer items-center gap-2 rounded-md px-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "bg-accent font-medium text-accent-foreground"
-          : "font-normal text-foreground/85 hover:bg-accent hover:text-foreground",
+          : "font-normal text-foreground hover:bg-accent hover:text-foreground",
       )}
     >
       {live && (
@@ -461,7 +461,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
           <button
             type="button"
             onClick={() => openNewGroup()}
-            className="rounded px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
+            className="rounded-sm px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
           >
             {t("sidebar.activeView.addGroup")}
           </button>
@@ -473,7 +473,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
             setView("time");
             setTaskFilter("all");
           }}
-          className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="grid size-5 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <X className="size-3" />
         </button>

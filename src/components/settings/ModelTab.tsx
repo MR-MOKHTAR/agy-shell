@@ -17,17 +17,17 @@ export function ModelTab() {
   const { models, modelsLoading, modelsError, loadModels } = useAgyStatus();
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-section">
       <PageHeader title={t("settings.model.title")} hint={t("settings.model.hint")} />
 
-      <div className="settings-card divide-y divide-border/45 px-4">
+      <div className="panel divide-y divide-border px-card">
         <div className="flex flex-col gap-3 py-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <Label htmlFor="settings-default-model" className="text-sm">
                 {t("settings.model.defaultModel.label")}
               </Label>
-              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {t("settings.model.defaultModel.hint")}
               </p>
             </div>

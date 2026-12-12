@@ -13,7 +13,7 @@ interface LanguageCardOption {
   code: string;
   dir: "rtl" | "ltr";
   subline: string;
-  fontFamily: string;
+  fontClass: "font-arabic" | "font-latin";
 }
 
 const OPTIONS: LanguageCardOption[] = [
@@ -23,7 +23,7 @@ const OPTIONS: LanguageCardOption[] = [
     code: "FA",
     dir: "rtl",
     subline: resources.fa.translation.languagePicker.cardSubline,
-    fontFamily: "'Vazirmatn Variable', 'Vazirmatn', Tahoma, sans-serif",
+    fontClass: "font-arabic",
   },
   {
     id: "ar",
@@ -31,7 +31,7 @@ const OPTIONS: LanguageCardOption[] = [
     code: "AR",
     dir: "rtl",
     subline: resources.ar.translation.languagePicker.cardSubline,
-    fontFamily: "'Vazirmatn Variable', 'Vazirmatn', Tahoma, sans-serif",
+    fontClass: "font-arabic",
   },
   {
     id: "en",
@@ -39,7 +39,7 @@ const OPTIONS: LanguageCardOption[] = [
     code: "EN",
     dir: "ltr",
     subline: resources.en.translation.languagePicker.cardSubline,
-    fontFamily: "'Geist Variable', system-ui, sans-serif",
+    fontClass: "font-latin",
   },
 ];
 
@@ -79,36 +79,30 @@ export function LanguageOnboarding() {
           e.preventDefault();
           cardRefs.current[0]?.focus();
         }}
-        className="max-w-[calc(100%-2rem)] gap-6 rounded-lg p-6 sm:max-w-lg sm:p-7"
+        className="gap-section sm:max-w-lg"
       >
         <DialogHeader className="items-center gap-4 text-center">
-          <div className="relative grid place-items-center">
-            <span className="logo-glow pointer-events-none absolute -inset-3 rounded-full" aria-hidden="true" />
-            <Logo className="relative size-14 rounded-lg" />
-          </div>
+          <Logo className="size-12" />
 
-          <DialogTitle className="flex flex-col items-center gap-2 text-center leading-snug">
+          <DialogTitle className="flex flex-col items-center gap-1 text-center">
             <span
               dir="rtl"
               lang="fa"
-              className="text-lg font-semibold tracking-tight text-foreground"
-              style={{ fontFamily: "'Vazirmatn Variable', 'Vazirmatn', Tahoma, sans-serif" }}
+              className="font-arabic text-lg font-semibold text-foreground"
             >
               {resources.fa.translation.languagePicker.heading}
             </span>
             <span
               dir="rtl"
               lang="ar"
-              className="text-base font-semibold text-foreground/85"
-              style={{ fontFamily: "'Vazirmatn Variable', 'Vazirmatn', Tahoma, sans-serif" }}
+              className="font-arabic text-base font-medium text-foreground"
             >
               {resources.ar.translation.languagePicker.heading}
             </span>
             <span
               dir="ltr"
               lang="en"
-              className="text-sm font-semibold text-muted-foreground"
-              style={{ fontFamily: "'Geist Variable', system-ui, sans-serif" }}
+              className="font-latin text-sm font-medium text-muted-foreground"
             >
               {resources.en.translation.languagePicker.heading}
             </span>
@@ -132,39 +126,35 @@ export function LanguageOnboarding() {
                 type="button"
                 dir={opt.dir}
                 lang={opt.id}
-                style={{ fontFamily: opt.fontFamily }}
                 onClick={() => handleSelect(opt.id)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 className={cn(
-                  "group flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-4 text-start transition-colors outline-none",
-                  "hover:border-primary/60 hover:bg-muted",
-                  "focus-visible:border-primary focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-primary/30",
-                  "active:scale-[0.995]",
+                  "group flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-card p-card text-start transition-colors duration-150 ease-out outline-none",
+                  "hover:border-ring/60 hover:bg-accent",
+                  "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25",
+                  "active:bg-accent/70",
+                  opt.fontClass,
                 )}
               >
                 <div className="flex min-w-0 items-center gap-4">
                   <span
                     dir="ltr"
-                    className="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/25 bg-primary/12 text-xs font-semibold tracking-wider text-primary transition-colors group-hover:bg-primary-solid group-hover:text-primary-foreground group-focus-visible:bg-primary-solid group-focus-visible:text-primary-foreground"
-                    style={{ fontFamily: "'Geist Variable', system-ui, sans-serif" }}
+                    className="grid size-control shrink-0 place-items-center rounded-lg bg-primary/10 font-latin text-xs font-semibold text-primary"
                   >
                     {opt.code}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-base leading-tight font-semibold text-foreground">
+                    <div className="text-base font-medium text-foreground">
                       {opt.nativeName}
                     </div>
-                    <div className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    <div className="mt-1 text-xs text-muted-foreground">
                       {opt.subline}
                     </div>
                   </div>
                 </div>
                 <ArrowIcon
                   className={cn(
-                    "size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-primary group-focus-visible:text-primary",
-                    opt.dir === "rtl"
-                      ? "group-hover:-translate-x-0.5 group-focus-visible:-translate-x-0.5"
-                      : "group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5",
+                    "size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-primary group-focus-visible:text-primary",
                   )}
                   aria-hidden="true"
                 />

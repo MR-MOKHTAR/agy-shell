@@ -2,11 +2,13 @@ import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { SettingsRow, SettingsSection } from "@/components/app/Settings";
 import { PageHeader, Row } from "@/components/settings/shared";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { UiLang } from "@/i18n";
 import { EXPORT_FONTS, EXPORT_FONT_SIZES } from "@/lib/export/exporting";
 import { fa } from "@/lib/rtl";
@@ -78,7 +80,7 @@ function ExportFontCombobox({
                 setOpen(false);
               }
             }}
-            className="h-9 pe-8 text-start"
+            className="h-control pe-8 text-start"
           />
           <PopoverTrigger asChild>
             <button
@@ -113,13 +115,13 @@ function ExportFontCombobox({
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors outline-none hover:bg-accent focus-visible:bg-accent",
-                  active && "bg-primary/8",
+                  "flex min-h-control-sm w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-sm transition-colors duration-150 ease-out outline-none hover:bg-accent focus-visible:bg-accent active:bg-accent/70",
+                  active && "bg-primary/10",
                 )}
               >
                 <span
                   dir="ltr"
-                  className={cn("truncate text-start", active ? "font-semibold text-primary" : "font-medium")}
+                  className={cn("truncate text-start", active ? "font-medium text-primary" : "font-normal")}
                 >
                   {font}
                 </span>
@@ -140,85 +142,62 @@ export function AppearanceTab() {
   const activeLang: UiLang = settings.uiLanguage || "fa";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-section">
       <PageHeader title={t("settings.appearance.title")} hint={t("settings.appearance.hint")} />
 
-      <div className="settings-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
-          <div className="text-sm font-medium">{t("settings.appearance.language.title")}</div>
-          <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.language.hint")}</div>
-        </div>
-        <div
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-background p-1"
-          role="radiogroup"
-          aria-label={t("settings.appearance.language.title")}
-        >
-          {LANGUAGE_OPTIONS.map((opt) => {
-            const active = activeLang === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                lang={opt.id}
-                dir={opt.dir}
-                onClick={() => updateSettings({ uiLanguage: opt.id })}
-                className={cn(
-                  "inline-flex items-center rounded-lg px-2 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "bg-primary-solid text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <SettingsSection>
+        <SettingsRow
+          label={t("settings.appearance.language.title")}
+          description={t("settings.appearance.language.hint")}
+          control={
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={activeLang}
+              onValueChange={(v) => v && updateSettings({ uiLanguage: v as UiLang })}
+              aria-label={t("settings.appearance.language.title")}
+            >
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <ToggleGroupItem key={opt.id} value={opt.id} lang={opt.id} dir={opt.dir}>
+                  {opt.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          }
+        />
+        <SettingsRow
+          label={t("settings.appearance.themeMode.title")}
+          description={t("settings.appearance.themeMode.hint")}
+          control={
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={settings.theme}
+              onValueChange={(v) => v && updateSettings({ theme: v as typeof settings.theme })}
+              aria-label={t("settings.appearance.themeMode.title")}
+            >
+              <ToggleGroupItem value="system">
+                <Monitor />
+                {t("settings.appearance.themeMode.system")}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="light">
+                <Sun />
+                {t("settings.appearance.themeMode.light")}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="dark">
+                <Moon />
+                {t("settings.appearance.themeMode.dark")}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          }
+        />
+      </SettingsSection>
 
-      <div className="settings-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
-          <div className="text-sm font-medium">{t("settings.appearance.themeMode.title")}</div>
-          <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.themeMode.hint")}</div>
-        </div>
-        <div
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-background p-1"
-          role="radiogroup"
-          aria-label={t("settings.appearance.themeMode.title")}
-        >
-          {(
-            [
-              { id: "light", label: t("settings.appearance.themeMode.light"), icon: <Sun className="size-4" /> },
-              { id: "dark", label: t("settings.appearance.themeMode.dark"), icon: <Moon className="size-4" /> },
-              { id: "system", label: t("settings.appearance.themeMode.system"), icon: <Monitor className="size-4" /> },
-            ] as const
-          ).map((m) => {
-            const active = settings.theme === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => updateSettings({ theme: m.id })}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "bg-primary-solid text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {m.icon}
-                <span>{m.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="settings-card px-4">
+      <div className="panel px-card">
         <Row label={t("settings.appearance.uiScale.label")} htmlFor="settings-ui-scale">
           <Select value={String(settings.uiScale)} onValueChange={(v) => updateSettings({ uiScale: Number(v) })}>
             <SelectTrigger id="settings-ui-scale" className="min-w-36">
@@ -235,12 +214,8 @@ export function AppearanceTab() {
         </Row>
       </div>
 
-      <div className="settings-card px-4 pt-4 pb-1">
-        <div className="pb-2">
-          <div className="text-sm font-medium">{t("settings.appearance.export.title")}</div>
-          <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.appearance.export.hint")}</div>
-        </div>
-        <div className="divide-y divide-border/45 border-t border-border/45">
+      <SettingsSection title={t("settings.appearance.export.title")} description={t("settings.appearance.export.hint")}>
+        <div className="divide-y divide-border px-card">
           <Row
             label={t("settings.appearance.export.font.label")}
             htmlFor="settings-export-font"
@@ -287,7 +262,7 @@ export function AppearanceTab() {
             />
           </Row>
         </div>
-      </div>
+      </SettingsSection>
     </div>
   );
 }

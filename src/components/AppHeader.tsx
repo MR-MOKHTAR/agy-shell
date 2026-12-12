@@ -297,6 +297,9 @@ export function AppHeader() {
   const running = useApp((s) => s.running);
   const updateSettings = useApp((s) => s.updateSettings);
   const openSettings = useApp((s) => s.openSettings);
+  const settingsOpen = useApp((s) => s.settingsOpen);
+  const set = useApp((s) => s.set);
+  const closeSettings = () => set({ settingsOpen: false });
   const { info, checking, update, check, checkUpdate, loadModels, loadQuota } = useAgyStatus();
   // The header button is the daily notice; Settings always shows the available version.
   const appUpdateVersion = useAppUpdate((s) =>
@@ -409,7 +412,6 @@ export function AppHeader() {
         <>
           <IconButton
             size="icon-sm"
-            className="relative"
             label={
               updateAvailable ? (
                 <Trans i18nKey="header.settingsUpdateTooltip" components={{ agy: <bdi dir="ltr" /> }} />
@@ -420,7 +422,11 @@ export function AppHeader() {
             aria-label={updateAvailable ? t("header.settingsUpdateAria") : t("header.settings")}
             shortcut="Ctrl+,"
             side="bottom"
-            onClick={() => openSettings(updateAvailable ? "updates" : "model")}
+            aria-pressed={settingsOpen}
+            onClick={() =>
+              settingsOpen ? closeSettings() : openSettings(updateAvailable ? "updates" : "model")
+            }
+            className={cn("relative", settingsOpen && "bg-accent text-foreground")}
           >
             <Settings />
             {updateAvailable && (

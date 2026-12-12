@@ -538,32 +538,6 @@
     "subtitle": "يمكنك تغييرها لاحقًا من الإعدادات",
     "cardSubline": "واجهة مستخدم من اليمين إلى اليسار"
   },
-  "backdrop": {
-    "github": {
-      "title": "<bdi>GitHub</bdi>",
-      "hint": "سمة <bdi>GitHub</bdi> الرسمية؛ واضحة ومريحة للقراءة بحدود دقيقة"
-    },
-    "dracula": {
-      "title": "<bdi>Dracula</bdi>",
-      "hint": "داكن كلاسيكي بالأرجواني والوردي، وفاتح بسمة <bdi>Alucard</bdi>"
-    },
-    "catppuccin": {
-      "title": "<bdi>Catppuccin</bdi>",
-      "hint": "ألوان باستيل هادئة؛ <bdi>Latte</bdi> للفاتح و<bdi>Mocha</bdi> للداكن"
-    },
-    "nord": {
-      "title": "<bdi>Nord</bdi>",
-      "hint": "ألوان شمالية باردة وهادئة مريحة للقراءة الطويلة"
-    },
-    "one": {
-      "title": "<bdi>One</bdi>",
-      "hint": "لوحة محرّر <bdi>Atom</bdi> الشهيرة؛ متوازنة ومريحة للعين"
-    },
-    "neutral": {
-      "title": "محايد (<bdi>Tailwind</bdi>)",
-      "hint": "رمادي نقي وأحادي اللون؛ بسيط وبلا تشتيت"
-    }
-  },
   "settings": {
     "title": "الإعدادات",
     "close": "إغلاق",
@@ -653,11 +627,6 @@
         "light": "فاتح",
         "dark": "داكن",
         "system": "النظام"
-      },
-      "backdrop": {
-        "title": "السمة اللونية",
-        "hint": "تتناسق ألوان الصفحات والبطاقات وعناصر التطبيق مع السمة المختارة.",
-        "ariaLabel": "السمة اللونية"
       },
       "uiScale": {
         "label": "حجم النص"

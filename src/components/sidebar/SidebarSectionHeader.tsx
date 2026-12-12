@@ -127,7 +127,7 @@ export function SidebarSectionHeader({
             className="overflow-hidden"
           >
             <div className="px-3 pt-1 pb-2">
-              <label className="flex h-9 items-center gap-2 rounded-md border border-input bg-background/80 px-2 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+              <label className="flex h-control items-center gap-2 rounded-md border border-input bg-background px-2 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
                 <Search className="size-4 shrink-0" />
                 <input
                   ref={inputRef}
@@ -147,7 +147,7 @@ export function SidebarSectionHeader({
                   type="button"
                   aria-label={t("sidebar.clearSearch")}
                   onClick={closeSearch}
-                  className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground transition-colors hover:text-foreground"
+                  className="grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <X className="size-4" />
                 </button>

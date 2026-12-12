@@ -108,7 +108,7 @@ export function AgyTab({ open }: { open: boolean }) {
   }, [open, googleSignedIn, probeAccountPlan, settings.bin]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-section">
       <PageHeader
         title={<Trans i18nKey="settings.agy.title" components={{ agy: <bdi dir="ltr" /> }} />}
         hint={<Trans i18nKey="settings.agy.hint" components={{ agy: <bdi dir="ltr" /> }} />}
@@ -121,18 +121,18 @@ export function AgyTab({ open }: { open: boolean }) {
       {/* Live detection status card */}
       <div
         className={cn(
-          "settings-card flex flex-wrap items-start gap-4 p-4 transition-colors",
+          "panel flex flex-wrap items-start gap-4 p-card transition-colors",
           !checking && ok && !notSignedIn && "border-success/30",
-          !checking && notSignedIn && "border-amber-500/35",
+          !checking && notSignedIn && "border-warning/30",
           !checking && !ok && "border-destructive/30",
         )}
       >
         {checking ? (
-          <Spinner className="mt-0.5 size-5 shrink-0 text-warning" />
+          <Spinner className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
         ) : ok && !notSignedIn ? (
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" />
         ) : notSignedIn ? (
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-500" />
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" />
         ) : (
           <XCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
         )}
@@ -149,7 +149,7 @@ export function AgyTab({ open }: { open: boolean }) {
             )}
           </div>
           {info?.version && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/85">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-foreground">
               <span>
                 {t("header.status.versionLabel")}{" "}
                 <bdi dir="ltr" className="font-mono">
@@ -162,14 +162,14 @@ export function AgyTab({ open }: { open: boolean }) {
                   size="sm"
                   variant="secondary"
                   onClick={() => requestUpdate()}
-                  className="h-6 rounded-full border border-primary/30 bg-primary/12 px-2 text-xs font-medium text-primary hover:bg-primary/20"
+                  className="h-6 rounded-full border border-primary/30 bg-primary/10 px-2 text-xs font-medium text-primary hover:bg-primary/20"
                 >
                   {updateDownloading ? (
                     <>
                       <Spinner className="size-3" />
                       {t("setup.background.viewDownload")}
                       {updatePercent !== null && (
-                        <span className="tabular-nums opacity-85">{t("common.percent", { value: fa(updatePercent) })}</span>
+                        <span className="tabular-nums">{t("common.percent", { value: fa(updatePercent) })}</span>
                       )}
                     </>
                   ) : (
@@ -177,7 +177,7 @@ export function AgyTab({ open }: { open: boolean }) {
                       <ArrowUpCircle data-icon="inline-start" />
                       <Trans i18nKey="setup.actions.updateAgy" components={{ agy: <bdi dir="ltr" /> }} />
                       {update?.latest && (
-                        <bdi dir="ltr" className="font-mono opacity-85">
+                        <bdi dir="ltr" className="font-mono">
                           ({update.latest})
                         </bdi>
                       )}
@@ -225,15 +225,15 @@ export function AgyTab({ open }: { open: boolean }) {
 
       {/* Signed-in Google account card */}
       {!checking && googleSignedIn && (
-        <div className="settings-card flex flex-wrap items-center gap-4 p-4">
-          <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/12 text-success">
+        <div className="panel flex flex-wrap items-center gap-4 p-card">
+          <div className="grid size-control shrink-0 place-items-center rounded-lg bg-success/10 text-success">
             <UserCheck className="size-4.5" />
           </div>
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="text-sm font-semibold text-foreground">{t("settings.agy.account.title")}</div>
             {account?.email ? (
               <>
-                <p className="text-xs leading-5 text-foreground/85">
+                <p className="text-xs leading-5 text-foreground">
                   {t("settings.agy.account.signedInWith")}{" "}
                   <bdi dir="ltr" className="select-text font-mono font-medium text-foreground">
                     {account.email}
@@ -288,7 +288,7 @@ export function AgyTab({ open }: { open: boolean }) {
                 size="sm"
                 disabled={isBusy}
                 onClick={() => requestLogout()}
-                className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <LogOut data-icon="inline-start" />
                 {t("setup.actions.signOut")}
@@ -299,7 +299,7 @@ export function AgyTab({ open }: { open: boolean }) {
       )}
 
       {/* Binary path card */}
-      <div className="settings-card px-4">
+      <div className="panel px-card">
         <Row
           label={t("settings.agy.binLabel")}
           htmlFor="settings-agy-bin"
@@ -311,7 +311,7 @@ export function AgyTab({ open }: { open: boolean }) {
                 code: (
                   <code
                     dir="ltr"
-                    className="rounded bg-foreground/6 px-1 py-0.5 font-mono text-xs bidi-isolate"
+                    className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs bidi-isolate"
                   />
                 ),
               }}

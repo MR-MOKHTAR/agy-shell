@@ -91,3 +91,11 @@
 @utility scrollbar-thin { scrollbar-width: thin; }
 @utility scroll-gutter-stable { scrollbar-gutter: stable both-edges; }
 @utility bidi-isolate { unicode-bidi: isolate; }
+
+/* A bordered card surface: settings groups, answer boxes, side panels. No shadow. */
+@utility panel {
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-card);
+  color: var(--color-card-foreground);
+}

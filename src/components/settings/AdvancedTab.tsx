@@ -23,20 +23,20 @@ export function AdvancedTab() {
   const updateSettings = useApp((s) => s.updateSettings);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-section">
       <PageHeader
         title={t("settings.advanced.title")}
         hint={<Trans i18nKey="settings.advanced.hint" components={{ agy: <bdi dir="ltr" /> }} />}
       />
 
       {/* Notice for non-programmers */}
-      <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/45 px-4 py-2 text-xs leading-5 text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-2 text-xs leading-5 text-muted-foreground">
         <Info className="size-4 shrink-0 text-primary" />
         <span>{t("settings.advanced.notice")}</span>
       </div>
 
       {/* Execution & custom model settings */}
-      <div className="settings-card divide-y divide-border/45 px-4">
+      <div className="panel divide-y divide-border px-card">
         <Row
           label={t("settings.advanced.mode.label")}
           htmlFor="settings-mode"
@@ -75,7 +75,7 @@ export function AdvancedTab() {
                 code: (
                   <code
                     dir="ltr"
-                    className="rounded bg-foreground/6 px-1 py-0.5 font-mono text-xs bidi-isolate"
+                    className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs bidi-isolate"
                   />
                 ),
               }}
@@ -143,12 +143,12 @@ export function AdvancedTab() {
       </div>
 
       {/* Extra CLI arguments card */}
-      <div className="settings-card flex flex-col gap-2 p-4">
+      <div className="panel flex flex-col gap-2 p-card">
         <div>
           <Label htmlFor="settings-extra-args" className="text-sm">
             {t("settings.advanced.extraArgs.label")}
           </Label>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.advanced.extraArgs.hint" components={{ agy: <bdi dir="ltr" /> }} />
           </p>
         </div>
@@ -164,13 +164,13 @@ export function AdvancedTab() {
       </div>
 
       {/* Global preamble card */}
-      <div className="settings-card flex flex-col gap-2 p-4">
+      <div className="panel flex flex-col gap-2 p-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <Label htmlFor="settings-preamble" className="text-sm">
               {t("settings.advanced.preamble.label")}
             </Label>
-            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {t("settings.advanced.preamble.hint")}
             </p>
           </div>
@@ -199,12 +199,12 @@ export function AdvancedTab() {
       </div>
 
       {/* Window behavior card */}
-      <div className="settings-card px-4 pt-4 pb-1">
+      <div className="panel px-card pt-card pb-1">
         <div className="pb-2">
           <div className="text-sm font-medium">{t("settings.advanced.windowBehavior.title")}</div>
           <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.advanced.windowBehavior.hint")}</div>
         </div>
-        <div className="divide-y divide-border/45 border-t border-border/45">
+        <div className="divide-y divide-border border-t border-border">
           <Row
             label={t("settings.advanced.windowBehavior.closeToTray.label")}
             htmlFor="settings-close-to-tray"
@@ -237,7 +237,7 @@ export function AdvancedTab() {
       {/* LAST: Visually distinct destructive warning card for skipPermissions */}
       <label
         htmlFor="settings-skip-permissions"
-        className="settings-card flex cursor-pointer items-start justify-between gap-4 border-destructive/45 bg-destructive/8 p-4"
+        className="panel flex cursor-pointer items-start justify-between gap-4 border-destructive/30 bg-destructive/10 p-card"
       >
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
@@ -251,7 +251,7 @@ export function AdvancedTab() {
                 code: (
                   <code
                     dir="ltr"
-                    className="rounded bg-destructive/12 px-2 py-0.5 font-mono text-xs text-destructive bidi-isolate"
+                    className="rounded-sm bg-destructive/10 px-2 py-0.5 font-mono text-xs text-destructive bidi-isolate"
                   />
                 ),
                 agy: <bdi dir="ltr" />,

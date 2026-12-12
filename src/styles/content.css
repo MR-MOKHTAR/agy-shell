@@ -71,7 +71,6 @@ html[lang="ar"] .doc ol[dir="rtl"], html[lang="ar"] .doc [dir="rtl"] > ol:not([d
 }
 .doc hr { border: 0; border-top: 1px solid var(--border); margin: 1em 0; }
 .doc a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.doc-editing { cursor: text; }
 .doc.streaming > :last-child::after {
   content: "";
   display: inline-block;

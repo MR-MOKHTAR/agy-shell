@@ -78,6 +78,32 @@
   --lh-2xl: 1.3334;
 }
 
+/* ---------- terminal (the sign-in terminal stays dark in both themes) ---------- */
+:root {
+  --terminal-background: oklch(0.215 0.012 215);
+  --terminal-foreground: oklch(0.942 0.011 197);
+  --terminal-border: oklch(1 0 0 / 0.1);
+  --terminal-cursor: oklch(0.767 0.1 186);
+  --terminal-cursor-accent: oklch(0.215 0.012 215);
+  --terminal-selection-background: oklch(0.767 0.1 186 / 0.28);
+  --terminal-black: oklch(0.265 0.015 218);
+  --terminal-red: oklch(0.699 0.14 24);
+  --terminal-green: oklch(0.758 0.117 160);
+  --terminal-yellow: oklch(0.811 0.117 83);
+  --terminal-blue: oklch(0.715 0.117 247);
+  --terminal-magenta: oklch(0.736 0.128 310);
+  --terminal-cyan: oklch(0.767 0.1 186);
+  --terminal-white: oklch(0.907 0.013 197);
+  --terminal-bright-black: oklch(0.549 0.022 213);
+  --terminal-bright-red: oklch(0.766 0.112 23);
+  --terminal-bright-green: oklch(0.819 0.104 160);
+  --terminal-bright-yellow: oklch(0.86 0.103 85);
+  --terminal-bright-blue: oklch(0.779 0.094 247);
+  --terminal-bright-magenta: oklch(0.809 0.098 311);
+  --terminal-bright-cyan: oklch(0.833 0.087 186);
+  --terminal-bright-white: oklch(0.981 0.006 197);
+}
+
 :root[dir="rtl"] {
   --font-ui: "Vazirmatn Variable", "Inter Variable", system-ui, sans-serif;
   --lh-xs: 1.5;
@@ -195,11 +221,17 @@
   --color-tag-rose: var(--tag-rose);
   --color-tag-sky: var(--tag-sky);
   --color-tag-violet: var(--tag-violet);
+  --color-terminal: var(--terminal-background);
+  --color-terminal-foreground: var(--terminal-foreground);
+  --color-terminal-border: var(--terminal-border);
 
   /* type: 12 / 14 / 16 / 18 / 24 only */
   --font-sans: var(--font-ui);
   --font-heading: var(--font-ui);
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  /* one script's font, whatever the UI language: font-latin, font-arabic (Persian and Arabic) */
+  --font-latin: "Inter Variable", system-ui, sans-serif;
+  --font-arabic: "Vazirmatn Variable", system-ui, sans-serif;
   --text-*: initial;
   --text-xs: 0.75rem;
   --text-xs--line-height: var(--lh-xs);

@@ -196,7 +196,7 @@ function QuotaTooltipBody({ data }: { data: QuotaData }) {
             />
           )}
         </span>
-        {limitingReset && <span className="text-xs opacity-85">{limitingReset}</span>}
+        {limitingReset && <span className="text-xs">{limitingReset}</span>}
       </>
     );
   }
@@ -273,8 +273,8 @@ function QuotaPopoverBody({
                 className={cn(
                   "flex flex-col gap-2 rounded-lg border p-2 transition-colors",
                   isCurrent
-                    ? "border-primary/25 bg-primary/6"
-                    : "border-border/60 bg-muted/50",
+                    ? "border-primary/30 bg-primary/10"
+                    : "border-border bg-muted/50",
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -298,11 +298,11 @@ function QuotaPopoverBody({
                     return (
                       <div key={bucket.id || `${group.name}-${bucket.window}`} className="flex flex-col gap-1">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate text-foreground/85">{bucketLabelFa(bucket)}</span>
+                          <span className="truncate text-foreground">{bucketLabelFa(bucket)}</span>
                           <span
                             className={cn(
                               "shrink-0 font-medium tabular-nums",
-                              bTone === "normal" && "text-foreground/90",
+                              bTone === "normal" && "text-foreground",
                               bTone === "warning" && "text-warning",
                               bTone === "exhausted" && "text-destructive",
                             )}
@@ -327,7 +327,7 @@ function QuotaPopoverBody({
           })}
         </div>
       ) : isLoading ? (
-        <div className="flex items-center justify-center gap-2 py-5 text-xs text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
           <Spinner className="size-4" />
           <span>{t("quota.loading")}</span>
         </div>
@@ -350,7 +350,7 @@ function QuotaPopoverBody({
         </div>
       ) : quotaError ? (
         <div
-          className="rounded-lg border border-warning/25 bg-warning/8 px-2 py-2 text-xs leading-5 text-foreground/85"
+          className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-2 text-xs leading-5 text-foreground"
           dir="auto"
         >
           {quotaError}
@@ -394,7 +394,7 @@ function QuotaPopoverBody({
                         {accountPlan && (
                           <>
                             <span className="mx-1 opacity-70">·</span>
-                            <bdi dir="ltr" className="font-medium text-foreground/80">
+                            <bdi dir="ltr" className="font-medium text-foreground">
                               {accountPlan}
                             </bdi>
                           </>

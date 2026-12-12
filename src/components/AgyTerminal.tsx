@@ -16,29 +16,22 @@ export async function openExternalUrl(url: string): Promise<void> {
   }
 }
 
-const JADE_TERMINAL_THEME: ITheme = {
-  background: "#131b1d",
-  foreground: "#e4eeee",
-  cursor: "#5ec8bd",
-  cursorAccent: "#131b1d",
-  selectionBackground: "rgba(94, 200, 189, 0.28)",
-  black: "#1d272a",
-  red: "#e87872",
-  green: "#67c796",
-  yellow: "#e6ba63",
-  blue: "#63a9e8",
-  magenta: "#c292e6",
-  cyan: "#5ec8bd",
-  white: "#d7e3e3",
-  brightBlack: "#637579",
-  brightRed: "#f29691",
-  brightGreen: "#84d9ad",
-  brightYellow: "#f0cc80",
-  brightBlue: "#85bdf0",
-  brightMagenta: "#d5aff0",
-  brightCyan: "#82dbd1",
-  brightWhite: "#f4fafa",
-};
+const TERMINAL_THEME_KEYS = [
+  "background", "foreground", "cursor", "cursorAccent", "selectionBackground",
+  "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+  "brightBlack", "brightRed", "brightGreen", "brightYellow", "brightBlue", "brightMagenta", "brightCyan", "brightWhite",
+] as const;
+
+/** The terminal's colours, read from the --terminal-* tokens in tokens.css. */
+function terminalTheme(): ITheme {
+  const css = getComputedStyle(document.documentElement);
+  const theme: ITheme = {};
+  for (const key of TERMINAL_THEME_KEYS) {
+    const value = css.getPropertyValue(`--terminal-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`).trim();
+    if (value) theme[key] = value;
+  }
+  return theme;
+}
 
 // CSI cursor-forward (\x1b[<n>C) is converted to a space so words rendered via cursor moves stay separated.
 const CSI_FORWARD_RE = /\x1b\[\d*C/g;
@@ -182,7 +175,7 @@ export const AgyTerminal = forwardRef<AgyTerminalHandle, AgyTerminalProps>(funct
       cursorBlink: true,
       cursorStyle: "bar",
       scrollback: 3000,
-      theme: JADE_TERMINAL_THEME,
+      theme: terminalTheme(),
     });
     termRef.current = term;
 
@@ -345,10 +338,9 @@ export const AgyTerminal = forwardRef<AgyTerminalHandle, AgyTerminalProps>(funct
   return (
     <div
       dir="ltr"
-      style={{ direction: "ltr", textAlign: "left" }}
       onClick={() => termRef.current?.focus()}
       className={cn(
-        "h-72 w-full overflow-hidden rounded-lg border border-white/10 bg-[#131b1d] p-2 select-text sm:h-80",
+        "h-72 w-full overflow-hidden rounded-lg border border-terminal-border bg-terminal p-2 text-start text-terminal-foreground select-text sm:h-80",
         className,
       )}
     >

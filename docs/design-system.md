@@ -35,6 +35,8 @@ All colors are OKLCH CSS variables defined for `:root` (light) and `.dark`. Use 
 | `border`, `input`, `ring` | Lines, field borders, focus ring |
 | `sidebar-*` | Sidebar surface, its accent and border |
 | `chart-1…5` | Charts only |
+| `tag-indigo`, `tag-emerald`, `tag-amber`, `tag-rose`, `tag-sky`, `tag-violet` | The colour dot of a chat folder, nothing else |
+| `terminal`, `terminal-foreground`, `terminal-border` (+ `--terminal-*` ANSI colours) | The sign-in terminal, which stays dark in both themes. `AgyTerminal` reads the `--terminal-*` variables for xterm |
 
 Brand teal (`--primary`):
 
@@ -50,6 +52,7 @@ Every text pair (foreground on its surface, muted text, status colors) passes WC
 - Latin: **Inter** (variable). Persian and Arabic: **Vazirmatn** (variable). Code: Geist Mono. All bundled through `@fontsource`, no CDN.
 - `--font-ui` puts Inter first in LTR and Vazirmatn first in RTL (`:root[dir=rtl]`).
 - RTL text gets a slightly taller line-height (the `--lh-*` variables).
+- To set one script's font whatever the UI language (the first-run language cards), use `font-latin` (Inter) or `font-arabic` (Vazirmatn), never an inline `fontFamily`.
 
 | Class | Size | Use |
 | --- | --- | --- |
@@ -81,6 +84,7 @@ Avoid half steps (`gap-1.5`, `py-2.5`) in feature code.
 
 - One `--radius` (8px). `rounded-sm`/`md`/`lg`/`xl` derive from it; `rounded-lg` is the default for cards and controls, `rounded-full` for pills and avatars.
 - `shadow-overlay` is the only shadow, for floating layers.
+- `panel` is the bordered card surface (radius, 1px border, `bg-card`) for settings groups and boxed content. Prefer `SettingsSection` or `Card` where they fit.
 - Motion: 150–200ms with `ease-out`. The global `prefers-reduced-motion` rule turns animation off; keep heavy motion behind `motion-safe:`.
 
 ## Theme
@@ -99,7 +103,7 @@ Avoid half steps (`gap-1.5`, `py-2.5`) in feature code.
 
 ## Components
 
-Primitives (`src/components/ui`) follow shadcn's API with our tokens: `Button` sizes `sm` 32 / `default` 36 / `lg` 40 and matching `icon-*` sizes, variants `default` (primary), `secondary`, `outline`, `ghost`, `destructive`, `link`.
+Primitives (`src/components/ui`) follow shadcn's API with our tokens: `Button` sizes `sm` 32 / `default` 36 / `lg` 40 and matching `icon-*` sizes, variants `default` (primary), `secondary`, `outline`, `ghost`, `destructive`, `link`, and a `loading` prop. `DialogContent` takes `size`: `default` (448px), `lg` (672px) or `xl` (768px). `Progress` takes `tone` (`primary`, `success`, `warning`, `destructive`, `muted`) and `value={null}` for unknown length.
 
 App components (`src/components/app`):
 
@@ -113,6 +117,11 @@ App components (`src/components/app`):
 | `StatusBadge` | success / warning / info / error / neutral pill with icon |
 | `TaskCard` | A long-running task with progress, status and actions |
 | `IconButton` | Icon-only button that always has a tooltip and aria-label |
+| `Chip` | Quiet toolbar button that reads as text until hovered (the pickers under the message box); `tone="primary"`, `shape="icon"` |
+
+Settings is a page inside the shell, not a modal: `settings/SettingsPage.tsx` replaces the chat while `settingsOpen` is true, with its own section list. Esc or Back returns to the chat; picking a chat or starting a new one closes it.
+
+Utilities in `styles/base.css` and `styles/motion.css`: `no-scrollbar`, `scrollbar-thin`, `scroll-gutter-stable`, `bidi-isolate`, `expand-rows` (open and close a block by its grid row; set `data-open`), `quota-ring-arc`.
 
 The dev-only **UI Kit** page (`?ui-kit` in development builds) shows every component in every variant and state, in both themes and directions. Add anything new there.
 
@@ -129,7 +138,7 @@ Plain and friendly. Buttons are a verb plus an object ("Install update"), with a
 
 ## Forbidden in feature code
 
-`pnpm lint` fails on these outside `src/components/ui` and `src/styles`:
+`pnpm lint` fails on these outside `src/components/ui` and `src/styles`. `src/lib/export` is skipped too: its colours belong to the exported Word and PDF documents, not to the screen.
 
 - Hex, `rgb()`, `hsl()` or `oklch()` color literals.
 - Arbitrary values: `[13px]`, `[#…]`, `w-[…]` and similar.

@@ -102,7 +102,8 @@ export function AppUpdateDialog() {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
       <DialogContent
-        className="flex max-h-[90vh] w-[min(600px,94vw)] max-w-none flex-col gap-4 overflow-y-auto p-5 sm:max-w-none"
+        size="lg"
+        className="flex flex-col"
         showCloseButton={false}
       >
         <DialogHeader className="flex-row items-start justify-between gap-3 space-y-0">
@@ -135,7 +136,7 @@ export function AppUpdateDialog() {
 
         {/* Active agy run warning */}
         {running && !installing && !installed && (
-          <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-2 text-xs leading-5 text-foreground">
+          <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-4 py-2 text-xs leading-5 text-foreground">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
             <span>{t("appUpdate.dialog.activeRunWarning")}</span>
           </div>
@@ -147,7 +148,7 @@ export function AppUpdateDialog() {
             <div className="text-xs font-medium text-muted-foreground">{t("appUpdate.dialog.releaseNotes")}</div>
             <div
               dir="auto"
-              className="doc max-h-64 overflow-y-auto rounded-lg border border-border/60 bg-muted/20 px-4 py-4 text-xs leading-6"
+              className="doc max-h-64 overflow-y-auto rounded-lg border border-border bg-muted/20 px-4 py-4 text-xs leading-6"
             >
               <Markdown text={update.body} />
             </div>
@@ -175,8 +176,8 @@ export function AppUpdateDialog() {
 
         {/* Installed -> prompt restart */}
         {installed && (
-          <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/8 p-4 text-xs leading-5">
-            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/15 text-success">
+          <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/10 p-4 text-xs leading-5">
+            <div className="grid size-control shrink-0 place-items-center rounded-lg bg-success/15 text-success">
               <CheckCircle2 className="size-4.5" />
             </div>
             <span className="font-medium text-foreground">{t("appUpdate.dialog.readyToRestart")}</span>
@@ -185,13 +186,13 @@ export function AppUpdateDialog() {
 
         {/* Error banner */}
         {error && !installing && (
-          <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/8 p-4 text-xs leading-5">
+          <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-xs leading-5">
             <div className="flex items-start gap-2 text-destructive">
               <XCircle className="mt-0.5 size-4 shrink-0" />
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="font-medium">{t("appUpdate.dialog.failed")}</div>
                 {isLinux && (
-                  <div className="space-y-1 text-xs leading-5 text-foreground/85">
+                  <div className="space-y-1 text-xs leading-5 text-foreground">
                     <p>
                       <Trans
                         i18nKey="appUpdate.dialog.linuxPackageManagerHint"
@@ -199,7 +200,7 @@ export function AppUpdateDialog() {
                           code: (
                             <code
                               dir="ltr"
-                              className="rounded bg-foreground/8 px-1 py-0.5 font-mono text-xs"
+                              className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs"
                             />
                           ),
                           bdi: <bdi dir="ltr" />,
@@ -227,7 +228,7 @@ export function AppUpdateDialog() {
                   {showErrorDetails && (
                     <pre
                       dir="ltr"
-                      className="mt-2 max-h-32 overflow-auto rounded-lg bg-foreground/6 px-2 py-2 text-start font-mono text-xs leading-4.5 break-words whitespace-pre-wrap text-foreground/80"
+                      className="mt-2 max-h-32 overflow-auto rounded-lg bg-muted px-2 py-2 text-start font-mono text-xs leading-4.5 break-words whitespace-pre-wrap text-foreground"
                     >
                       {error}
                     </pre>
@@ -238,7 +239,7 @@ export function AppUpdateDialog() {
           </div>
         )}
 
-        <DialogFooter className="-mx-5 -mb-5 flex-wrap gap-2 px-5 py-4">
+        <DialogFooter className="-mx-5 -mb-5 flex-wrap gap-2 px-4 py-4">
           {installed ? (
             <>
               <Button type="button" variant="outline" size="sm" onClick={closeDialog}>

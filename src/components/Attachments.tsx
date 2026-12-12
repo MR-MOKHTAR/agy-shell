@@ -72,7 +72,7 @@ export function AttachmentChip({
   return (
     <div
       className={cn(
-        "group/chip flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-lg border border-border/65 bg-background/70 ps-2 pe-1 transition-colors hover:border-primary/35 dark:bg-input/25",
+        "group/chip flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-lg border border-border bg-background ps-2 pe-1 transition-colors hover:border-primary/30 dark:bg-input/25",
         className,
       )}
       title={tooltip}
@@ -80,7 +80,7 @@ export function AttachmentChip({
       <div className={cn("grid size-5.5 shrink-0 place-items-center overflow-hidden rounded-md", tone)}>
         <Icon className="size-3" />
       </div>
-      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground/90" dir="auto">
+      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground" dir="auto">
         {file.name}
       </span>
       <button

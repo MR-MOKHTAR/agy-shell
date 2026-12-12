@@ -44,18 +44,6 @@
   to { inset-inline-start: 100%; }
 }
 
-/* a soft sheen over the filled part of a running download */
-.meter-fill { position: relative; overflow: hidden; }
-.meter-fill.is-active::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.32), transparent);
-  transform: translateX(-100%);
-  animation: meter-sheen 1.8s ease-in-out infinite;
-}
-@keyframes meter-sheen { to { transform: translateX(100%); } }
-
 /* the quota ring fills along its stroke */
 .quota-ring-arc { transition: stroke-dashoffset 200ms var(--ease-out); }
 

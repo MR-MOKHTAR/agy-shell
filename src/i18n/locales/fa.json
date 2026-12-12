@@ -470,32 +470,6 @@
     "subtitle": "هر زمان از تنظیمات قابل تغییر است",
     "cardSubline": "رابط کاربری راست‌به‌چپ با ارقام فارسی"
   },
-  "backdrop": {
-    "github": {
-      "title": "<bdi>GitHub</bdi>",
-      "hint": "تم رسمی <bdi>GitHub</bdi>؛ روشن، خوانا و با مرزهای دقیق"
-    },
-    "dracula": {
-      "title": "<bdi>Dracula</bdi>",
-      "hint": "تیرهٔ کلاسیک با بنفش و صورتی؛ روشن با <bdi>Alucard</bdi>"
-    },
-    "catppuccin": {
-      "title": "<bdi>Catppuccin</bdi>",
-      "hint": "پاستلی و ملایم؛ <bdi>Latte</bdi> در روشن و <bdi>Mocha</bdi> در تیره"
-    },
-    "nord": {
-      "title": "<bdi>Nord</bdi>",
-      "hint": "طیف سرد اسکاندیناوی؛ یخی و آرام برای مطالعهٔ طولانی"
-    },
-    "one": {
-      "title": "<bdi>One</bdi>",
-      "hint": "پالت محبوب ویرایشگر <bdi>Atom</bdi>؛ متعادل و کم‌خستگی"
-    },
-    "neutral": {
-      "title": "خنثی (<bdi>Tailwind</bdi>)",
-      "hint": "خاکستری خالص و تک‌رنگ؛ مینیمال و بدون حواس‌پرتی"
-    }
-  },
   "settings": {
     "title": "تنظیمات",
     "close": "بستن",
@@ -585,11 +559,6 @@
         "light": "روشن",
         "dark": "تیره",
         "system": "سیستم"
-      },
-      "backdrop": {
-        "title": "تم رنگی",
-        "hint": "رنگ صفحات، کارت‌ها و کنترل‌های کل برنامه با تم انتخابی هماهنگ می‌شود.",
-        "ariaLabel": "تم رنگی"
       },
       "uiScale": {
         "label": "اندازهٔ نوشته‌ها"

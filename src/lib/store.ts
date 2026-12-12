@@ -376,7 +376,7 @@ export const useApp = create<AppState>()(
         set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
 
       newChat: () => {
-        set({ activeSessionId: null });
+        set({ activeSessionId: null, settingsOpen: false });
         focusInput();
       },
 
@@ -388,6 +388,7 @@ export const useApp = create<AppState>()(
           return {
             activeSessionId: id,
             taskId: taskExists ? sess.taskId : s.taskId,
+            settingsOpen: false,
           };
         }),
 

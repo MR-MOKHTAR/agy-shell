@@ -25,8 +25,8 @@ import { focusInput, useApp } from "@/lib/store";
 import { useApplyTheme } from "@/lib/theme";
 import { useTray } from "@/lib/tray";
 
-const SettingsDialog = lazy(() =>
-  import("@/components/SettingsDialog").then((m) => ({ default: m.SettingsDialog })),
+const SettingsPage = lazy(() =>
+  import("@/components/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
 
 const AgySetupDialog = lazy(() =>
@@ -233,11 +233,16 @@ export default function App() {
           sidebarOpen={sidebarOpen}
           onSidebarOpenChange={setSidebarOpen}
         >
-          <ChatView />
+          {settingsOpen ? (
+            <Suspense fallback={null}>
+              <SettingsPage />
+            </Suspense>
+          ) : (
+            <ChatView />
+          )}
         </AppShell>
         <SplashScreen ready />
         {needsLanguagePicker && <LanguageOnboarding />}
-        <Suspense fallback={null}>{settingsOpen && <SettingsDialog />}</Suspense>
         <LogoutConfirmDialog />
         <AgyUpdateConfirmDialog />
         <Suspense fallback={null}>{setupDialogKind && <AgySetupDialog />}</Suspense>

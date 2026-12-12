@@ -216,7 +216,7 @@ export const UserMessage = memo(function UserMessage({
           {file && (
             <span
               title={file.path}
-              className="flex max-w-72 items-center gap-2 rounded-lg border border-border/50 bg-muted/50 px-2 py-0.5 text-xs text-foreground/85"
+              className="flex max-w-72 items-center gap-2 rounded-lg border border-border bg-muted/50 px-2 py-0.5 text-xs text-foreground"
             >
               {isAudioFile ? (
                 <AudioLines className="size-4 shrink-0 text-primary" />
@@ -236,7 +236,7 @@ export const UserMessage = memo(function UserMessage({
           {languageLabel && (
             <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs text-muted-foreground">
               <Languages className="size-4 shrink-0 text-primary" />
-              <span dir="auto" className="font-medium text-foreground/85">
+              <span dir="auto" className="font-medium text-foreground">
                 {languageLabel}
               </span>
             </span>

@@ -146,7 +146,7 @@ export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallP
         />
       )}
 
-      <ol className="flex flex-col gap-2 rounded-lg border border-border/60 bg-muted/20 p-4 text-xs">
+      <ol className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-4 text-xs">
         {STEP_ORDER.map((key, idx) => {
           const completed = done || idx < currentIdx;
           const active = !done && !failed && idx === currentIdx;
@@ -170,7 +170,7 @@ export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallP
                   ) : failedHere ? (
                     <XCircle className="size-4 text-destructive" />
                   ) : (
-                    <span className="grid size-5 place-items-center rounded-full border border-border/80 text-xs tabular-nums">
+                    <span className="grid size-5 place-items-center rounded-full border border-border text-xs tabular-nums">
                       {fa(idx + 1)}
                     </span>
                   )}
@@ -183,12 +183,12 @@ export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallP
       </ol>
 
       {failed && !isUpdate && (
-        <div className="flex flex-col gap-2 rounded-lg border border-border/65 bg-muted/25 p-4 text-xs leading-5">
-          <span className="text-foreground/90">{t("setup.install.manual.hint")}</span>
+        <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/25 p-4 text-xs leading-5">
+          <span className="text-foreground">{t("setup.install.manual.hint")}</span>
           <div className="flex items-center gap-2">
             <code
               dir="ltr"
-              className="min-w-0 flex-1 truncate rounded-lg bg-foreground/8 px-2 py-2 font-mono text-xs"
+              className="min-w-0 flex-1 truncate rounded-lg bg-muted px-2 py-2 font-mono text-xs"
               title={MANUAL_INSTALL_COMMAND}
             >
               {MANUAL_INSTALL_COMMAND}
@@ -202,8 +202,8 @@ export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallP
       )}
 
       {failed && isUpdate && onFallbackPty && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/65 bg-muted/25 p-4 text-xs leading-5">
-          <span className="text-foreground/90">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/25 p-4 text-xs leading-5">
+          <span className="text-foreground">
             <Trans i18nKey="setup.update.fallbackHint" components={{ agy: <bdi dir="ltr" /> }} />
           </span>
           <Button type="button" size="sm" variant="outline" onClick={onFallbackPty}>
@@ -231,7 +231,7 @@ export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallP
           {showLog && (
             <pre
               dir="ltr"
-              className="max-h-48 overflow-auto rounded-lg bg-foreground/6 p-3 text-start font-mono text-xs leading-5 whitespace-pre-wrap text-foreground/80"
+              className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-start font-mono text-xs leading-5 whitespace-pre-wrap text-foreground"
             >
               {logs.join("\n")}
             </pre>
