@@ -9,13 +9,16 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Cpu,
   Download,
   FileAudio,
+  GitCompareArrows,
   Italic,
   Languages,
   Mic,
   Moon,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   Sparkles,
@@ -25,26 +28,28 @@ import {
   Upload,
 } from "lucide-react";
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Chip } from "@/components/app/Chip";
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
+import { LiveSessionErrorFallback } from "@/components/LiveSessionView";
+import { SttProgressText } from "@/components/chat/SttProgressText";
+import { ErrorDetails } from "@/components/app/ErrorDetails";
+import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { IconButton } from "@/components/app/IconButton";
+import { MessageAction, SplitAction, SplitActionDivider, SplitActionPart } from "@/components/app/MessageAction";
+import { NavItem } from "@/components/app/NavItem";
+import { OptionRow } from "@/components/app/OptionRow";
 import { PageBody, PageHeader } from "@/components/app/PageHeader";
 import { SettingsRow, SettingsSection } from "@/components/app/Settings";
 import { StatusBadge } from "@/components/app/StatusBadge";
+import { SwatchPicker } from "@/components/app/SwatchPicker";
 import { TaskCard } from "@/components/app/TaskCard";
+import { VariableChip } from "@/components/app/VariableChip";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -173,6 +178,10 @@ const COPY = {
     closeToTray: "Keep running in the tray",
     closeToTrayDesc: "Closing the window hides it instead of quitting.",
     states: "Empty, error and loading",
+    boundaries: "Error boundaries",
+    crash: "Break this part",
+    repair: "Render it again",
+    backToChat: "Back to chat",
     emptyTitle: "No chats yet",
     emptyDesc: "Start a chat to transcribe, translate or summarize your text.",
     newChat: "New chat",
@@ -193,6 +202,23 @@ const COPY = {
     popDesc: "Gemini 2.5 Flash answers fast and costs little.",
     showToast: "Show toast",
     toastText: "Text copied",
+    patterns: "Chat and list patterns",
+    chipTask: "Correct",
+    chipTask2: "Translate",
+    chipNew: "New task",
+    compare: "Compare with the original",
+    saveWord: "Save as Word",
+    moreFormats: "More formats",
+    navModel: "Model",
+    navUpdates: "Updates",
+    varLanguage: "Language",
+    varInsert: "Insert Language",
+    optPersian: "Persian",
+    optEnglish: "English",
+    swatchLabel: "Colour",
+    swatchTeal: "Teal",
+    swatchAmber: "Amber",
+    swatchRose: "Rose",
     misc: "Other",
     shortcut: "Shortcut",
   },
@@ -273,6 +299,10 @@ const COPY = {
     closeToTray: "اجرا در سینی سیستم",
     closeToTrayDesc: "بستن پنجره آن را پنهان می‌کند و برنامه بسته نمی‌شود.",
     states: "حالت خالی، خطا و بارگذاری",
+    boundaries: "مرزهای خطا",
+    crash: "این بخش را خراب کن",
+    repair: "دوباره نمایش بده",
+    backToChat: "بازگشت به گفتگو",
     emptyTitle: "هنوز گفتگویی ندارید",
     emptyDesc: "یک گفتگو شروع کنید تا متن خود را رونویسی، ترجمه یا خلاصه کنید.",
     newChat: "گفتگوی تازه",
@@ -293,6 +323,23 @@ const COPY = {
     popDesc: "Gemini 2.5 Flash سریع پاسخ می‌دهد و کم‌هزینه است.",
     showToast: "نمایش اعلان",
     toastText: "متن کپی شد",
+    patterns: "الگوهای گفتگو و فهرست",
+    chipTask: "اصلاح",
+    chipTask2: "ترجمه",
+    chipNew: "کار تازه",
+    compare: "مقایسه با متن اصلی",
+    saveWord: "ذخیره به‌صورت Word",
+    moreFormats: "قالب‌های دیگر",
+    navModel: "مدل",
+    navUpdates: "به‌روزرسانی‌ها",
+    varLanguage: "زبان",
+    varInsert: "درج زبان",
+    optPersian: "فارسی",
+    optEnglish: "انگلیسی",
+    swatchLabel: "رنگ",
+    swatchTeal: "سبزآبی",
+    swatchAmber: "کهربایی",
+    swatchRose: "گلی",
     misc: "سایر",
     shortcut: "میان‌بر",
   },
@@ -373,6 +420,10 @@ const COPY = {
     closeToTray: "التشغيل في علبة النظام",
     closeToTrayDesc: "إغلاق النافذة يخفيها بدل إنهاء البرنامج.",
     states: "الحالة الفارغة والخطأ والتحميل",
+    boundaries: "حدود الأخطاء",
+    crash: "عطِّل هذا الجزء",
+    repair: "اعرضه من جديد",
+    backToChat: "العودة إلى المحادثة",
     emptyTitle: "لا توجد محادثات بعد",
     emptyDesc: "ابدأ محادثة لنسخ نصك أو ترجمته أو تلخيصه.",
     newChat: "محادثة جديدة",
@@ -393,6 +444,23 @@ const COPY = {
     popDesc: "Gemini 2.5 Flash سريع ومنخفض التكلفة.",
     showToast: "إظهار إشعار",
     toastText: "تم نسخ النص",
+    patterns: "أنماط المحادثة والقوائم",
+    chipTask: "تصحيح",
+    chipTask2: "ترجمة",
+    chipNew: "مهمة جديدة",
+    compare: "المقارنة بالنص الأصلي",
+    saveWord: "الحفظ بصيغة Word",
+    moreFormats: "صيغ أخرى",
+    navModel: "النموذج",
+    navUpdates: "التحديثات",
+    varLanguage: "اللغة",
+    varInsert: "إدراج اللغة",
+    optPersian: "الفارسية",
+    optEnglish: "الإنجليزية",
+    swatchLabel: "اللون",
+    swatchTeal: "أزرق مخضر",
+    swatchAmber: "كهرماني",
+    swatchRose: "وردي",
     misc: "أخرى",
     shortcut: "اختصار",
   },
@@ -802,6 +870,21 @@ function CardsAlerts({ c }: { c: Copy }) {
 function ProgressKit({ c }: { c: Copy }) {
   return (
     <div className="flex flex-col gap-4">
+      <Row label="Speech-to-text progress line: the model name stays whole in RTL">
+        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <bdi>
+            <SttProgressText p={{ stage: "live", model: "Gemini Transcribe Live 1", state: "listening", percent: 0, mic: true }} />
+          </bdi>
+          <bdi>
+            <SttProgressText
+              p={{ stage: "live", model: "Gemini Transcribe Live 1", state: "listening", percent: 40, waitingSecs: 12 }}
+            />
+          </bdi>
+          <bdi className="text-warning">
+            <SttProgressText p={{ stage: "live", model: "Gemini Transcribe Live 1", state: "retrying", percent: 0, attempt: 2 }} />
+          </bdi>
+        </div>
+      </Row>
       <Row label="Progress: 0 · 40 · 100 · unknown · tones">
         <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-4">
           <Progress value={0} />
@@ -890,6 +973,81 @@ function States({ c }: { c: Copy }) {
   );
 }
 
+function ConfirmDemo({ c, defaultOpen }: { c: Copy; defaultOpen: boolean }) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Trash2 />
+        {c.openAlert}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        tone="destructive"
+        icon={<Trash2 />}
+        title={c.alertTitle}
+        description={c.alertDesc}
+        confirmLabel={c.delete}
+        cancelLabel={c.cancel}
+        // Waits a moment so the kit shows the button's loading state.
+        onConfirm={() => new Promise<void>((resolve) => setTimeout(resolve, 800))}
+      />
+    </>
+  );
+}
+
+/** The question before a recording is thrown away, with a 47-minute sample. */
+function DiscardRecordingDemo({ defaultOpen }: { defaultOpen: boolean }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Trash2 />
+        {t("stt.record.discard")}
+      </Button>
+      <DiscardRecordingDialog
+        open={open}
+        onOpenChange={setOpen}
+        seconds={47 * 60}
+        onConfirm={() => new Promise<void>((resolve) => setTimeout(resolve, 800))}
+      />
+    </>
+  );
+}
+
+function Boom(): React.ReactNode {
+  throw new Error("Sample render error from the UI Kit");
+}
+
+function Boundaries({ c }: { c: Copy }) {
+  const [broken, setBroken] = React.useState(false);
+  const sample = { error: new Error("Sample render error from the UI Kit") };
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="flex rounded-lg border border-dashed border-border">
+        <SectionErrorFallback {...sample} onBack={() => toast(c.backToChat)} />
+      </div>
+      <div className="flex flex-col gap-4">
+        <MessageErrorCard {...sample} />
+        <div className="flex rounded-lg border border-dashed border-border">
+          <LiveSessionErrorFallback {...sample} />
+        </div>
+        <ErrorDetails error="not_found: `agy` was not found in PATH. Install the Antigravity CLI or enter its full path in Settings." />
+        <ErrorBoundary resetKeys={[broken]} fallback={(caught) => <MessageErrorCard {...caught} />}>
+          {broken ? <Boom /> : null}
+        </ErrorBoundary>
+        <Row>
+          <Button variant="outline" onClick={() => setBroken((b) => !b)}>
+            {broken ? c.repair : c.crash}
+          </Button>
+        </Row>
+      </div>
+    </div>
+  );
+}
+
 function Overlays({ c, open }: { c: Copy; open: string | null }) {
   return (
     <Row>
@@ -918,27 +1076,8 @@ function Overlays({ c, open }: { c: Copy; open: string | null }) {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog defaultOpen={open === "alert"}>
-        <AlertDialogTrigger asChild>
-          <Button variant="outline">
-            <Trash2 />
-            {c.openAlert}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{c.alertTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{c.alertDesc}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{c.cancel}</AlertDialogCancel>
-            <AlertDialogAction variant="destructive">
-              <Trash2 />
-              {c.delete}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDemo c={c} defaultOpen={open === "alert"} />
+      <DiscardRecordingDemo defaultOpen={open === "discard"} />
 
       <DropdownMenu defaultOpen={open === "menu"} modal={false}>
         <DropdownMenuTrigger asChild>
@@ -993,6 +1132,96 @@ function Overlays({ c, open }: { c: Copy; open: string | null }) {
         {c.showToast}
       </Button>
     </Row>
+  );
+}
+
+function Patterns({ c }: { c: Copy }) {
+  const [task, setTask] = React.useState("a");
+  const [compare, setCompare] = React.useState(true);
+  const [nav, setNav] = React.useState("model");
+  const [option, setOption] = React.useState("fa");
+  const [swatch, setSwatch] = React.useState("teal");
+  return (
+    <div className="flex flex-col gap-4">
+      <Row label="Chip (quiet, primary, outline choices)">
+        <Chip>
+          <Languages />
+          {c.chipTask2}
+        </Chip>
+        <Chip tone="primary">
+          <Plus />
+          {c.chipNew}
+        </Chip>
+        <div role="tablist" className="flex gap-2">
+          <Chip tone="outline" role="tab" aria-selected={task === "a"} onClick={() => setTask("a")}>
+            {c.chipTask}
+          </Chip>
+          <Chip tone="outline" role="tab" aria-selected={task === "b"} onClick={() => setTask("b")}>
+            {c.chipTask2}
+          </Chip>
+        </div>
+      </Row>
+      <Row label="MessageAction · SplitAction (actions under an answer)">
+        <MessageAction label={c.copy}>
+          <Copy />
+        </MessageAction>
+        <MessageAction label={c.compare} active={compare} onClick={() => setCompare((v) => !v)}>
+          <GitCompareArrows />
+        </MessageAction>
+        <SplitAction>
+          <SplitActionPart aria-label={c.saveWord} onClick={() => toast(c.saveWord)}>
+            <Download />
+          </SplitActionPart>
+          <SplitActionDivider />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SplitActionPart aria-label={c.moreFormats} className="px-1">
+                <ChevronDown />
+              </SplitActionPart>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem>{c.saveWord}</DropdownMenuItem>
+              <DropdownMenuItem>{c.export}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SplitAction>
+      </Row>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Row label="NavItem">
+          <nav className="flex w-48 flex-col gap-1">
+            <NavItem icon={<Cpu />} active={nav === "model"} onClick={() => setNav("model")}>
+              {c.navModel}
+            </NavItem>
+            <NavItem icon={<RefreshCw />} dot active={nav === "updates"} onClick={() => setNav("updates")}>
+              {c.navUpdates}
+            </NavItem>
+          </nav>
+        </Row>
+        <Row label="OptionRow">
+          <div role="radiogroup" aria-label={c.varLanguage} className="flex w-48 flex-col gap-1">
+            {(["fa", "en"] as const).map((id) => (
+              <OptionRow key={id} selected={option === id} onClick={() => setOption(id)}>
+                <span>{id === "fa" ? c.optPersian : c.optEnglish}</span>
+                {option === id && <Check className="size-4 text-primary" />}
+              </OptionRow>
+            ))}
+          </div>
+        </Row>
+        <Row label="VariableChip · SwatchPicker">
+          <VariableChip label={c.varLanguage} token="{{language}}" hint={c.varInsert} onInsert={() => toast(c.varInsert)} />
+          <SwatchPicker
+            label={c.swatchLabel}
+            value={swatch}
+            onChange={setSwatch}
+            swatches={[
+              { id: "teal", label: c.swatchTeal, className: "bg-primary" },
+              { id: "amber", label: c.swatchAmber, className: "bg-warning" },
+              { id: "rose", label: c.swatchRose, className: "bg-destructive" },
+            ]}
+          />
+        </Row>
+      </div>
+    </div>
   );
 }
 
@@ -1085,8 +1314,14 @@ export default function UiKit() {
             <Section title={c.states} className="p-0 border-0 bg-transparent">
               <States c={c} />
             </Section>
+            <Section title={c.boundaries}>
+              <Boundaries c={c} />
+            </Section>
             <Section title={c.overlays}>
               <Overlays c={c} open={open} />
+            </Section>
+            <Section title={c.patterns}>
+              <Patterns c={c} />
             </Section>
             <Section title={c.misc}>
               <Misc c={c} />

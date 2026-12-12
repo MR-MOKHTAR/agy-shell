@@ -56,7 +56,7 @@ const initialLang = readStoredLang();
 void i18n.use(initReactI18next).init({
   resources,
   lng: initialLang,
-  fallbackLng: "fa",
+  fallbackLng: "en",
   defaultNS: "translation",
   interpolation: {
     escapeValue: false,

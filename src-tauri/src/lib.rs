@@ -1,5 +1,6 @@
 mod agy;
 mod export;
+mod files;
 mod install;
 mod pty;
 mod skills;
@@ -48,6 +49,8 @@ pub fn run() {
             agy::write_text_file,
             agy::file_info,
             export::export_docx,
+            files::open_file,
+            files::reveal_file,
             export::export_text,
             export::temp_export_path,
             export::pdf::export_pdf,

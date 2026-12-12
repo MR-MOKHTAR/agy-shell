@@ -5,9 +5,10 @@ import { Trans, useTranslation } from "react-i18next";
 import { AgySetupCard } from "@/components/AgySetupCard";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { formatQuickActionLabel, UserMessage } from "@/components/chat/UserMessage";
+import { ErrorBoundary, MessageErrorCard } from "@/components/app/ErrorBoundary";
 import { IconButton } from "@/components/app/IconButton";
 import { Composer } from "@/components/Composer";
-import { LiveSessionView } from "@/components/LiveSessionView";
+import { LiveSessionErrorFallback, LiveSessionView } from "@/components/LiveSessionView";
 import { Logo } from "@/components/TaskIcon";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -15,7 +16,7 @@ import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useStickToBottom } from "@/hooks/useStickToBottom";
 import i18n, { isRtlLang } from "@/i18n";
 import { inTauri } from "@/lib/agy";
-import { fa } from "@/lib/rtl";
+import { fa, formatDate } from "@/lib/rtl";
 import { focusInput, useActiveSession, useApp, type ChatMessage } from "@/lib/store";
 import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
@@ -27,12 +28,6 @@ function dayKey(ts: number): string {
   return new Date(ts).toDateString();
 }
 
-function dateLocale(lang: string): string {
-  if (lang.startsWith("en")) return "en-US";
-  if (lang.startsWith("ar")) return "ar";
-  return "fa-IR";
-}
-
 function dayLabel(ts: number, lang: string): string {
   const d = new Date(ts);
   const now = new Date();
@@ -40,16 +35,7 @@ function dayLabel(ts: number, lang: string): string {
   const y = new Date(now);
   y.setDate(now.getDate() - 1);
   if (d.toDateString() === y.toDateString()) return i18n.t("sidebar.timeGroups.yesterday");
-  try {
-    return new Intl.DateTimeFormat(dateLocale(lang), {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(d);
-  } catch {
-    return d.toLocaleDateString();
-  }
+  return formatDate(d, { weekday: true, lang });
 }
 
 const DaySeparator = memo(function DaySeparator({ ts }: { ts: number }) {
@@ -107,11 +93,13 @@ const Messages = memo(function Messages({
     return (
       <Fragment key={m.id}>
         {newDay && <DaySeparator ts={m.timestamp} />}
-        {m.role === "user" ? (
-          <UserMessage sessionId={sessionId} msg={m} onJumpToMessage={onJumpToMessage} />
-        ) : (
-          <AssistantMessage sessionId={sessionId} msg={m} isLatest={i === messages.length - 1} />
-        )}
+        <ErrorBoundary resetKeys={[m]} fallback={(caught) => <MessageErrorCard {...caught} />}>
+          {m.role === "user" ? (
+            <UserMessage sessionId={sessionId} msg={m} onJumpToMessage={onJumpToMessage} />
+          ) : (
+            <AssistantMessage sessionId={sessionId} msg={m} isLatest={i === messages.length - 1} />
+          )}
+        </ErrorBoundary>
       </Fragment>
     );
   });
@@ -246,6 +234,7 @@ const UserMessagesNav = memo(function UserMessagesNav({
           return (
             <Tooltip key={msg.id}>
               <TooltipTrigger asChild>
+                {/* ui-lint-allow: a 16px jump-to-message dot on the side rail, smaller than any kit control */}
                 <button
                   type="button"
                   aria-label={t("chat.nav.jumpToAria", { n: fa(idx + 1), label })}
@@ -260,8 +249,8 @@ const UserMessagesNav = memo(function UserMessagesNav({
                     className={cn(
                       "rounded-full transition-colors duration-200",
                       isActive
-                        ? "size-2 bg-primary"
-                        : "size-1.5 bg-muted-foreground/40 group-hover/dot:bg-muted-foreground",
+                        ? "size-3 bg-primary"
+                        : "size-2 bg-muted-foreground/40 group-hover/dot:bg-muted-foreground",
                     )}
                   />
                 </button>
@@ -341,6 +330,7 @@ function useLiveMicMessage(): ChatMessage | null {
 }
 
 export function ChatView() {
+  const { t } = useTranslation();
   const session = useActiveSession();
   const liveMic = useLiveMicMessage();
   const messages = session?.messages ?? [];
@@ -411,11 +401,14 @@ export function ChatView() {
       if (!container) return false;
       const target = container.querySelector<HTMLElement>(`[data-msg-id="${CSS.escape(msgId)}"]`);
       if (!target) return false;
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-      target.animate(
-        [{ transform: "scale(1)" }, { transform: "scale(1.012)" }, { transform: "scale(1)" }],
-        { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-      );
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      if (!reduceMotion) {
+        target.animate(
+          [{ transform: "scale(1)" }, { transform: "scale(1.012)" }, { transform: "scale(1)" }],
+          { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
       return true;
     },
     [scrollRef],
@@ -467,7 +460,7 @@ export function ChatView() {
 
   if (!session || !messages.length) {
     return (
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <section aria-label={t("chat.viewAria")} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-section p-page">
           <div className="flex flex-col items-center gap-3 text-center">
             <Logo className="size-12 rounded-lg" />
@@ -483,7 +476,7 @@ export function ChatView() {
           <EmptyChatSetupNotice />
           <Composer large />
         </div>
-      </main>
+      </section>
     );
   }
 
@@ -491,13 +484,24 @@ export function ChatView() {
     <>
       {/* While a recording is written live, only that work is shown. The chat stays mounted
           underneath so its scroll position and state survive. */}
-      {liveMic && <LiveSessionView msg={liveMic} />}
-    <main className={cn("flex min-h-0 flex-1 flex-col", liveMic && "hidden")}>
+      {liveMic && (
+        <ErrorBoundary resetKeys={[liveMic]} fallback={(caught) => <LiveSessionErrorFallback {...caught} />}>
+          <LiveSessionView msg={liveMic} />
+        </ErrorBoundary>
+      )}
+    <section aria-labelledby="chat-view-title" className={cn("flex min-h-0 flex-1 flex-col", liveMic && "hidden")}>
+      <h1 id="chat-view-title" className="sr-only" dir="auto">
+        {session.title || t("chat.viewAria")}
+      </h1>
       <div className="relative flex min-h-0 flex-1">
         <div
           ref={scrollRef}
           data-scroll-area
-          className="min-h-0 flex-1 overflow-y-auto px-page scroll-gutter-stable"
+          // The jump dots sit at the inline end; keep the messages clear of them.
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto px-page scroll-gutter-stable",
+            userMessages.length > 0 && "pe-12",
+          )}
         >
           {/* same column as the composer below: padding outside the max width */}
           <div ref={contentRef} className="mx-auto flex w-full max-w-3xl flex-col gap-section py-page">
@@ -516,7 +520,7 @@ export function ChatView() {
       </div>
 
       <ComposerDock atBottom={atBottom} scrollToBottom={scrollToBottom} />
-    </main>
+    </section>
     </>
   );
 }

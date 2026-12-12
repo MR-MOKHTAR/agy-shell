@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "AgyShell — دستیار هوشمند متن و گفتار",
+        "title": "AgyShell",
         "width": 1240,
         "height": 800,
         "minWidth": 960,
@@ -21,7 +21,7 @@
         "center": true,
         "dragDropEnabled": true,
         "decorations": false,
-        "backgroundColor": "#0d1117"
+        "backgroundColor": "#0e100f"
       }
     ],
     "security": {

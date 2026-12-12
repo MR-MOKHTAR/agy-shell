@@ -25,7 +25,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SizedSample};
@@ -42,6 +42,10 @@ const WORK_RATE: u32 = 48_000;
 const FRAME: usize = 480;
 /// One reporting block: 100 ms at 16 kHz.
 const BLOCK: usize = 1_600;
+/// A microphone that delivers nothing for this long while not paused is reported as silent: a
+/// USB device unplugged under PipeWire or a Bluetooth headset switching profile often stops
+/// sending without any error.
+const NO_AUDIO_AFTER: Duration = Duration::from_secs(3);
 
 /// What the webview hears about a recording, in order.
 #[derive(Clone, Serialize)]
@@ -49,8 +53,17 @@ const BLOCK: usize = 1_600;
 pub enum RecEvent {
     /// Every 100 ms: the block's RMS and peak (0..1) and whether it sounds like speech.
     Level { rms: f32, peak: f32, speech: bool },
-    /// The microphone failed.
-    Error { message: String },
+    /// The microphone or the file failed: `device_lost` (the system reported an error),
+    /// `no_audio` (nothing arrived for a few seconds) or `write_failed`. `detail` is the raw
+    /// text, in English.
+    Error { code: String, detail: String },
+}
+
+/// Where a recording's events go.
+type Emit = Arc<dyn Fn(RecEvent) + Send + Sync>;
+
+fn rec_error(code: &str, detail: impl Into<String>) -> RecEvent {
+    RecEvent::Error { code: code.into(), detail: detail.into() }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -153,7 +166,10 @@ pub fn start(
     let (stop_tx, stop_rx) = mpsc::channel::<()>();
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(String, u32), String>>();
     let device_name = opts.device.clone().filter(|d| !d.trim().is_empty());
-    let capture_events = events.clone();
+    let emit: Emit = Arc::new(move |ev| {
+        let _ = events.send(ev);
+    });
+    let capture_events = emit.clone();
     let spawned = std::thread::Builder::new()
         .name("agyshell-rec-capture".into())
         .spawn(move || match open_stream(device_name.as_deref(), audio_tx, capture_events) {
@@ -193,7 +209,7 @@ pub fn start(
     let dsp = DspOptions { denoise: opts.denoise, auto_gain: opts.auto_gain };
     let worker = std::thread::Builder::new()
         .name("agyshell-rec-worker".into())
-        .spawn(move || run_worker(file, worker_path, audio_rx, rate, worker_paused, dsp, events, tap))
+        .spawn(move || run_worker(file, worker_path, audio_rx, rate, worker_paused, dsp, emit, tap, NO_AUDIO_AFTER))
         .map_err(|e| {
             let _ = stop_tx.send(());
             e.to_string()
@@ -213,7 +229,7 @@ type CaptureStream = (cpal::Stream, String, u32);
 fn open_stream(
     name: Option<&str>,
     tx: mpsc::Sender<Vec<f32>>,
-    events: Channel<RecEvent>,
+    events: Emit,
 ) -> Result<CaptureStream, String> {
     let host = cpal::default_host();
     let device = match name {
@@ -230,9 +246,7 @@ fn open_stream(
     let rate = supported.sample_rate().0;
     let format = supported.sample_format();
     let config: cpal::StreamConfig = supported.into();
-    let on_err = move |e: cpal::StreamError| {
-        let _ = events.send(RecEvent::Error { message: e.to_string() });
-    };
+    let on_err = move |e: cpal::StreamError| events(rec_error("device_lost", e.to_string()));
     let stream = match format {
         cpal::SampleFormat::F32 => build::<f32>(&device, &config, channels, tx, on_err),
         cpal::SampleFormat::I16 => build::<i16>(&device, &config, channels, tx, on_err),
@@ -389,6 +403,9 @@ struct Chain {
     decimate_phase: usize,
     /// Slow-moving estimate of the background level, for the speech flag.
     floor: f32,
+    /// With noise reduction on: the highest RNNoise speech probability since the last
+    /// [`Chain::take_voice`].
+    voice: Option<f32>,
 }
 
 impl Chain {
@@ -405,6 +422,7 @@ impl Chain {
             denoised: vec![0.0; FRAME],
             decimate_phase: 0,
             floor: 0.0,
+            voice: None,
         }
     }
 
@@ -426,7 +444,9 @@ impl Chain {
         let mut speech_prob: Option<f32> = None;
         if let Some(dn) = self.denoise.as_mut() {
             let scaled: Vec<f32> = self.frame.iter().map(|x| x * 32767.0).collect();
-            speech_prob = Some(dn.process_frame(&mut self.denoised, &scaled));
+            let p = dn.process_frame(&mut self.denoised, &scaled);
+            speech_prob = Some(p);
+            self.voice = Some(self.voice.map_or(p, |v| v.max(p)));
             for (dst, src) in self.frame.iter_mut().zip(self.denoised.iter()) {
                 *dst = src / 32767.0;
             }
@@ -448,6 +468,12 @@ impl Chain {
             }
             self.decimate_phase = (self.decimate_phase + 1) % 3;
         }
+    }
+
+    /// RNNoise's verdict on the audio since the last call: the highest speech probability of its
+    /// frames, or `None` without noise reduction.
+    fn take_voice(&mut self) -> Option<f32> {
+        self.voice.take()
     }
 
     fn track_floor(&mut self, rms: f32) {
@@ -531,6 +557,11 @@ fn is_speech(rms: f32, floor: &mut f32) -> bool {
     rms > (*floor * 2.5).max(0.006)
 }
 
+/// The speech flag of a block: RNNoise's probability when noise reduction ran, else loudness.
+fn speech_flag(voice: Option<f32>, loud: bool) -> bool {
+    voice.map_or(loud, |p| p > 0.5)
+}
+
 /// Hands a block to the live transcription, if there is one. A run that has ended no longer
 /// listens; that is fine.
 fn to_tap(tap: &Option<mpsc::Sender<Input>>, block: &[i16], speech: bool, rms: f32) {
@@ -549,8 +580,9 @@ fn run_worker(
     in_rate: u32,
     paused: Arc<AtomicBool>,
     dsp: DspOptions,
-    events: Channel<RecEvent>,
+    events: Emit,
     tap: Option<mpsc::Sender<Input>>,
+    no_audio_after: Duration,
 ) -> Result<Summary, String> {
     let mut wav = Wav::new(file).map_err(|e| e.to_string())?;
     let mut chain = Chain::new(in_rate, dsp);
@@ -559,6 +591,11 @@ fn run_worker(
     let mut was_paused = false;
     let mut floor = 0.0f32;
     let mut write_err: Option<String> = None;
+    // The watchdog: when the last audio came, and whether its silence was reported.
+    let mut last_audio = Instant::now();
+    let mut silence_reported = false;
+    // With noise reduction on, RNNoise's speech probability for the block being filled.
+    let mut block_voice: Option<f32> = None;
 
     loop {
         let chunk = match rx.recv_timeout(Duration::from_millis(250)) {
@@ -581,26 +618,44 @@ fn run_worker(
                 block.clear();
             }
         }
-        let Some(chunk) = chunk else { continue };
         if p {
+            // A paused microphone owes nothing; the wait starts again on resume.
+            last_audio = Instant::now();
             continue;
         }
+        let Some(chunk) = chunk else {
+            if !silence_reported && last_audio.elapsed() >= no_audio_after {
+                silence_reported = true;
+                let secs = last_audio.elapsed().as_secs_f32();
+                events(rec_error("no_audio", format!("no audio from the microphone for {secs:.1} s")));
+            }
+            continue;
+        };
+        last_audio = Instant::now();
+        silence_reported = false;
         out.clear();
         chain.process(&chunk, &mut out);
+        if let Some(p) = chain.take_voice() {
+            block_voice = Some(block_voice.map_or(p, |v| v.max(p)));
+        }
         if write_err.is_none()
             && let Err(e) = wav.write(&out)
         {
             let msg = format!("{}: {e}", path.display());
-            let _ = events.send(RecEvent::Error { message: msg.clone() });
+            events(rec_error("write_failed", msg.clone()));
             write_err = Some(msg);
         }
         for &s in &out {
             block.push(s);
             if block.len() == BLOCK {
                 let (rms, peak) = levels(&block);
-                let speech = is_speech(rms, &mut floor);
-                let _ = events.send(RecEvent::Level { rms, peak, speech });
-                to_tap(&tap, &block, speech, rms);
+                let loud = is_speech(rms, &mut floor);
+                // RNNoise tells a voice from a fan or traffic better than loudness does, so with
+                // noise reduction on it decides the speech flag (and with it the silence stop).
+                // The live run keeps the loudness rule, which its sessions were tuned on.
+                let speech = speech_flag(block_voice.take(), loud);
+                events(RecEvent::Level { rms, peak, speech });
+                to_tap(&tap, &block, loud, rms);
                 block.clear();
             }
         }
@@ -694,6 +749,87 @@ mod tests {
         let h = Wav::header(16_000);
         assert_eq!(&h[0..4], b"RIFF");
         assert_eq!(u32::from_le_bytes(h[40..44].try_into().unwrap()), 32_000);
+    }
+
+    /// Runs a worker on a fake microphone and returns the error codes it reported.
+    fn watch(feed: impl FnOnce(&mpsc::Sender<Vec<f32>>, &AtomicBool)) -> Vec<String> {
+        let path = std::env::temp_dir().join(format!(
+            "agyshell-watchdog-{}-{}.wav",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let file = File::create(&path).unwrap();
+        let (tx, rx) = mpsc::channel::<Vec<f32>>();
+        let codes = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let seen = codes.clone();
+        let emit: Emit = Arc::new(move |ev| {
+            if let RecEvent::Error { code, .. } = ev {
+                seen.lock().unwrap().push(code);
+            }
+        });
+        let paused = Arc::new(AtomicBool::new(false));
+        let dsp = DspOptions { denoise: false, auto_gain: false };
+        let (worker_path, worker_paused) = (path.clone(), paused.clone());
+        let h = std::thread::spawn(move || {
+            run_worker(file, worker_path, rx, 48_000, worker_paused, dsp, emit, None, Duration::from_millis(300))
+        });
+        feed(&tx, &paused);
+        drop(tx);
+        let summary = h.join().unwrap().unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert!(summary.duration_secs >= 0.0);
+        let out = codes.lock().unwrap().clone();
+        out
+    }
+
+    #[test]
+    fn watchdog_reports_a_microphone_that_stops_sending() {
+        let codes = watch(|tx, _| {
+            tx.send(vec![0.0; 4_800]).unwrap();
+            std::thread::sleep(Duration::from_millis(900));
+        });
+        // Once, not every 250 ms.
+        assert_eq!(codes, ["no_audio"]);
+    }
+
+    #[test]
+    fn speech_flag_follows_rnnoise_when_noise_reduction_runs() {
+        // Loud noise that RNNoise calls not-speech is not speech; a quiet voice it hears is.
+        assert!(!speech_flag(Some(0.1), true));
+        assert!(speech_flag(Some(0.9), false));
+        // Without noise reduction the loudness rule decides.
+        assert!(speech_flag(None, true));
+        assert!(!speech_flag(None, false));
+    }
+
+    #[test]
+    fn chain_reports_voice_only_with_noise_reduction() {
+        let silence = vec![0.0f32; 4_800];
+        let mut out = Vec::new();
+        let mut plain = Chain::new(48_000, DspOptions { denoise: false, auto_gain: false });
+        plain.process(&silence, &mut out);
+        assert_eq!(plain.take_voice(), None);
+        let mut dn = Chain::new(48_000, DspOptions { denoise: true, auto_gain: false });
+        dn.process(&silence, &mut out);
+        let p = dn.take_voice().expect("RNNoise ran");
+        assert!(p < 0.5, "silence is not speech: {p}");
+        assert_eq!(dn.take_voice(), None, "taking resets it");
+    }
+
+    #[test]
+    fn watchdog_is_quiet_while_audio_flows_or_paused() {
+        let codes = watch(|tx, paused| {
+            for _ in 0..8 {
+                tx.send(vec![0.0; 4_800]).unwrap();
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            paused.store(true, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(900));
+            paused.store(false, Ordering::SeqCst);
+            tx.send(vec![0.0; 4_800]).unwrap();
+            std::thread::sleep(Duration::from_millis(100));
+        });
+        assert!(codes.is_empty(), "{codes:?}");
     }
 
     #[test]

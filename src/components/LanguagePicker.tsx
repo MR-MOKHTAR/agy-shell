@@ -1,3 +1,4 @@
+import { OptionRow } from "@/components/app/OptionRow";
 import { Check, ChevronDown } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -62,17 +63,15 @@ function LanguageSection({
         }}
         className="mb-1 h-control-sm"
       />
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1">
         {LANGUAGES.map((lang) => {
           const on = lang === value;
           const code = LANGUAGE_CODE_BY_VALUE[lang];
           const label = code ? t(`languages.${code}`) : lang;
           return (
-            <button
+            <OptionRow
               key={lang}
-              type="button"
-              role="radio"
-              aria-checked={on}
+              selected={on}
               onClick={() => {
                 pickedRef.current = true;
                 dirtyRef.current = false;
@@ -80,10 +79,6 @@ function LanguageSection({
                 onChange(lang);
                 onPicked();
               }}
-              className={cn(
-                "flex min-h-control-sm w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-start transition-colors duration-150 ease-out outline-none hover:bg-accent focus-visible:bg-accent active:bg-accent/70",
-                on && "bg-primary/10",
-              )}
             >
               <span
                 dir="auto"
@@ -92,7 +87,7 @@ function LanguageSection({
                 {label}
               </span>
               {on && <Check className="size-4 shrink-0 text-primary" />}
-            </button>
+            </OptionRow>
           );
         })}
       </div>

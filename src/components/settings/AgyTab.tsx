@@ -1,3 +1,4 @@
+import { SettingsRow } from "@/components/app/Settings";
 import {
   AlertTriangle,
   ArrowUpCircle,
@@ -11,17 +12,19 @@ import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { AgySetupCard } from "@/components/AgySetupCard";
-import { PageHeader, Row } from "@/components/settings/shared";
+import { PageHeader } from "@/components/settings/shared";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { useAgyStatus } from "@/hooks/use-agy-status";
-import { inTauri } from "@/lib/agy";
+import { agyPathLabel, inTauri } from "@/lib/agy";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { ErrorDetails } from "@/components/app/ErrorDetails";
 
 function MaybeDisabledTooltip({
   disabled,
@@ -128,13 +131,13 @@ export function AgyTab({ open }: { open: boolean }) {
         )}
       >
         {checking ? (
-          <Spinner className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+          <Spinner className="size-5 shrink-0 text-muted-foreground" />
         ) : ok && !notSignedIn ? (
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" />
+          <CheckCircle2 className="size-5 shrink-0 text-success" />
         ) : notSignedIn ? (
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" />
+          <AlertTriangle className="size-5 shrink-0 text-warning" />
         ) : (
-          <XCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
+          <XCircle className="size-5 shrink-0 text-destructive" />
         )}
         <div className="min-w-0 flex-1 space-y-1">
           <div className="text-sm font-semibold">
@@ -200,15 +203,18 @@ export function AgyTab({ open }: { open: boolean }) {
             </div>
           )}
           {info?.path && (
-            <div className="truncate text-xs text-muted-foreground" title={info.path}>
+            <div
+              className="truncate text-xs text-muted-foreground"
+              title={agyPathLabel(info.path)} // ui-lint-allow: whole path of a truncated line
+            >
               {t("header.status.pathLabel")}{" "}
               <bdi dir="ltr" className="font-mono">
-                {info.path}
+                {agyPathLabel(info.path)}
               </bdi>
             </div>
           )}
-          {info?.error && <div className="text-xs leading-5 whitespace-pre-wrap text-destructive">{info.error}</div>}
-          <p className="pt-1 text-xs leading-5 text-muted-foreground">{t("settings.agy.greenHint")}</p>
+          {info?.error && <ErrorDetails error={info.error} />}
+          <p className="pt-1 text-sm text-muted-foreground">{t("settings.agy.greenHint")}</p>
         </div>
         <Button
           type="button"
@@ -227,28 +233,25 @@ export function AgyTab({ open }: { open: boolean }) {
       {!checking && googleSignedIn && (
         <div className="panel flex flex-wrap items-center gap-4 p-card">
           <div className="grid size-control shrink-0 place-items-center rounded-lg bg-success/10 text-success">
-            <UserCheck className="size-4.5" />
+            <UserCheck className="size-5" />
           </div>
-          <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="text-sm font-semibold text-foreground">{t("settings.agy.account.title")}</div>
             {account?.email ? (
               <>
-                <p className="text-xs leading-5 text-foreground">
+                <p className="text-sm text-foreground">
                   {t("settings.agy.account.signedInWith")}{" "}
                   <bdi dir="ltr" className="select-text font-mono font-medium text-foreground">
                     {account.email}
                   </bdi>
-                  {accountPlan && (
-                    <>
-                      <span className="mx-2 text-muted-foreground">·</span>
-                      <bdi dir="ltr" className="font-medium text-primary">
-                        {accountPlan}
-                      </bdi>
-                    </>
-                  )}
                 </p>
+                {accountPlan && (
+                  <Badge variant="secondary" className="whitespace-nowrap">
+                    <bdi dir="ltr">{accountPlan}</bdi>
+                  </Badge>
+                )}
                 {account.auth_method && (
-                  <p className="text-xs leading-4 text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {account.auth_method.toLowerCase() === "consumer" ? (
                       <Trans
                         i18nKey="settings.agy.account.typeConsumer"
@@ -275,7 +278,7 @@ export function AgyTab({ open }: { open: boolean }) {
                 )}
               </>
             ) : (
-              <p className="text-xs leading-5 text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 <Trans i18nKey="settings.agy.account.connected" components={{ google: <bdi dir="ltr" /> }} />
               </p>
             )}
@@ -300,10 +303,12 @@ export function AgyTab({ open }: { open: boolean }) {
 
       {/* Binary path card */}
       <div className="panel px-card">
-        <Row
+        <SettingsRow
+          flush
+          stacked
           label={t("settings.agy.binLabel")}
           htmlFor="settings-agy-bin"
-          hint={
+          description={
             <Trans
               i18nKey="settings.agy.binHint"
               components={{
@@ -311,30 +316,33 @@ export function AgyTab({ open }: { open: boolean }) {
                 code: (
                   <code
                     dir="ltr"
-                    className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs bidi-isolate"
+                    className="rounded-sm bg-muted px-1 font-mono text-xs bidi-isolate"
                   />
                 ),
               }}
             />
           }
-        >
-          <div className="flex items-center gap-2">
-            <Input
-              id="settings-agy-bin"
-              dir="ltr"
-              value={binDraft}
-              onChange={(e) => setBinDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void applyBin();
-              }}
-              placeholder="agy"
-              className="w-56 font-mono text-xs placeholder:font-sans"
-            />
-            <Button type="button" size="sm" variant="secondary" onClick={() => void applyBin()} disabled={checking}>
-              {t("settings.agy.apply")}
-            </Button>
-          </div>
-        </Row>
+          control={
+            <>
+              <div className="flex w-full max-w-xl items-center gap-2">
+                <Input
+                  id="settings-agy-bin"
+                  dir="ltr"
+                  value={binDraft}
+                  onChange={(e) => setBinDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void applyBin();
+                  }}
+                  placeholder="agy"
+                  className="min-w-0 flex-1 font-mono text-xs placeholder:font-sans"
+                />
+                <Button type="button" size="sm" variant="secondary" onClick={() => void applyBin()} disabled={checking}>
+                  {t("settings.agy.apply")}
+                </Button>
+              </div>
+            </>
+          }
+        />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { AudioLines, ChevronDown, Settings2 } from "lucide-react";
+import { ChevronDown, Cpu, Settings2, Sparkles, SquareTerminal, Zap, type LucideIcon } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -49,6 +49,17 @@ function useMissing(open: boolean): Record<SttEngine, string | null> {
   };
 }
 
+/**
+ * Each engine has its own icon, so the chip never looks like the Transcribe task chip next
+ * to it: agy is a CLI, Gemini Google's model, Groq the fast cloud service, local runs on device.
+ */
+const ENGINE_ICON: Record<SttEngine, LucideIcon> = {
+  agy: SquareTerminal,
+  gemini: Sparkles,
+  groq: Zap,
+  local: Cpu,
+};
+
 /** Composer chip for audio tasks: which engine writes the transcript. */
 export const SttEnginePicker = memo(function SttEnginePicker() {
   const { t } = useTranslation();
@@ -58,12 +69,13 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
   const [open, setOpen] = useState(false);
   const missing = useMissing(open);
   const notReady = !!missing[engine];
+  const EngineIcon = ENGINE_ICON[engine];
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild disabled={busy}>
         <Chip aria-label={t("stt.picker.aria")}>
-          <AudioLines className={cn("size-4", notReady ? "text-warning" : "text-primary")} />
+          <EngineIcon className={cn("size-4", notReady ? "text-warning" : "text-primary")} />
           <span className="truncate text-foreground">{t(`stt.engine.short.${engine}`)}</span>
           <ChevronDown className="size-3 opacity-60" />
         </Chip>
@@ -81,21 +93,25 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
       >
         <DropdownMenuLabel className="ps-2 pb-2 text-xs font-normal text-muted-foreground">{t("stt.picker.heading")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={engine} onValueChange={(v) => updateSttSettings({ engine: v as SttEngine })}>
-          {STT_ENGINES.map((e) => (
-            <DropdownMenuRadioItem key={e} value={e} className="items-start py-2 ps-2">
-              <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
-                <span className="text-sm leading-5 font-medium text-foreground">{t(`stt.picker.title.${e}`)}</span>
-                <span
-                  className={cn(
-                    "text-xs leading-5",
-                    missing[e] ? "text-warning" : "text-muted-foreground",
-                  )}
-                >
-                  {missing[e] ? t(`stt.picker.missing.${missing[e]}` as "stt.picker.missing.no_keys") : t(`stt.picker.about.${e}`)}
+          {STT_ENGINES.map((e) => {
+            const Icon = ENGINE_ICON[e];
+            return (
+              <DropdownMenuRadioItem key={e} value={e} className="items-start py-2 ps-2">
+                <Icon className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-1 text-start">
+                  <span className="text-sm leading-5 font-medium text-foreground">{t(`stt.picker.title.${e}`)}</span>
+                  <span
+                    className={cn(
+                      "text-xs leading-5",
+                      missing[e] ? "text-warning" : "text-muted-foreground",
+                    )}
+                  >
+                    {missing[e] ? t(`stt.picker.missing.${missing[e]}` as "stt.picker.missing.no_keys") : t(`stt.picker.about.${e}`)}
+                  </span>
                 </span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
+              </DropdownMenuRadioItem>
+            );
+          })}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator className="my-2" />
         <DropdownMenuItem onSelect={() => openSettings("stt")} className="py-2 ps-2 text-muted-foreground">

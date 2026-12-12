@@ -1,7 +1,8 @@
+import { SettingsRow } from "@/components/app/Settings";
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { NONE, PageHeader, Row } from "@/components/settings/shared";
+import { NONE, PageHeader } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,6 +10,7 @@ import { useAgyStatus } from "@/hooks/use-agy-status";
 import { EFFORT_LIST } from "@/lib/models";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { ErrorDetails } from "@/components/app/ErrorDetails";
 
 export function ModelTab() {
   const { t } = useTranslation();
@@ -66,39 +68,43 @@ export function ModelTab() {
             </SelectContent>
           </Select>
 
-          {modelsError && <p className="text-xs text-destructive">{modelsError}</p>}
+          {modelsError && <ErrorDetails error={modelsError} />}
         </div>
 
-        <Row
+        <SettingsRow
+          flush
           label={t("settings.model.defaultEffort.label")}
           htmlFor="settings-default-effort"
-          hint={t("settings.model.defaultEffort.hint")}
-        >
-          <Select
-            value={settings.effort || NONE}
-            onValueChange={(v) => updateSettings({ effort: v === NONE ? "" : v })}
-          >
-            <SelectTrigger id="settings-default-effort" className="min-w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              <SelectItem value={NONE}>{t("settings.model.defaultEffort.auto")}</SelectItem>
-              {EFFORT_LIST.map((e) => {
-                const label = e.fa;
-                return (
-                  <SelectItem key={e.key} value={e.key}>
-                    <span>{label}</span>
-                    {label !== e.en && (
-                      <bdi dir="ltr" className="text-xs text-muted-foreground">
-                        {e.en}
-                      </bdi>
-                    )}
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
-        </Row>
+          description={t("settings.model.defaultEffort.hint")}
+          control={
+            <>
+              <Select
+                value={settings.effort || NONE}
+                onValueChange={(v) => updateSettings({ effort: v === NONE ? "" : v })}
+              >
+                <SelectTrigger id="settings-default-effort" className="min-w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  <SelectItem value={NONE}>{t("settings.model.defaultEffort.auto")}</SelectItem>
+                  {EFFORT_LIST.map((e) => {
+                    const label = e.fa;
+                    return (
+                      <SelectItem key={e.key} value={e.key}>
+                        <span>{label}</span>
+                        {label !== e.en && (
+                          <bdi dir="ltr" className="text-xs text-muted-foreground">
+                            {e.en}
+                          </bdi>
+                        )}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </>
+          }
+        />
       </div>
     </div>
   );

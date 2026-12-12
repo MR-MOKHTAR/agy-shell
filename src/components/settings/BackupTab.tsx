@@ -3,16 +3,9 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { PageHeader } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { openJsonFile, saveTextAs } from "@/lib/io";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
@@ -136,48 +129,29 @@ export function BackupTab() {
         </Button>
       </div>
 
-      {/* Confirm restore built-in prompts dialog */}
-      <Dialog open={confirmResetTasksOpen} onOpenChange={setConfirmResetTasksOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t("settings.backup.resetTasks.dialogTitle")}</DialogTitle>
-            <DialogDescription className="leading-6">
-              {t("settings.backup.resetTasks.dialogDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-start">
-            <Button variant="destructive" onClick={handleResetAllTasks}>
-              {t("settings.backup.resetTasks.dialogConfirm")}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmResetTasksOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmResetTasksOpen}
+        onOpenChange={setConfirmResetTasksOpen}
+        icon={<RotateCcw />}
+        tone="destructive"
+        title={t("settings.backup.resetTasks.dialogTitle")}
+        description={t("settings.backup.resetTasks.dialogDescription")}
+        confirmLabel={t("settings.backup.resetTasks.dialogConfirm")}
+        onConfirm={handleResetAllTasks}
+      />
 
-      {/* Confirm reset default settings dialog */}
-      <Dialog open={confirmResetSettingsOpen} onOpenChange={setConfirmResetSettingsOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t("settings.backup.resetSettings.dialogTitle")}</DialogTitle>
-            <DialogDescription className="leading-6">
-              <Trans
-                i18nKey="settings.backup.resetSettings.dialogDescription"
-                components={{ agy: <bdi dir="ltr" /> }}
-              />
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-start">
-            <Button variant="destructive" onClick={handleResetSettings}>
-              {t("settings.backup.resetSettings.dialogConfirm")}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmResetSettingsOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmResetSettingsOpen}
+        onOpenChange={setConfirmResetSettingsOpen}
+        icon={<RotateCcw />}
+        tone="destructive"
+        title={t("settings.backup.resetSettings.dialogTitle")}
+        description={
+          <Trans i18nKey="settings.backup.resetSettings.dialogDescription" components={{ agy: <bdi dir="ltr" /> }} />
+        }
+        confirmLabel={t("settings.backup.resetSettings.dialogConfirm")}
+        onConfirm={handleResetSettings}
+      />
     </div>
   );
 }

@@ -189,7 +189,7 @@ export function AgyInstallPanel({ mode = "install", onFallbackPty }: AgyInstallP
             <code
               dir="ltr"
               className="min-w-0 flex-1 truncate rounded-lg bg-muted px-2 py-2 font-mono text-xs"
-              title={MANUAL_INSTALL_COMMAND}
+              title={MANUAL_INSTALL_COMMAND} // ui-lint-allow: whole command when the line is truncated
             >
               {MANUAL_INSTALL_COMMAND}
             </code>

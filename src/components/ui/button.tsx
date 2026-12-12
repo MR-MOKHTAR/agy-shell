@@ -71,8 +71,16 @@ function Button({
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     >
-      {loading && !asChild && <Spinner aria-hidden />}
-      {children}
+      {asChild ? (
+        // Slot must receive exactly one child element: anything next to `children`
+        // (even a `false` from a conditional) makes radix throw "Slot failed to slot".
+        children
+      ) : (
+        <>
+          {loading && <Spinner aria-hidden />}
+          {children}
+        </>
+      )}
     </Comp>
   )
 }

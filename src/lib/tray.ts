@@ -85,13 +85,12 @@ export function useTray() {
       const action = event.payload;
       if (action === "new_chat") {
         const st = useApp.getState();
-        if (st.settingsOpen) st.set({ settingsOpen: false });
         st.newChat();
       } else if (action === "settings") {
         const { info, update } = useAgyStatus.getState();
         const agyOk = !!info?.version && !info.error;
         const updateAvailable = agyOk && !!update?.available;
-        useApp.getState().openSettings(updateAvailable ? "agy" : "model");
+        useApp.getState().openSettings(updateAvailable ? "agy" : undefined);
       } else if (action === "check_update") {
         window.dispatchEvent(new CustomEvent(CHECK_APP_UPDATE_EVENT));
       }

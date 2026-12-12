@@ -1,3 +1,4 @@
+import { Chip } from "@/components/app/Chip";
 import { ArrowUpCircle, Folder, Moon, RefreshCw, RotateCw, Settings, Sun } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -13,12 +14,14 @@ import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/us
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
 import { isRtlLang } from "@/i18n";
+import { agyPathLabel } from "@/lib/agy";
 import { resolveTaskModel } from "@/lib/models";
 import { findQuotaGroupForModel, formatResetRelative, groupRemaining } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
 import { useActiveSession, useActiveTask, useApp } from "@/lib/store";
 import { useResolvedTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { agyErrorMessage } from "@/lib/agyErrors";
 
 type AgyDotStatus = "running" | "checking" | "error" | "unauthenticated" | "exhausted" | "ready";
 
@@ -129,14 +132,9 @@ function AgyStatusDot() {
     <Tooltip onOpenChange={(open) => open && setTooltipNow(Date.now())}>
       <TooltipTrigger asChild>
         {clickable ? (
-          <button
-            type="button"
-            aria-label={ariaLabel}
-            onClick={handleClick}
-            className={hitClass}
-          >
+          <Chip shape="icon" aria-label={ariaLabel} onClick={handleClick} className={hitClass}>
             {dot}
-          </button>
+          </Chip>
         ) : (
           <div role="status" aria-label={ariaLabel} className={hitClass}>
             {dot}
@@ -148,7 +146,7 @@ function AgyStatusDot() {
         align="start"
         collisionPadding={8}
         dir={uiDir}
-        className="max-w-sm flex-col items-start gap-0.5 whitespace-pre-line"
+        className="max-w-sm flex-col items-start gap-1 whitespace-pre-line"
       >
         {status === "running" ? (
           <>
@@ -203,7 +201,7 @@ function AgyStatusDot() {
               <span className="break-all opacity-75">
                 {t("header.status.pathLabel")}{" "}
                 <bdi dir="ltr" className="font-mono">
-                  {info.path}
+                  {agyPathLabel(info.path)}
                 </bdi>
               </span>
             )}
@@ -231,7 +229,7 @@ function AgyStatusDot() {
               <span className="break-all opacity-80">
                 {t("header.status.pathLabel")}{" "}
                 <bdi dir="ltr" className="font-mono">
-                  {info.path}
+                  {agyPathLabel(info.path)}
                 </bdi>
               </span>
             )}
@@ -242,7 +240,7 @@ function AgyStatusDot() {
               <Trans i18nKey="header.status.notFoundTitle" components={{ agy: <bdi dir="ltr" /> }} />
             </span>
             <span className="opacity-85" dir="auto">
-              {info?.error || (
+              {(info?.error && agyErrorMessage(info.error)) || (
                 <Trans i18nKey="header.status.notFoundDetail" components={{ agy: <bdi dir="ltr" /> }} />
               )}
             </span>
@@ -298,8 +296,7 @@ export function AppHeader() {
   const updateSettings = useApp((s) => s.updateSettings);
   const openSettings = useApp((s) => s.openSettings);
   const settingsOpen = useApp((s) => s.settingsOpen);
-  const set = useApp((s) => s.set);
-  const closeSettings = () => set({ settingsOpen: false });
+  const closeSettings = useApp((s) => s.closeSettings);
   const { info, checking, update, check, checkUpdate, loadModels, loadQuota } = useAgyStatus();
   // The header button is the daily notice; Settings always shows the available version.
   const appUpdateVersion = useAppUpdate((s) =>
@@ -321,7 +318,9 @@ export function AppHeader() {
   const showRecheck = !running && !checking && info !== null && !agyOk;
   const updateAvailable = agyOk && !!update?.available;
 
-  const title = session?.title ? (
+  const title = settingsOpen ? (
+    <span className="pointer-events-none truncate text-sm font-medium text-foreground">{t("settings.title")}</span>
+  ) : session?.title ? (
     <>
       {group && (
         <Badge variant="secondary" className="pointer-events-none hidden sm:inline-flex">
@@ -424,7 +423,7 @@ export function AppHeader() {
             side="bottom"
             aria-pressed={settingsOpen}
             onClick={() =>
-              settingsOpen ? closeSettings() : openSettings(updateAvailable ? "updates" : "model")
+              settingsOpen ? closeSettings() : openSettings(updateAvailable ? "updates" : undefined)
             }
             className={cn("relative", settingsOpen && "bg-accent text-foreground")}
           >

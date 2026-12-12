@@ -1,20 +1,12 @@
+import { IconButton } from "@/components/app/IconButton";
 import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { memo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Chip } from "@/components/app/Chip";
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { TaskIcon } from "@/components/TaskIcon";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -105,10 +97,10 @@ export const TaskPicker = memo(function TaskPicker() {
                   </Kbd>
                 )}
                 {!isBuiltinTaskId(item.id) && (
-                  <button
-                    type="button"
-                    title={t("settings.prompts.actions.delete")}
-                    aria-label={t("settings.prompts.actions.delete")}
+                  <IconButton
+                    label={t("settings.prompts.actions.delete")}
+                    side="top"
+                    size="icon-sm"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -116,10 +108,10 @@ export const TaskPicker = memo(function TaskPicker() {
                       setMenuOpen(false);
                       setPendingDelete(item);
                     }}
-                    className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                    className="size-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   >
-                    <Trash2 className="size-4" />
-                  </button>
+                    <Trash2 />
+                  </IconButton>
                 )}
               </DropdownMenuItem>
             );
@@ -139,22 +131,16 @@ export const TaskPicker = memo(function TaskPicker() {
       </DropdownMenu>
 
       {/* Only user-created tasks can be deleted; built-in tasks can only be reset in settings. */}
-      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("settings.prompts.deleteDialog.title", { name: pendingDelete ? taskText(pendingDelete, "name") : "" })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t("settings.prompts.deleteDialog.description")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={confirmDelete}>
-              {t("settings.prompts.deleteDialog.confirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!pendingDelete}
+        onOpenChange={(o) => !o && setPendingDelete(null)}
+        icon={<Trash2 />}
+        tone="destructive"
+        title={t("settings.prompts.deleteDialog.title", { name: pendingDelete ? taskText(pendingDelete, "name") : "" })}
+        description={t("settings.prompts.deleteDialog.description")}
+        confirmLabel={t("settings.prompts.deleteDialog.confirm")}
+        onConfirm={confirmDelete}
+      />
     </>
   );
 });

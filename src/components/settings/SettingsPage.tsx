@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
+import { NavItem } from "@/components/app/NavItem";
 import { AdvancedTab } from "@/components/settings/AdvancedTab";
 import { AgyTab } from "@/components/settings/AgyTab";
 import { AppearanceTab } from "@/components/settings/AppearanceTab";
@@ -27,7 +28,6 @@ import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
 import { isRtlLang } from "@/i18n";
 import { useApp, type SettingsTab } from "@/lib/store";
-import { cn } from "@/lib/utils";
 
 interface TabDef {
   id: SettingsTab;
@@ -52,11 +52,12 @@ export function SettingsPage() {
   const isRtl = isRtlLang(i18n.language);
   const open = useApp((s) => s.settingsOpen);
   const activeTab = useApp((s) => s.settingsTab);
-  const set = useApp((s) => s.set);
+  const closeSettings = useApp((s) => s.closeSettings);
+  const setSettingsTab = useApp((s) => s.setSettingsTab);
   const updateAvailable = useAgyStatus((s) => !!s.info?.version && !s.info.error && !!s.update?.available);
   const currentAppVersion = useAppUpdate((s) => s.currentVersion);
   const availableAppVersion = useAppUpdate((s) => s.availableVersion);
-  const backRef = useRef<HTMLButtonElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (currentAppVersion === null) {
@@ -64,9 +65,10 @@ export function SettingsPage() {
     }
   }, [currentAppVersion]);
 
-  // Move focus into the page when it opens, so the keyboard starts here.
+  // Move focus to the page heading when it opens, so the keyboard and screen readers start
+  // here. (Focusing the Back button opened its tooltip over the heading.)
   useEffect(() => {
-    backRef.current?.focus();
+    rootRef.current?.querySelector<HTMLElement>('[data-slot="page-header"] h1')?.focus();
   }, []);
 
   // Esc closes the page, unless a menu, list or dialog above it takes the key first.
@@ -74,24 +76,24 @@ export function SettingsPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
-      set({ settingsOpen: false });
+      closeSettings();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [set]);
+  }, [closeSettings]);
 
   const appVersion = currentAppVersion || __APP_VERSION__;
-  const close = () => set({ settingsOpen: false });
+  const close = closeSettings;
 
   return (
-    <div className="flex min-h-0 flex-1" aria-label={t("settings.title")} role="region">
+    <div ref={rootRef} className="flex min-h-0 flex-1" aria-label={t("settings.title")} role="region">
       <nav
         aria-label={t("settings.navAria")}
-        className="flex w-56 shrink-0 flex-col gap-1 overflow-y-auto border-e border-border p-2"
+        className="flex w-48 shrink-0 flex-col gap-1 overflow-y-auto border-e border-border p-2"
       >
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button ref={backRef} variant="ghost" size="sm" onClick={close} className="mb-2 justify-start">
+            <Button variant="ghost" size="sm" onClick={close} className="mb-2 justify-start">
               <ArrowLeft className="rtl:rotate-180" />
               {t("settings.close")}
             </Button>
@@ -116,33 +118,26 @@ export function SettingsPage() {
           return (
             <Tooltip key={tab.id}>
               <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => set({ settingsTab: tab.id })}
-                  className={cn(
-                    "flex h-control-sm items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
-                    active
-                      ? "bg-accent font-medium text-foreground [&_svg]:text-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground active:bg-accent/70",
-                  )}
+                <NavItem
+                  active={active}
+                  icon={tab.icon}
+                  dot={
+                    (tab.id === "agy" && updateAvailable) ||
+                    (tab.id === "updates" && (updateAvailable || !!availableAppVersion))
+                  }
+                  onClick={() => setSettingsTab(tab.id)}
                 >
-                  {tab.icon}
-                  <span className="truncate">{label}</span>
-                  {((tab.id === "agy" && updateAvailable) ||
-                    (tab.id === "updates" && (updateAvailable || !!availableAppVersion))) && (
-                    <span aria-hidden="true" className="ms-auto size-2 shrink-0 rounded-full bg-primary" />
-                  )}
-                </button>
+                  {label}
+                </NavItem>
               </TooltipTrigger>
               <TooltipContent side={isRtl ? "left" : "right"}>{hint}</TooltipContent>
             </Tooltip>
           );
         })}
-        <button
-          type="button"
-          onClick={() => set({ settingsTab: "updates" })}
-          className="mt-auto flex w-full flex-col items-start gap-1 rounded-md border-t border-border px-2 py-2 text-start text-xs text-muted-foreground transition-colors duration-150 ease-out outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        <Button
+          variant="ghost"
+          onClick={() => setSettingsTab("updates")}
+          className="mt-auto h-auto w-full flex-col items-start gap-1 rounded-md border-t border-border px-2 py-2 text-start text-xs font-normal whitespace-normal text-muted-foreground"
         >
           <bdi dir="ltr">AgyShell {appVersion}</bdi>
           <span className="font-medium text-primary">
@@ -156,7 +151,7 @@ export function SettingsPage() {
               t("settings.updates.footerCheck")
             )}
           </span>
-        </button>
+        </Button>
       </nav>
 
       {activeTab === "prompts" ? (

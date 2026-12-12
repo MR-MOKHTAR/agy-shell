@@ -46,6 +46,7 @@ import { isApiKeyModeError, isNotSignedInError } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { agyErrorMessage } from "@/lib/agyErrors";
 
 type FlowPhase = "running" | "verifying" | "success" | "failed";
 type LogoutStage =
@@ -576,7 +577,8 @@ export function AgySetupDialog() {
   }, [codeInput, flowPhase]);
 
   const handleStartError = useCallback((err: string) => {
-    setFlowErrorDetail(err);
+    console.error("[AgyShell] setup step failed to start", err);
+    setFlowErrorDetail(agyErrorMessage(err));
     setTerminalExpanded(true);
     setPhase("failed");
   }, []);
@@ -763,7 +765,7 @@ export function AgySetupDialog() {
         <DialogHeader className="flex-row items-start justify-between gap-3 space-y-0">
           <div className="flex min-w-0 items-start gap-4">
             <UpdateIconTile>{flowIcon(kind)}</UpdateIconTile>
-            <div className="min-w-0 space-y-2 pt-0.5">
+            <div className="min-w-0 space-y-2">
               <DialogTitle className="text-base leading-6 font-semibold">
                 {kind === "install" ? (
                   <Trans i18nKey="setup.install.title" components={{ agy: <bdi dir="ltr" /> }} />
@@ -775,7 +777,7 @@ export function AgySetupDialog() {
                   <Trans i18nKey="setup.update.title" components={{ agy: <bdi dir="ltr" /> }} />
                 )}
               </DialogTitle>
-              <DialogDescription className="text-xs leading-5 text-muted-foreground">
+              <DialogDescription>
                 {kind === "install" ? (
                   <Trans i18nKey="setup.install.description" components={{ agy: <bdi dir="ltr" /> }} />
                 ) : kind === "login" ? (
@@ -907,7 +909,7 @@ export function AgySetupDialog() {
             </ol>
 
             {authUrl && (
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   size="sm"

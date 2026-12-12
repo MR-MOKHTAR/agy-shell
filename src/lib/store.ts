@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { toast } from "sonner";
 import i18n from "@/i18n";
 import type { FileAttachment } from "./io";
+import { runGuarded } from "./leaveGuard";
+import { createDebouncedStorage } from "./persistStorage";
+import { evictSessions, slimSessionsForStorage } from "./sessions";
 import { DEFAULT_STT_SETTINGS, normalizeSttSettings, type SttSettings } from "./stt/catalog";
 import type { SttProgress } from "./stt/types";
 import {
@@ -14,20 +18,6 @@ import {
   withBuiltinTasks,
 } from "./tasks";
 
-export type BackgroundId = "github" | "dracula" | "catppuccin" | "nord" | "one" | "neutral";
-
-const VALID_BACKGROUNDS: ReadonlySet<string> = new Set<BackgroundId>([
-  "github",
-  "dracula",
-  "catppuccin",
-  "nord",
-  "one",
-  "neutral",
-]);
-
-function coerceBackgroundId(id?: string): BackgroundId {
-  return id && VALID_BACKGROUNDS.has(id) ? (id as BackgroundId) : "github";
-}
 export type ThemeMode = "light" | "dark" | "system";
 export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
 export type SettingsTab =
@@ -57,7 +47,6 @@ export interface Settings {
   extraArgs: string;
   preamble: string;
   theme: ThemeMode;
-  background: BackgroundId;
   uiScale: number;
   uiLanguage: "fa" | "ar" | "en" | "";
   quickTranslateLanguage: string;
@@ -86,7 +75,6 @@ export const DEFAULT_SETTINGS: Settings = {
   extraArgs: "",
   preamble: DEFAULT_PREAMBLE,
   theme: "system",
-  background: "github",
   uiScale: 100,
   uiLanguage: "",
   quickTranslateLanguage: "",
@@ -161,6 +149,8 @@ export interface ChatMessage {
   notice?: string;
   /** "info" draws the notice as a quiet note instead of a warning. */
   noticeTone?: "info";
+  /** The warning offers to transcribe the whole recording again (a live turn that stopped early). */
+  noticeRetry?: boolean;
 }
 
 export interface ChatSession {
@@ -199,6 +189,14 @@ export function focusInput() {
   requestAnimationFrame(() => tryFocus(1));
 }
 
+/** Below this width the sidebar collapses to its icon rail while Settings is open. */
+export const SETTINGS_RAIL_QUERY = "(max-width: 1099px)";
+
+/** True while Settings is open in a window narrow enough for the icon rail. */
+export function isSettingsRail(s: { settingsOpen: boolean }): boolean {
+  return s.settingsOpen && typeof window !== "undefined" && !!window.matchMedia?.(SETTINGS_RAIL_QUERY).matches;
+}
+
 interface AppState {
   settings: Settings;
   tasks: TaskPreset[];
@@ -211,6 +209,11 @@ interface AppState {
   languages: Record<string, string>;
 
   sidebarOpen: boolean;
+  /**
+   * While Settings is open in a narrow window the sidebar shows as its icon rail; this is
+   * whether the user opened it anyway. Not saved, and the saved `sidebarOpen` stays as it is.
+   */
+  settingsRailOpen: boolean;
   settingsOpen: boolean;
   settingsTab: SettingsTab;
   editingTaskId: string | null;
@@ -236,7 +239,12 @@ interface AppState {
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
+  /** Opens Settings on `tab`, or on the section used last when no tab is given. */
   openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
+  /** Closes Settings, after asking about unsaved changes. */
+  closeSettings: () => void;
+  /** Switches the Settings section, after asking about unsaved changes. */
+  setSettingsTab: (tab: SettingsTab) => void;
 
   newChat: () => void;
   selectSession: (id: string) => void;
@@ -254,13 +262,57 @@ interface AppState {
   patchSession: (id: string, fn: (s: ChatSession) => Partial<ChatSession>) => void;
   patchMessage: (sessionId: string, messageId: string, fn: (m: ChatMessage) => Partial<ChatMessage>) => void;
   deleteExchange: (sessionId: string, assistantMsgId: string) => void;
+  /** Puts back a deleted chat at the place it had in the list. */
+  restoreSession: (session: ChatSession, index: number, makeActive: boolean) => void;
+  /** Puts back deleted messages at the place they had in their chat. */
+  restoreMessages: (sessionId: string, messages: ChatMessage[], index: number) => void;
   setRunning: (running: RunningInfo | null) => void;
 }
 
-const MAX_SESSIONS = 150;
+export const MAX_SESSIONS = 150;
 
-/** Settings keys of the removed batch/library features, dropped from older saved settings. */
+type PersistedState = Pick<AppState, "settings" | "tasks" | "taskId" | "sessions" | "languages" | "sidebarOpen">;
+
+/**
+ * Saved state is written at most every 750 ms, and once more when the window hides or a run
+ * ends, so a streaming answer doesn't turn every word into a full write of every chat.
+ */
+const persistStorage = createDebouncedStorage<PersistedState>({
+  delay: 750,
+  prepare: (state) => ({ ...state, sessions: slimSessionsForStorage(state.sessions) }),
+  onQuotaExceeded: () => {
+    toast.error(i18n.t("common.toasts.storageFull"), {
+      description: i18n.t("common.toasts.storageFullHint"),
+    });
+  },
+  onError: (error, op) => console.error(`Saved state ${op} failed`, error),
+});
+
+/** Writes any pending change to saved state now. */
+export function flushPersist() {
+  persistStorage.flush();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", flushPersist);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPersist();
+  });
+}
+
+function cancelRunningMessages(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((m) =>
+    m.status === "running" ? { ...m, status: "canceled" as const, error: i18n.t("chat.closedBeforeFinish") } : m,
+  );
+}
+
+/**
+ * Settings keys of removed features, dropped from older saved settings: the batch/library
+ * features and the old palette themes (`background`, `backgroundMotion`).
+ */
 const REMOVED_SETTINGS_KEYS = [
+  "background",
+  "backgroundMotion",
   "batchConcurrency",
   "batchDelaySec",
   "batchJitter",
@@ -289,6 +341,7 @@ export const useApp = create<AppState>()(
       languages: {},
 
       sidebarOpen: true,
+      settingsRailOpen: false,
       settingsOpen: false,
       settingsTab: "model",
       editingTaskId: null,
@@ -370,27 +423,52 @@ export const useApp = create<AppState>()(
         focusInput();
       },
 
-      setSidebarOpen: (open) => set({ sidebarOpen: open }),
-      toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-      openSettings: (tab = "model", taskId = null) =>
-        set({ settingsOpen: true, settingsTab: tab, editingTaskId: taskId }),
-
-      newChat: () => {
-        set({ activeSessionId: null, settingsOpen: false });
-        focusInput();
+      setSidebarOpen: (open) => set(isSettingsRail(get()) ? { settingsRailOpen: open } : { sidebarOpen: open }),
+      toggleSidebar: () =>
+        set((s) => (isSettingsRail(s) ? { settingsRailOpen: !s.settingsRailOpen } : { sidebarOpen: !s.sidebarOpen })),
+      openSettings: (tab, taskId = null) => {
+        const s = get();
+        const next = tab ?? s.settingsTab;
+        const apply = () =>
+          set({
+            settingsOpen: true,
+            settingsTab: next,
+            editingTaskId: taskId,
+            ...(s.settingsOpen ? {} : { settingsRailOpen: false }),
+          });
+        if (s.settingsOpen && (next !== s.settingsTab || taskId)) runGuarded(apply);
+        else apply();
       },
 
-      selectSession: (id) =>
-        set((s) => {
-          const sess = s.sessions.find((x) => x.id === id);
-          if (!sess) return {};
-          const taskExists = s.tasks.some((t) => t.id === sess.taskId);
-          return {
-            activeSessionId: id,
-            taskId: taskExists ? sess.taskId : s.taskId,
-            settingsOpen: false,
-          };
+      closeSettings: () => {
+        if (!get().settingsOpen) return;
+        runGuarded(() => set({ settingsOpen: false }));
+      },
+
+      setSettingsTab: (tab) => {
+        if (get().settingsTab === tab) return;
+        runGuarded(() => set({ settingsTab: tab }));
+      },
+
+      newChat: () =>
+        runGuarded(() => {
+          set({ activeSessionId: null, settingsOpen: false });
+          focusInput();
         }),
+
+      selectSession: (id) =>
+        runGuarded(() =>
+          set((s) => {
+            const sess = s.sessions.find((x) => x.id === id);
+            if (!sess) return {};
+            const taskExists = s.tasks.some((t) => t.id === sess.taskId);
+            return {
+              activeSessionId: id,
+              taskId: taskExists ? sess.taskId : s.taskId,
+              settingsOpen: false,
+            };
+          }),
+        ),
 
       renameSession: (id, title) => {
         const clean = title.trim();
@@ -459,7 +537,11 @@ export const useApp = create<AppState>()(
           const exists = s.sessions.some((x) => x.id === session.id);
           const next = exists
             ? s.sessions.map((x) => (x.id === session.id ? session : x))
-            : [session, ...s.sessions].slice(0, MAX_SESSIONS);
+            : evictSessions([session, ...s.sessions], MAX_SESSIONS, [
+                session.id,
+                s.running?.sessionId,
+                s.activeSessionId,
+              ]);
           return { sessions: next };
         }),
 
@@ -497,33 +579,41 @@ export const useApp = create<AppState>()(
         }
       },
 
+      restoreSession: (session, index, makeActive) =>
+        set((s) => {
+          if (s.sessions.some((x) => x.id === session.id)) return {};
+          const restored = { ...session, messages: cancelRunningMessages(session.messages) };
+          const at = Math.max(0, Math.min(index, s.sessions.length));
+          const sessions = [...s.sessions.slice(0, at), restored, ...s.sessions.slice(at)];
+          return {
+            sessions,
+            ...(makeActive ? { activeSessionId: session.id, settingsOpen: false } : {}),
+          };
+        }),
+
+      restoreMessages: (sessionId, messages, index) =>
+        set((s) => ({
+          sessions: s.sessions.map((x) => {
+            if (x.id !== sessionId) return x;
+            const ids = new Set(x.messages.map((m) => m.id));
+            const missing = cancelRunningMessages(messages.filter((m) => !ids.has(m.id)));
+            if (missing.length === 0) return x;
+            const at = Math.max(0, Math.min(index, x.messages.length));
+            return { ...x, messages: [...x.messages.slice(0, at), ...missing, ...x.messages.slice(at)] };
+          }),
+        })),
+
       setRunning: (running) => set({ running }),
     }),
     {
       name: "agyshell-v2",
       version: 8,
+      storage: persistStorage,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return persisted as AppState;
         let next: Partial<AppState> = { ...(persisted as Partial<AppState>) };
         if (next.settings) {
-          const bg = next.settings.background as string | undefined;
-          const coerced = coerceBackgroundId(bg);
-          if (version < 6 || coerced !== bg) {
-            const { backgroundMotion: _dropped, ...rest } = next.settings as Settings & {
-              backgroundMotion?: boolean;
-            };
-            void _dropped;
-            next = {
-              ...next,
-              settings: {
-                ...rest,
-                background: coerced,
-              },
-            };
-          }
-          if (version < 8 && next.settings) {
-            next = { ...next, settings: stripRemovedSettings(next.settings) };
-          }
+          next = { ...next, settings: stripRemovedSettings(next.settings) };
         }
         if (version < 5 && Array.isArray(next.tasks)) {
           next = {
@@ -547,7 +637,7 @@ export const useApp = create<AppState>()(
         }
         return next as AppState;
       },
-      partialize: (s) => ({
+      partialize: (s): PersistedState => ({
         settings: s.settings,
         tasks: s.tasks,
         taskId: s.taskId,
@@ -568,18 +658,13 @@ export const useApp = create<AppState>()(
             ...DEFAULT_SETTINGS,
             ...stripRemovedSettings(p.settings ?? {}),
             ...(isLegacyPreamble(storedPreamble) ? { preamble: DEFAULT_PREAMBLE } : {}),
-            background: coerceBackgroundId(p.settings?.background),
             stt: normalizeSttSettings(p.settings?.stt),
           },
           tasks: mergedTasks,
           taskId: p.taskId && mergedTasks.some((t) => t.id === p.taskId) ? p.taskId : current.taskId,
           sessions: (p.sessions ?? []).map((sess) => ({
             ...sess,
-            messages: sess.messages.map((m) =>
-              m.status === "running"
-                ? { ...m, status: "canceled" as const, error: i18n.t("chat.closedBeforeFinish") }
-                : m,
-            ),
+            messages: cancelRunningMessages(sess.messages),
           })),
         };
       },

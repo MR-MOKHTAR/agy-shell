@@ -1,7 +1,8 @@
+import { SettingsRow } from "@/components/app/Settings";
 import { ArrowUpCircle, CheckCircle2, RefreshCw } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
-import { PageHeader, Row } from "@/components/settings/shared";
+import { PageHeader } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -53,13 +54,13 @@ export function UpdatesTab() {
                 availableAppVersion ? "bg-primary/10 text-primary" : "bg-success/10 text-success",
               )}
             >
-              {availableAppVersion ? <ArrowUpCircle className="size-4.5" /> : <CheckCircle2 className="size-4.5" />}
+              {availableAppVersion ? <ArrowUpCircle className="size-5" /> : <CheckCircle2 className="size-5" />}
             </div>
             <div className="min-w-0">
               <div className="text-sm font-semibold">
                 <Trans i18nKey="settings.advanced.appUpdates.title" components={{ brand: <bdi dir="ltr" /> }} />
               </div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
+              <div className="mt-1 text-sm text-muted-foreground">
                 <Trans
                   i18nKey="settings.advanced.appUpdates.currentVersion"
                   values={{ version: appVersion }}
@@ -106,17 +107,21 @@ export function UpdatesTab() {
           </div>
         </div>
         <div className="divide-y divide-border border-t border-border">
-          <Row
+          <SettingsRow
+            flush
             label={t("settings.advanced.appUpdates.autoCheck.label")}
             htmlFor="settings-app-update-auto"
-            hint={t("settings.advanced.appUpdates.autoCheck.hint")}
-          >
-            <Switch
-              id="settings-app-update-auto"
-              checked={settings.appUpdateAutoCheck}
-              onCheckedChange={(v) => updateSettings({ appUpdateAutoCheck: v })}
-            />
-          </Row>
+            description={t("settings.advanced.appUpdates.autoCheck.hint")}
+            control={
+              <>
+                <Switch
+                  id="settings-app-update-auto"
+                  checked={settings.appUpdateAutoCheck}
+                  onCheckedChange={(v) => updateSettings({ appUpdateAutoCheck: v })}
+                />
+              </>
+            }
+          />
         </div>
       </div>
 
@@ -129,13 +134,13 @@ export function UpdatesTab() {
               agyUpdate ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
             )}
           >
-            {agyUpdate ? <ArrowUpCircle className="size-4.5" /> : <RefreshCw className="size-4.5" />}
+            {agyUpdate ? <ArrowUpCircle className="size-5" /> : <RefreshCw className="size-5" />}
           </div>
           <div className="min-w-0">
             <div className="text-sm font-semibold">
               <Trans i18nKey="settings.updates.agyTitle" components={{ agy: <bdi dir="ltr" /> }} />
             </div>
-            <div className="mt-0.5 text-xs text-muted-foreground">
+            <div className="mt-1 text-sm text-muted-foreground">
               {agyOk ? (
                 <>
                   {t("header.status.versionLabel")}{" "}
