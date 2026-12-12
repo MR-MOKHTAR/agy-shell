@@ -209,12 +209,19 @@ export type LiveEvent =
   | { type: "final"; text: string; paragraph: boolean }
   | { type: "state"; state: string; keyId?: string | null; attempt?: number | null; detail?: string | null }
   | { type: "keyProblem"; keyId: string; kind: "invalid" | "quota" | string; detail: string }
-  | { type: "progress"; sentSecs: number; totalSecs: number };
+  | { type: "progress"; sentSecs: number; totalSecs: number }
+  | { type: "backlog"; secs: number };
 
 export interface LiveResult {
   text: string;
-  /** Set when the run stopped before every word was written. */
+  /** Set when the run stopped before every word was written: Rust's English detail. */
   failure: string | null;
+  /**
+   * What kind of failure: `location`, `invalid_key`, `quota`, `network`, `model_unavailable` or
+   * `unanswered_audio` (with `failureSecs`).
+   */
+  failureCode?: string | null;
+  failureSecs?: number | null;
   durationSecs: number;
 }
 

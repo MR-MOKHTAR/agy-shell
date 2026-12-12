@@ -403,6 +403,9 @@ struct Chain {
     decimate_phase: usize,
     /// Slow-moving estimate of the background level, for the speech flag.
     floor: f32,
+    /// With noise reduction on: the highest RNNoise speech probability since the last
+    /// [`Chain::take_voice`].
+    voice: Option<f32>,
 }
 
 impl Chain {
@@ -419,6 +422,7 @@ impl Chain {
             denoised: vec![0.0; FRAME],
             decimate_phase: 0,
             floor: 0.0,
+            voice: None,
         }
     }
 
@@ -440,7 +444,9 @@ impl Chain {
         let mut speech_prob: Option<f32> = None;
         if let Some(dn) = self.denoise.as_mut() {
             let scaled: Vec<f32> = self.frame.iter().map(|x| x * 32767.0).collect();
-            speech_prob = Some(dn.process_frame(&mut self.denoised, &scaled));
+            let p = dn.process_frame(&mut self.denoised, &scaled);
+            speech_prob = Some(p);
+            self.voice = Some(self.voice.map_or(p, |v| v.max(p)));
             for (dst, src) in self.frame.iter_mut().zip(self.denoised.iter()) {
                 *dst = src / 32767.0;
             }
@@ -462,6 +468,12 @@ impl Chain {
             }
             self.decimate_phase = (self.decimate_phase + 1) % 3;
         }
+    }
+
+    /// RNNoise's verdict on the audio since the last call: the highest speech probability of its
+    /// frames, or `None` without noise reduction.
+    fn take_voice(&mut self) -> Option<f32> {
+        self.voice.take()
     }
 
     fn track_floor(&mut self, rms: f32) {
@@ -545,6 +557,11 @@ fn is_speech(rms: f32, floor: &mut f32) -> bool {
     rms > (*floor * 2.5).max(0.006)
 }
 
+/// The speech flag of a block: RNNoise's probability when noise reduction ran, else loudness.
+fn speech_flag(voice: Option<f32>, loud: bool) -> bool {
+    voice.map_or(loud, |p| p > 0.5)
+}
+
 /// Hands a block to the live transcription, if there is one. A run that has ended no longer
 /// listens; that is fine.
 fn to_tap(tap: &Option<mpsc::Sender<Input>>, block: &[i16], speech: bool, rms: f32) {
@@ -577,6 +594,8 @@ fn run_worker(
     // The watchdog: when the last audio came, and whether its silence was reported.
     let mut last_audio = Instant::now();
     let mut silence_reported = false;
+    // With noise reduction on, RNNoise's speech probability for the block being filled.
+    let mut block_voice: Option<f32> = None;
 
     loop {
         let chunk = match rx.recv_timeout(Duration::from_millis(250)) {
@@ -616,6 +635,9 @@ fn run_worker(
         silence_reported = false;
         out.clear();
         chain.process(&chunk, &mut out);
+        if let Some(p) = chain.take_voice() {
+            block_voice = Some(block_voice.map_or(p, |v| v.max(p)));
+        }
         if write_err.is_none()
             && let Err(e) = wav.write(&out)
         {
@@ -627,9 +649,13 @@ fn run_worker(
             block.push(s);
             if block.len() == BLOCK {
                 let (rms, peak) = levels(&block);
-                let speech = is_speech(rms, &mut floor);
+                let loud = is_speech(rms, &mut floor);
+                // RNNoise tells a voice from a fan or traffic better than loudness does, so with
+                // noise reduction on it decides the speech flag (and with it the silence stop).
+                // The live run keeps the loudness rule, which its sessions were tuned on.
+                let speech = speech_flag(block_voice.take(), loud);
                 events(RecEvent::Level { rms, peak, speech });
-                to_tap(&tap, &block, speech, rms);
+                to_tap(&tap, &block, loud, rms);
                 block.clear();
             }
         }
@@ -764,6 +790,30 @@ mod tests {
         });
         // Once, not every 250 ms.
         assert_eq!(codes, ["no_audio"]);
+    }
+
+    #[test]
+    fn speech_flag_follows_rnnoise_when_noise_reduction_runs() {
+        // Loud noise that RNNoise calls not-speech is not speech; a quiet voice it hears is.
+        assert!(!speech_flag(Some(0.1), true));
+        assert!(speech_flag(Some(0.9), false));
+        // Without noise reduction the loudness rule decides.
+        assert!(speech_flag(None, true));
+        assert!(!speech_flag(None, false));
+    }
+
+    #[test]
+    fn chain_reports_voice_only_with_noise_reduction() {
+        let silence = vec![0.0f32; 4_800];
+        let mut out = Vec::new();
+        let mut plain = Chain::new(48_000, DspOptions { denoise: false, auto_gain: false });
+        plain.process(&silence, &mut out);
+        assert_eq!(plain.take_voice(), None);
+        let mut dn = Chain::new(48_000, DspOptions { denoise: true, auto_gain: false });
+        dn.process(&silence, &mut out);
+        let p = dn.take_voice().expect("RNNoise ran");
+        assert!(p < 0.5, "silence is not speech: {p}");
+        assert_eq!(dn.take_voice(), None, "taking resets it");
     }
 
     #[test]

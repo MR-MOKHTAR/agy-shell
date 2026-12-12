@@ -162,7 +162,7 @@ export const DEFAULT_STT_SETTINGS: SttSettings = {
   recordDenoise: true,
   recordAutoGain: true,
   recordKeepDays: 7,
-  autoStopSilenceMin: 3,
+  autoStopSilenceMin: 10,
   autoStopMaxMin: 0,
 };
 

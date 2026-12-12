@@ -1,4 +1,4 @@
-import { Flag, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
+import { Flag, Mic, Pause, Play, Square, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,6 +6,7 @@ import { sttProgressText } from "@/components/chat/AssistantMessage";
 import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
 import { meter } from "@/components/RecordBar";
 import { IconButton } from "@/components/app/IconButton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { discardRecordingFromComposer, stopRecordingFromComposer } from "@/lib/agy";
@@ -61,8 +62,12 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
     if (el) followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
   };
 
-  const p = msg.sttProgress;
-  const sessionText = p && !finishing ? sttProgressText(t, p) : "";
+  const p = msg.sttProgress?.stage === "live" ? msg.sttProgress : undefined;
+  // While paused nothing is written, so the line says how to go on instead of "writing as you speak".
+  const sessionText = finishing ? "" : paused ? t("stt.liveView.paused") : p ? sttProgressText(t, p) : "";
+  const retrying = !paused && p?.state === "retrying";
+  const stopped = !finishing && p?.state === "stopped";
+  const interim = p?.interim ?? "";
   const stateText = error
     ? recorderErrorText(error)
     : finishing
@@ -119,22 +124,40 @@ export function LiveSessionView({ msg }: { msg: ChatMessage }) {
           onScroll={onScroll}
           className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border bg-card p-card"
         >
-          {msg.text.trim() ? (
+          {msg.text.trim() || interim ? (
             <p dir="auto" className="text-base leading-7 break-words whitespace-pre-wrap select-text">
               {msg.text}
+              {interim && (
+                <span className="text-muted-foreground">
+                  {msg.text.trim() ? " " : ""}
+                  {interim}
+                </span>
+              )}
             </p>
           ) : (
             <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Mic className="size-5 opacity-60" />
-              <span>{t("stt.liveView.empty")}</span>
+              {paused ? <Pause className="size-5 opacity-60" /> : <Mic className="size-5 opacity-60" />}
+              <span>{paused ? t("stt.liveView.paused") : t("stt.liveView.empty")}</span>
             </div>
           )}
         </div>
 
-        {sessionText && (
-          <p role="status" className="truncate text-center text-xs text-muted-foreground">
-            <bdi>{sessionText}</bdi>
-          </p>
+        {stopped ? (
+          <Alert variant="warning">
+            <TriangleAlert />
+            <AlertDescription>
+              <bdi>{sessionText}</bdi>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          sessionText && (
+            <p
+              role="status"
+              className={cn("truncate text-center text-xs", retrying ? "text-warning" : "text-muted-foreground")}
+            >
+              <bdi>{sessionText}</bdi>
+            </p>
+          )
         )}
 
         <div className="flex items-center justify-center gap-2">

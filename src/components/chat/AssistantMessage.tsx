@@ -96,10 +96,16 @@ export function sttProgressText(t: TFunction, p: SttProgress): string {
       return t("stt.progress.wait", { n: fa(p.seconds) });
     case "local":
       return t("stt.progress.local", { model: p.model, percent: fa(p.percent) });
-    case "live":
-      if (p.state === "retrying" && p.attempt) return t("stt.progress.live.retryingN", { model: p.model, n: fa(p.attempt) });
-      if (p.mic && p.state === "listening") return t("stt.progress.live.listeningMic", { model: p.model });
-      return t(`stt.progress.live.${p.state}` as const, { model: p.model, percent: fa(p.percent) });
+    case "live": {
+      const state =
+        p.state === "retrying" && p.attempt
+          ? t("stt.progress.live.retryingN", { model: p.model, n: fa(p.attempt) })
+          : p.mic && p.state === "listening"
+            ? t("stt.progress.live.listeningMic", { model: p.model })
+            : t(`stt.progress.live.${p.state}` as const, { model: p.model, percent: fa(p.percent) });
+      const waiting = p.waitingSecs ? t("stt.progress.live.waiting", { n: fa(Math.round(p.waitingSecs)) }) : "";
+      return waiting ? t("stt.progress.live.withWaiting", { state, waiting }) : state;
+    }
   }
 }
 
@@ -546,6 +552,8 @@ export const AssistantMessage = memo(function AssistantMessage({
   const SendToTaskIcon = isRtl ? CornerDownLeft : CornerDownRight;
 
   const live = useApp((s) => s.running?.messageId === msg.id);
+  // Words a live transcript may still change: drawn muted after the finished text.
+  const interim = live && msg.sttProgress?.stage === "live" ? msg.sttProgress.interim : undefined;
   const startedAt = useApp((s) => (s.running?.messageId === msg.id ? s.running.startedAt : msg.timestamp));
   const busy = useApp((s) => (isLatest ? !!s.running : false));
   const tasks = useApp((s) => s.tasks);
@@ -675,6 +683,12 @@ export const AssistantMessage = memo(function AssistantMessage({
                 </Suspense>
               </div>
             </>
+          )}
+
+          {interim && (
+            <p dir="auto" className={cn("break-words whitespace-pre-wrap text-muted-foreground", hasContent && "mt-1")}>
+              {interim}
+            </p>
           )}
 
           {streaming && msg.sttProgress && (

@@ -134,7 +134,13 @@ export interface AutoStop {
   onAutoStop: (why: "silence" | "max") => void;
   /** Called once when the microphone or the file fails; the caller stops and keeps the file. */
   onError?: (err: RecorderError) => void;
+  /** Called when a silence stop is half a minute away, and when speech (or `keepRecording`) puts it off. */
+  onSilenceSoon?: () => void;
+  onSilenceCleared?: () => void;
 }
+
+/** How long before a silence stop the warning comes. */
+const SILENCE_WARNING_MS = 30_000;
 
 export async function startRecording(
   opts: RecordOptions,
@@ -144,6 +150,7 @@ export async function startRecording(
   if (useRecorder.getState().status !== "idle") throw new Error("busy");
   useRecorder.setState({ ...IDLE, status: "starting", onStop });
   let autoFired = false;
+  let silenceWarned = false;
 
   const channel = new Channel<RecEvent>();
   channel.onmessage = (ev) => {
@@ -154,7 +161,17 @@ export async function startRecording(
       const lastSpeechAt = ev.speech ? now : s.lastSpeechAt;
       useRecorder.setState({ level: ev.rms, speech: ev.speech, lastSpeechAt });
       if (autoFired) return;
-      const silent = autoStop.silenceMin > 0 && now - lastSpeechAt >= autoStop.silenceMin * 60_000;
+      const quietMs = now - lastSpeechAt;
+      const silenceMs = autoStop.silenceMin * 60_000;
+      if (autoStop.silenceMin > 0) {
+        const soon = quietMs >= Math.max(0, silenceMs - SILENCE_WARNING_MS);
+        if (soon !== silenceWarned) {
+          silenceWarned = soon;
+          if (soon && quietMs < silenceMs) autoStop.onSilenceSoon?.();
+          else if (!soon) autoStop.onSilenceCleared?.();
+        }
+      }
+      const silent = autoStop.silenceMin > 0 && quietMs >= silenceMs;
       const long = autoStop.maxMin > 0 && recordedMs(s) >= autoStop.maxMin * 60_000;
       if (silent || long) {
         autoFired = true;
@@ -205,6 +222,11 @@ export async function setRecordingPaused(paused: boolean) {
   } else {
     useRecorder.setState({ status: "recording", runStartedAt: now, lastSpeechAt: now });
   }
+}
+
+/** Puts off a silence stop, as if speech had just been heard. */
+export function keepRecording() {
+  if (useRecorder.getState().status === "recording") useRecorder.setState({ lastSpeechAt: Date.now() });
 }
 
 export function addMarker() {

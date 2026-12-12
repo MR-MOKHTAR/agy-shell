@@ -15,6 +15,9 @@
  * in Rust (src-tauri/src/stt/live.rs and live_core.rs), which handles its keys, retries and
  * sessions.
  */
+import i18n from "@/i18n";
+import { fa } from "@/lib/rtl";
+
 import {
   type GeminiModelDef,
   geminiModel,
@@ -42,6 +45,7 @@ import {
   listKeys,
   type HttpReply,
   type KeyMeta,
+  type LiveResult,
   type Prepared,
   type UploadedFile,
 } from "./api";
@@ -552,9 +556,10 @@ async function runLive(
   let state: LiveStage = mic ? "listening" : "connecting";
   let attempt = 0;
   let keyLabel: string | undefined;
+  let waitingSecs = 0;
   // A recording that has stopped: what is left is its last words.
   let ended = false;
-  const show = () => onText([finals, interim].filter(Boolean).join(finals && interim ? " " : ""));
+  // The message text holds finished words only; words still being written travel with the progress.
   const report = () =>
     onProgress({
       stage: "live",
@@ -563,6 +568,8 @@ async function runLive(
       percent,
       ...(attempt ? { attempt } : {}),
       ...(mic ? { mic } : {}),
+      ...(waitingSecs >= 1 ? { waitingSecs } : {}),
+      ...(interim ? { interim } : {}),
     });
   const settle = () => (ended || percent >= 100 ? "finishing" : "listening");
 
@@ -596,12 +603,17 @@ async function runLive(
         switch (ev.type) {
           case "interim":
             interim = ev.text.trim();
-            show();
+            report();
             return;
           case "final":
             if (ev.text.trim()) finals += (finals ? (ev.paragraph ? "\n\n" : " ") : "") + ev.text.trim();
             interim = "";
-            show();
+            onText(finals);
+            report();
+            return;
+          case "backlog":
+            waitingSecs = ev.secs;
+            report();
             return;
           case "progress":
             percent = ev.totalSecs > 0 ? Math.min(100, Math.round((ev.sentSecs / ev.totalSecs) * 100)) : 0;
@@ -644,7 +656,10 @@ async function runLive(
     if (control.cancelled || String(e) === "cancelled") throw new SttError("cancelled");
     if (String(e) === "no_keys") throw new SttError("no_usable_keys");
     if (String(e) === "not_recording") throw new SttError("not_recording");
-    throw new SttError("audio_read", String(e));
+    // Rust marks a file it could not decode; anything else is not about the audio.
+    const raw = String(e);
+    if (raw.startsWith("audio_read:")) throw new SttError("audio_read", raw.slice("audio_read:".length).trim());
+    throw new SttError("unknown", raw);
   } finally {
     control.onCancel = undefined;
     unwatch();
@@ -652,8 +667,9 @@ async function runLive(
   if (control.cancelled) throw new SttError("cancelled");
 
   const text = (result.text || finals).trim();
+  const reason = result.failure ? liveFailureText(result) : undefined;
   if (!text) {
-    if (result.failure) throw new SttError("api_error", result.failure);
+    if (reason) throw new SttError("live_failed", reason);
     // Nothing failed and nothing was said: a silent recording, not an error.
     throw new SttError("no_speech");
   }
@@ -663,6 +679,13 @@ async function runLive(
     model: model.id,
     modelLabel: model.label,
     keyLabel,
-    ...(result.failure ? { incomplete: result.failure } : {}),
+    ...(reason ? { incomplete: reason } : {}),
   };
+}
+
+/** Why a live run stopped early, in the user's language; Rust's English detail when the kind is unknown. */
+export function liveFailureText(result: Pick<LiveResult, "failure" | "failureCode" | "failureSecs">): string {
+  const key = `stt.liveFailures.${result.failureCode}`;
+  if (!result.failureCode || !i18n.exists(key)) return result.failure ?? "";
+  return i18n.t(key as never, { n: fa(Math.round(result.failureSecs ?? 0)) });
 }

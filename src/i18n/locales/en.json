@@ -1235,7 +1235,9 @@
         "retryingN": "{{model}}: connection lost; reconnect try {{n}}…",
         "finishing": "{{model}}: writing the last sentences…",
         "listeningMic": "{{model}} is writing as you speak…",
-        "stopped": "{{model}} stopped writing. The recording goes on and will be kept."
+        "stopped": "{{model}} stopped writing. The recording goes on and will be kept.",
+        "waiting": "{{n}} s waiting to be sent",
+        "withWaiting": "{{state}} · {{waiting}}"
       }
     },
     "errors": {
@@ -1258,7 +1260,8 @@
       "model_unknown": "The chosen model is unknown.",
       "engine_start_failed": "The local engine couldn't start.",
       "engine_failed": "The local engine stopped with an error.",
-      "no_speech": "No speech was heard in this audio."
+      "no_speech": "No speech was heard in this audio.",
+      "live_failed": "Gemini Transcribe Live stopped before writing anything."
     },
     "record": {
       "hint": "The microphone button in the message box records audio and saves it in the folder below. When you stop, the file is attached to the message like an uploaded one, and Send transcribes it with the engine and model you picked.",
@@ -1326,7 +1329,10 @@
         "no_audio": "The microphone stopped sending sound (unplugged?). The recording was saved up to {{time}}.",
         "write_failed": "The recording couldn't be written to disk. It was saved up to {{time}}. ({{detail}})",
         "unknown": "The recording stopped. It was saved up to {{time}}. ({{detail}})"
-      }
+      },
+      "silenceSoon": "No speech for a while. Recording stops in 30 seconds.",
+      "keepRecording": "Keep recording",
+      "liveUnavailableBusy": "Another answer is being written, so this recording will be attached to the message when it stops instead of being written live."
     },
     "panes": {
       "aria": "Speech-to-text settings sections",
@@ -1342,9 +1348,18 @@
       "ended": "Recording ended",
       "words": "Words",
       "markers": "Markers",
-      "empty": "Start speaking; the text appears here."
+      "empty": "Start speaking; the text appears here.",
+      "paused": "Paused. Press Resume to continue."
     },
-    "retryWhole": "Transcribe the whole recording again"
+    "retryWhole": "Transcribe the whole recording again",
+    "liveFailures": {
+      "location": "Google doesn't offer the live model in your current location. If you use a VPN, try another country or turn it off.",
+      "invalid_key": "Google refused the key. Test it in Settings › Speech to text.",
+      "quota": "Every key's allowance for the live model is used up.",
+      "network": "The connection to Google kept failing.",
+      "model_unavailable": "Google didn't accept the live model or its settings.",
+      "unanswered_audio": "{{n}} seconds of audio got no answer."
+    }
   },
   "states": {
     "errorTitle": "Something went wrong"
