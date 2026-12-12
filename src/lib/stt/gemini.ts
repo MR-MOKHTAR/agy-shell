@@ -652,7 +652,8 @@ async function runLive(
   const text = (result.text || finals).trim();
   if (!text) {
     if (result.failure) throw new SttError("api_error", result.failure);
-    throw new SttError("empty");
+    // Nothing failed and nothing was said: a silent recording, not an error.
+    throw new SttError("no_speech");
   }
   return {
     text,

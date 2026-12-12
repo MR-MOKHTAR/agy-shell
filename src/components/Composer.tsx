@@ -17,6 +17,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
 import { QuotaRingButton } from "@/components/QuotaIndicator";
 import { RecordBar, RecordButton } from "@/components/RecordBar";
+import { useRecorder } from "@/lib/stt/recorder";
 import { SttEnginePicker } from "@/components/SttEnginePicker";
 import { SttModelPicker } from "@/components/SttModelPicker";
 import { TaskPicker } from "@/components/TaskPicker";
@@ -42,6 +43,11 @@ function SendButton({ ready }: { ready: boolean }) {
   const uiDir = isRtlLang(i18n.language) ? "rtl" : "ltr";
   const busy = useApp((s) => !!s.running);
   const here = useApp((s) => !!s.running && s.running.sessionId === s.activeSessionId);
+  // While a recording runs, the record bar's own Stop is the only stop: a second one beside it
+  // looked the same and did a different thing.
+  const recording = useRecorder((s) => s.status !== "idle");
+
+  if (recording) return null;
 
   if (busy && !here) {
     return (

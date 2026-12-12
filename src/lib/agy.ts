@@ -633,6 +633,15 @@ async function executeTurn({
     }
   };
 
+  // A recording in which nobody spoke ends calmly, with a quiet note in
+  // place of the red error card.
+  const noSpeech = () => ({
+    sttProgress: undefined,
+    duration: (Date.now() - now) / 1000,
+    notice: i18n.t("stt.noSpeech"),
+    noticeTone: "info" as const,
+  });
+
   if (sttEngine && file) {
     const control: SttRunControl = { cancelled: false };
     sttRuns.set(runId, control);
@@ -653,7 +662,7 @@ async function executeTurn({
       if (control.cancelled) {
         finish("canceled", { sttProgress: undefined });
       } else if (!res.text.trim()) {
-        finish("error", { sttProgress: undefined, error: i18n.t("stt.errors.empty") });
+        finish("done", noSpeech());
       } else {
         patchMsg(() => ({ text: res.text.trim(), model: res.modelLabel, sttProgress: undefined }));
         finish("done", {
@@ -664,6 +673,8 @@ async function executeTurn({
     } catch (e) {
       if (control.cancelled || (e instanceof SttError && e.code === "cancelled")) {
         finish("canceled", { sttProgress: undefined });
+      } else if (e instanceof SttError && e.code === "no_speech") {
+        finish("done", noSpeech());
       } else {
         finish("error", { sttProgress: undefined, error: sttErrorText(e) });
       }

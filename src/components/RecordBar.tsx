@@ -76,7 +76,7 @@ function IconButton({
 }
 
 /** Level in 0..1 on a −60…0 dB scale. */
-function meter(rms: number): number {
+export function meter(rms: number): number {
   if (rms <= 0) return 0;
   const db = 20 * Math.log10(rms);
   return Math.min(1, Math.max(0, (db + 60) / 60));
