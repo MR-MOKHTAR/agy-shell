@@ -8,6 +8,7 @@ import { StrictMode, lazy, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 
 import App from "./App"
+import { ErrorBoundary, ErrorFallback } from "./components/app/ErrorBoundary"
 import { inTauri } from "./lib/agy"
 
 if (inTauri) {
@@ -29,12 +30,14 @@ const UiKit = showUiKit ? lazy(() => import("./dev/UiKit")) : null
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {UiKit ? (
-      <Suspense fallback={null}>
-        <UiKit />
-      </Suspense>
-    ) : (
-      <App />
-    )}
+    <ErrorBoundary fallback={(caught) => <ErrorFallback {...caught} />}>
+      {UiKit ? (
+        <Suspense fallback={null}>
+          <UiKit />
+        </Suspense>
+      ) : (
+        <App />
+      )}
+    </ErrorBoundary>
   </StrictMode>,
 )

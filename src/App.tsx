@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -6,6 +6,8 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AgyUpdateConfirmDialog } from "@/components/AgyUpdateConfirmDialog";
 import { AppHeader } from "@/components/AppHeader";
 import { AppShell } from "@/components/app/AppShell";
+import { DialogErrorFallback, ErrorBoundary, SectionErrorFallback } from "@/components/app/ErrorBoundary";
+import { LoadingState } from "@/components/app/states";
 import { ChatView } from "@/components/ChatView";
 import { LanguageOnboarding } from "@/components/LanguageOnboarding";
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog";
@@ -219,6 +221,25 @@ function useShortcuts() {
   }, []);
 }
 
+/** A dialog that fails to render shows a small error dialog; "Back to chat" closes it. */
+function DialogBoundary({ onBack, children }: { onBack: () => void; children: ReactNode }) {
+  return (
+    <ErrorBoundary
+      fallback={(caught) => (
+        <DialogErrorFallback
+          {...caught}
+          onBack={() => {
+            onBack();
+            caught.reset();
+          }}
+        />
+      )}
+    >
+      {children}
+    </ErrorBoundary>
+  );
+}
+
 export default function App() {
   useBoot();
   useShortcuts();
@@ -240,19 +261,39 @@ export default function App() {
           onSidebarOpenChange={setSidebarOpen}
         >
           {settingsOpen ? (
-            <Suspense fallback={null}>
-              <SettingsPage />
-            </Suspense>
+            <ErrorBoundary
+              fallback={(caught) => (
+                <SectionErrorFallback
+                  {...caught}
+                  onBack={() => {
+                    caught.reset();
+                    useApp.getState().set({ settingsOpen: false });
+                  }}
+                />
+              )}
+            >
+              <Suspense fallback={<LoadingState variant="cards" className="mx-auto max-w-3xl p-page" />}>
+                <SettingsPage />
+              </Suspense>
+            </ErrorBoundary>
           ) : (
             <ChatView />
           )}
         </AppShell>
         <SplashScreen ready />
         {needsLanguagePicker && <LanguageOnboarding />}
-        <LogoutConfirmDialog />
-        <AgyUpdateConfirmDialog />
-        <Suspense fallback={null}>{setupDialogKind && <AgySetupDialog />}</Suspense>
-        <Suspense fallback={null}>{appUpdateDialogOpen && <AppUpdateDialog />}</Suspense>
+        <DialogBoundary onBack={() => useAgyStatus.getState().cancelLogoutRequest()}>
+          <LogoutConfirmDialog />
+        </DialogBoundary>
+        <DialogBoundary onBack={() => useAgyStatus.getState().cancelUpdateRequest()}>
+          <AgyUpdateConfirmDialog />
+        </DialogBoundary>
+        <DialogBoundary onBack={() => useAgyStatus.getState().closeSetupDialog()}>
+          <Suspense fallback={null}>{setupDialogKind && <AgySetupDialog />}</Suspense>
+        </DialogBoundary>
+        <DialogBoundary onBack={() => useAppUpdate.getState().closeDialog()}>
+          <Suspense fallback={null}>{appUpdateDialogOpen && <AppUpdateDialog />}</Suspense>
+        </DialogBoundary>
         <Toaster
           position={isRtl ? "bottom-left" : "bottom-right"}
           offset={isRtl ? { bottom: 24, left: 24 } : { bottom: 24, right: 24 }}

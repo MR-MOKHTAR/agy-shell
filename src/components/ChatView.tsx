@@ -5,6 +5,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { AgySetupCard } from "@/components/AgySetupCard";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { formatQuickActionLabel, UserMessage } from "@/components/chat/UserMessage";
+import { ErrorBoundary, MessageErrorCard } from "@/components/app/ErrorBoundary";
 import { IconButton } from "@/components/app/IconButton";
 import { Composer } from "@/components/Composer";
 import { LiveSessionView } from "@/components/LiveSessionView";
@@ -107,11 +108,13 @@ const Messages = memo(function Messages({
     return (
       <Fragment key={m.id}>
         {newDay && <DaySeparator ts={m.timestamp} />}
-        {m.role === "user" ? (
-          <UserMessage sessionId={sessionId} msg={m} onJumpToMessage={onJumpToMessage} />
-        ) : (
-          <AssistantMessage sessionId={sessionId} msg={m} isLatest={i === messages.length - 1} />
-        )}
+        <ErrorBoundary resetKeys={[m]} fallback={(caught) => <MessageErrorCard {...caught} />}>
+          {m.role === "user" ? (
+            <UserMessage sessionId={sessionId} msg={m} onJumpToMessage={onJumpToMessage} />
+          ) : (
+            <AssistantMessage sessionId={sessionId} msg={m} isLatest={i === messages.length - 1} />
+          )}
+        </ErrorBoundary>
       </Fragment>
     );
   });

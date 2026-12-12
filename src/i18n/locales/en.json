@@ -1296,10 +1296,10 @@
       "keepUsage_one": "{{n}} recording in the folder, {{size}}. Older ones are deleted automatically.",
       "keepUsage_other": "{{n}} recordings in the folder, {{size}}. Older ones are deleted automatically.",
       "keepDays": {
+        "0": "Always",
         "1": "1 day",
         "7": "1 week",
-        "30": "1 month",
-        "0": "Always"
+        "30": "1 month"
       },
       "denoise": "Noise reduction",
       "denoiseHint": "Softens background sound such as fans and chatter (RNNoise).",
@@ -1342,5 +1342,16 @@
   },
   "states": {
     "errorTitle": "Something went wrong"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "AgyShell ran into an unexpected problem and couldn't show this window. Your chats are saved. Reload to carry on.",
+    "reload": "Reload",
+    "copyDetails": "Copy details",
+    "copied": "Error details copied",
+    "sectionTitle": "This part couldn't be shown",
+    "sectionDescription": "Something went wrong here. The rest of the app still works, and your chats are saved.",
+    "backToChat": "Back to chat",
+    "messageFailed": "This message couldn't be shown."
   }
 }
