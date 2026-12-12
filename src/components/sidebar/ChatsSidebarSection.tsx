@@ -43,22 +43,9 @@ import { SidebarGroupHeader } from "./SidebarGroupHeader";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { colorMeta, GROUP_COLORS } from "./types";
 
-const DAY = 24 * 60 * 60 * 1000;
 const SIDEBAR_SECTION_STEP = 25;
 
 type ArchiveView = "time" | "task" | "group";
-type TimeGroupKey = "pinned" | "today" | "yesterday" | "last7Days" | "last30Days" | "older";
-
-const GROUP_ORDER: TimeGroupKey[] = ["pinned", "today", "yesterday", "last7Days", "last30Days", "older"];
-
-function groupOf(s: ChatSession, todayStart: number): TimeGroupKey {
-  if (s.pinned) return "pinned";
-  if (s.updatedAt >= todayStart) return "today";
-  if (s.updatedAt >= todayStart - DAY) return "yesterday";
-  if (s.updatedAt >= todayStart - 7 * DAY) return "last7Days";
-  if (s.updatedAt >= todayStart - 30 * DAY) return "last30Days";
-  return "older";
-}
 
 const ChatRow = memo(function ChatRow({
   session,
@@ -366,21 +353,22 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
       return result;
     }
 
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const map = new Map<TimeGroupKey, ChatSession[]>();
-    for (const s of [...filtered].sort((a, b) => b.updatedAt - a.updatedAt)) {
-      const g = groupOf(s, start.getTime());
-      map.set(g, [...(map.get(g) ?? []), s]);
-    }
-    return GROUP_ORDER.filter((g) => map.has(g)).map((g) => ({
-      key: `time:${g}`,
-      label: t(`sidebar.timeGroups.${g}`),
-      icon: "",
-      taskId: "",
-      group: undefined as ChatGroup | undefined,
-      items: map.get(g)!,
-    }));
+    // One plain list, newest edit first; pinned chats stay on top, as pinning asks.
+    const items = [...filtered].sort(
+      (a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt,
+    );
+    return items.length === 0
+      ? []
+      : [
+          {
+            key: "time:all",
+            label: "",
+            icon: "",
+            taskId: "",
+            group: undefined as ChatGroup | undefined,
+            items,
+          },
+        ];
   }, [filtered, view, tasks, groups, t]);
 
   const usedTaskIds = Array.from(new Set(sessions.map((s) => s.taskId).filter(Boolean)));
@@ -539,6 +527,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
             const isCollapsed = !!collapsed[sec.key];
             return (
               <section key={sec.key} className="mt-2">
+                {sec.label && (
                 <SidebarGroupHeader
                   label={sec.label}
                   collapsed={isCollapsed}
@@ -577,6 +566,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
                     ) : undefined
                   }
                 />
+                )}
 
                 {!isCollapsed &&
                   (() => {

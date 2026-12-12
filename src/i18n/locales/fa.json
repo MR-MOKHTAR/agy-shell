@@ -415,7 +415,7 @@
     },
     "viewMenu": {
       "layoutHeading": "چیدمان آرشیو",
-      "byTime": "بر اساس زمان",
+      "byTime": "آخرین ویرایش",
       "byTask": "بر اساس نوع کار",
       "byGroup": "بر اساس گروه‌ها",
       "filterHeading": "فیلتر نوع کار",

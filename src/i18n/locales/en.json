@@ -415,7 +415,7 @@
     },
     "viewMenu": {
       "layoutHeading": "Group archive by",
-      "byTime": "Date",
+      "byTime": "Last edited",
       "byTask": "Task type",
       "byGroup": "Groups",
       "filterHeading": "Filter by task",

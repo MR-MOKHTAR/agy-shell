@@ -479,7 +479,7 @@
     },
     "viewMenu": {
       "layoutHeading": "ترتيب الأرشيف",
-      "byTime": "حسب الوقت",
+      "byTime": "آخر تعديل",
       "byTask": "حسب نوع المهمة",
       "byGroup": "حسب المجموعات",
       "filterHeading": "تصفية حسب المهمة",
