@@ -208,7 +208,7 @@
     }
   },
   "chat": {
-    "welcomeSubtitle": "Proofread, translate, and summarize with <cli>agy</cli>. Transcribe audio with <cli>agy</cli>, <cli>Gemini</cli>, <cli>Whisper</cli> on <cli>Groq</cli>, or an offline local engine, even live as you record",
+    "welcomeSubtitle": "Your AI assistant for audio and text",
     "closedBeforeFinish": "App was closed before the response finished",
     "followUpHint": {
       "sendingWithTask": "Sending with \"{{task}}\".",
