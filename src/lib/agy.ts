@@ -20,6 +20,7 @@ import { buildChatContext, removesSeenTurns } from "./sessions";
 import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset, usesBookishSkill } from "./tasks";
 import {
   geminiModel,
+  COHERE_MODELS,
   GROQ_MODELS,
   LOCAL_MODEL_LABELS,
   SttError,
@@ -455,9 +456,10 @@ function makeTitle(task: TaskPreset, text: string, file?: FileAttachment | null)
   return label;
 }
 
-function sttModelLabel(engine: "gemini" | "groq" | "local", stt: ReturnType<typeof useApp.getState>["settings"]["stt"]) {
+function sttModelLabel(engine: "gemini" | "groq" | "cohere" | "local", stt: ReturnType<typeof useApp.getState>["settings"]["stt"]) {
   if (engine === "gemini") return geminiModel(stt.geminiModel)?.label ?? "Gemini";
   if (engine === "groq") return GROQ_MODELS.find((m) => m.id === stt.groqModel)?.label ?? "Groq";
+  if (engine === "cohere") return COHERE_MODELS.find((m) => m.id === stt.cohereModel)?.label ?? "Cohere";
   return LOCAL_MODEL_LABELS[stt.localModel] ?? stt.localModel;
 }
 

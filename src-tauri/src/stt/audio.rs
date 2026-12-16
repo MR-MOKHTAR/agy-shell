@@ -72,6 +72,8 @@ fn passes(target: Target, ext: &str) -> bool {
             ext,
             "flac" | "mp3" | "mp4" | "mpeg" | "mpga" | "m4a" | "ogg" | "oga" | "opus" | "wav" | "webm"
         ),
+        // Cohere's documented types; others are turned into WAV.
+        Target::Cohere => matches!(ext, "flac" | "mp3" | "mpeg" | "mpga" | "ogg" | "oga" | "opus" | "wav"),
         // CrispASR decodes these itself; m4a/mp4 need a decoder its release builds leave out.
         Target::Local => matches!(ext, "wav" | "flac" | "mp3" | "ogg" | "oga" | "opus" | "webm"),
     }
@@ -84,7 +86,9 @@ pub fn prepare(path: &Path, target: Target) -> Result<Prepared, String> {
     }
     let size = meta.len();
     let ext = ext_of(path);
-    let fits = target != Target::Groq || size <= super::remote::GROQ_MAX_BYTES - 512 * 1024;
+    // Groq and Cohere both take at most 25 MB a request.
+    let limited = matches!(target, Target::Groq | Target::Cohere);
+    let fits = !limited || size <= super::remote::GROQ_MAX_BYTES - 512 * 1024;
     let duration = probe_duration(path);
 
     if passes(target, &ext) && fits {
@@ -113,7 +117,7 @@ pub fn prepare(path: &Path, target: Target) -> Result<Prepared, String> {
             .map(|d| d.as_nanos())
             .unwrap_or(0)
     );
-    let ranges = if target == Target::Groq {
+    let ranges = if limited {
         split_points(&samples, GROQ_PART_SECS * RATE, SPLIT_SEARCH_SECS * RATE)
     } else {
         vec![(0, samples.len())]

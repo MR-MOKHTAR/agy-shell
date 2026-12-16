@@ -134,6 +134,7 @@ pub fn stt_key_reorder(
 pub enum Target {
     Gemini,
     Groq,
+    Cohere,
     Local,
 }
 
@@ -313,6 +314,25 @@ pub async fn stt_groq_transcribe(
     .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
 }
 
+#[tauri::command]
+pub async fn stt_cohere_transcribe(
+    state: State<'_, SttState>,
+    key_id: String,
+    path: String,
+    model: String,
+    language: Option<String>,
+) -> Result<remote::HttpReply, remote::RemoteError> {
+    let key = state
+        .keys
+        .secret(Provider::Cohere, &key_id)
+        .map_err(remote::RemoteError::invalid)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        remote::cohere_transcribe(&key, &path, &model, language.as_deref())
+    })
+    .await
+    .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
+}
+
 /// A small authenticated request to see whether a key works, without spending a transcription.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -336,6 +356,7 @@ pub async fn stt_key_test(
         let r = match provider {
             Provider::Gemini => remote::gemini_request(&key, "GET", "v1beta/models?pageSize=1", None, 30)?,
             Provider::Groq => remote::groq_models(&key)?,
+            Provider::Cohere => remote::cohere_models(&key)?,
         };
         Ok(KeyCheck {
             ok: (200..300).contains(&r.status),

@@ -1,4 +1,4 @@
-//! API keys for the speech-to-text services (Groq, Google AI Studio).
+//! API keys for the speech-to-text services (Groq, Google AI Studio, Cohere).
 //!
 //! Keys never reach the webview: they are kept in `~/.agyshell/stt/keys.json` (owner-only on
 //! Unix), the frontend only sees an id, a label and the last four characters, and every request
@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 pub enum Provider {
     Groq,
     Gemini,
+    Cohere,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -33,6 +34,8 @@ struct KeyFile {
     groq: Vec<StoredKey>,
     #[serde(default)]
     gemini: Vec<StoredKey>,
+    #[serde(default)]
+    cohere: Vec<StoredKey>,
 }
 
 impl KeyFile {
@@ -40,12 +43,14 @@ impl KeyFile {
         match p {
             Provider::Groq => &self.groq,
             Provider::Gemini => &self.gemini,
+            Provider::Cohere => &self.cohere,
         }
     }
     fn list_mut(&mut self, p: Provider) -> &mut Vec<StoredKey> {
         match p {
             Provider::Groq => &mut self.groq,
             Provider::Gemini => &mut self.gemini,
+            Provider::Cohere => &mut self.cohere,
         }
     }
 }
@@ -65,6 +70,7 @@ pub struct KeyMeta {
 pub struct KeyList {
     pub groq: Vec<KeyMeta>,
     pub gemini: Vec<KeyMeta>,
+    pub cohere: Vec<KeyMeta>,
 }
 
 fn meta(k: &StoredKey) -> KeyMeta {
@@ -141,6 +147,7 @@ impl KeyStore {
         KeyList {
             groq: f.groq.iter().map(meta).collect(),
             gemini: f.gemini.iter().map(meta).collect(),
+            cohere: f.cohere.iter().map(meta).collect(),
         }
     }
 
@@ -158,6 +165,7 @@ impl KeyStore {
             id: format!("{}-{:x}", match provider {
                 Provider::Groq => "groq",
                 Provider::Gemini => "gem",
+                Provider::Cohere => "coh",
             }, now_ms()),
             label: if label.is_empty() {
                 format!("#{n}")
@@ -229,7 +237,10 @@ mod tests {
     use super::*;
 
     fn store() -> (KeyStore, PathBuf) {
-        let dir = std::env::temp_dir().join(format!("agyshell-keys-{}", now_ms()));
+        // Tests run in parallel, often in the same millisecond: each gets its own folder.
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("agyshell-keys-{}-{}-{n}", std::process::id(), now_ms()));
         fs::create_dir_all(&dir).unwrap();
         (KeyStore::new(dir.join("keys.json")), dir)
     }
@@ -245,6 +256,10 @@ mod tests {
         let listed = s.list();
         assert_eq!(listed.gemini.len(), 1);
         assert!(listed.groq.is_empty());
+        assert!(listed.cohere.is_empty());
+        let c = s.add(Provider::Cohere, "", "co_TESTKEYabcdefghijklmnop").unwrap();
+        assert!(c.id.starts_with("coh-"));
+        assert_eq!(s.list().cohere.len(), 1);
         assert_eq!(
             s.secret(Provider::Gemini, &m.id).unwrap(),
             "AIzaSyTESTKEY_abcdefghijklmn1234"

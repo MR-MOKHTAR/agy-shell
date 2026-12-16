@@ -4,7 +4,7 @@ import type { InstallEvent } from "../agy";
 
 export const sttAvailable = isTauri();
 
-export type KeyProvider = "groq" | "gemini";
+export type KeyProvider = "groq" | "gemini" | "cohere";
 
 export interface KeyMeta {
   id: string;
@@ -17,6 +17,7 @@ export interface KeyMeta {
 export interface KeyList {
   groq: KeyMeta[];
   gemini: KeyMeta[];
+  cohere: KeyMeta[];
 }
 
 export interface KeyCheck {
@@ -128,7 +129,7 @@ export interface LocalResult {
   elapsedMs: number;
 }
 
-const EMPTY_KEYS: KeyList = { groq: [], gemini: [] };
+const EMPTY_KEYS: KeyList = { groq: [], gemini: [], cohere: [] };
 
 export async function listKeys(): Promise<KeyList> {
   if (!sttAvailable) return EMPTY_KEYS;
@@ -155,7 +156,7 @@ export function testKey(provider: KeyProvider, id: string): Promise<KeyCheck> {
   return invoke<KeyCheck>("stt_key_test", { provider, id });
 }
 
-export function prepareAudio(path: string, target: "gemini" | "groq" | "local"): Promise<Prepared> {
+export function prepareAudio(path: string, target: "gemini" | "groq" | "cohere" | "local"): Promise<Prepared> {
   return invoke<Prepared>("stt_prepare_audio", { path, target });
 }
 
@@ -269,6 +270,11 @@ export function groqTranscribe(
     language: language ?? null,
     prompt: prompt ?? null,
   });
+}
+
+/** One Cohere Transcribe request; `language` is an ISO-639-1 code or "auto". */
+export function cohereTranscribe(keyId: string, path: string, model: string, language: string): Promise<HttpReply> {
+  return invoke<HttpReply>("stt_cohere_transcribe", { keyId, path, model, language });
 }
 
 export async function localCatalog(): Promise<LocalCatalog | null> {

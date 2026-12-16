@@ -474,7 +474,7 @@
       },
       "stt": {
         "label": "تبدیل صوت",
-        "hint": "کلیدهای Gemini و Groq و موتور محلی"
+        "hint": "کلیدهای Gemini، Groq و Cohere و موتور محلی"
       },
       "agy": {
         "label": "اتصال به <agy>agy</agy>",
@@ -1021,7 +1021,7 @@
   },
   "stt": {
     "title": "تبدیل صوت به متن",
-    "hint": "به‌جز agy، صوت را می‌توانید با کلیدهای Gemini و Groq یا با موتوری که روی همین رایانه اجرا می‌شود به متن تبدیل کنید.",
+    "hint": "جز agy، صوت را می‌توان با کلیدهای Gemini، Groq و Cohere خودتان یا با موتوری که روی همین رایانه اجرا می‌شود به متن تبدیل کرد.",
     "desktopOnly": "این بخش فقط در نسخهٔ دسکتاپ برنامه کار می‌کند.",
     "errorTitle": "تبدیل صوت با {{engine}} انجام نشد",
     "incomplete": "متن کامل به دست نیامد و این بهترین نتیجهٔ به‌دست‌آمده است؛ ممکن است بخشی از صوت در آن نباشد. (علت: {{reason}})",
@@ -1034,11 +1034,13 @@
       "agy": "agy (مثل قبل)",
       "gemini": "Gemini با کلیدهای Google AI Studio",
       "groq": "Whisper روی Groq",
+      "cohere": "Cohere Transcribe",
       "local": "Local (بدون اینترنت)",
       "short": {
         "agy": "agy",
         "gemini": "Gemini",
         "groq": "Groq",
+        "cohere": "Cohere",
         "local": "محلی"
       }
     },
@@ -1056,12 +1058,14 @@
         "agy": "agy",
         "gemini": "Gemini",
         "groq": "Groq",
+        "cohere": "Cohere",
         "local": "محلی"
       },
       "about": {
         "agy": "با مدل و پرامپت همین وظیفه، مثل قبل",
         "gemini": "با کلیدهای Google AI Studio و همان مدلی که انتخاب می‌کنید",
         "groq": "مدل‌های Whisper Large v3 و Turbo",
+        "cohere": "Cohere Transcribe 2، بدون فارسی",
         "local": "بدون اینترنت، با Cohere Transcribe یا Whisper"
       }
     },
@@ -1070,11 +1074,16 @@
       "heading": {
         "gemini": "با کدام مدل Gemini بنویسم؟",
         "groq": "کدام مدل Whisper روی Groq؟",
+        "cohere": "کدام مدل Cohere؟",
         "local": "کدام مدل محلی؟"
       },
       "groq": {
         "whisper-large-v3-turbo": "سریع‌تر، برای بیشتر صوت‌ها کافی است",
         "whisper-large-v3": "کندتر، کمی دقیق‌تر"
+      },
+      "cohere": {
+        "cohere-transcribe-2.0": "بزرگ‌تر و دقیق‌تر",
+        "cohere-transcribe-2.0-nano": "کوچک‌تر و سریع‌تر"
       },
       "geminiNote": "تبدیل فقط با همین مدل انجام می‌شود؛ با شلوغی یا پر شدن سهمیه دوباره تلاش می‌شود یا کلید بعدی به کار می‌افتد، ولی مدل عوض نمی‌شود.",
       "noneOn": "مدلی انتخاب نشده",
@@ -1170,6 +1179,17 @@
       },
       "optionsTitle": "مدل و زبان"
     },
+    "cohere": {
+      "title": "Cohere Transcribe",
+      "hint": "فایل‌های بزرگ‌تر از ۲۵ مگابایت در جاهای ساکت به بخش‌های حدود ده دقیقه‌ای تقسیم و پشت سر هم فرستاده می‌شوند. Cohere Transcribe چهارده زبان، از جمله عربی و انگلیسی، را می‌شناسد ولی فارسی را نه.",
+      "trialNote": "کلید آزمایشی رایگان دقیقه‌ای ۲۰ رونویسی و ماهی ۱۰۰۰ درخواست اجازه می‌دهد.",
+      "model": "مدل",
+      "language": {
+        "label": "زبان صوت",
+        "hint": "تشخیص خودکار برای زبان‌هایی که Cohere می‌شناسد کار می‌کند؛ اگر زبان را می‌دانید عربی یا انگلیسی را انتخاب کنید."
+      },
+      "optionsTitle": "مدل و زبان"
+    },
     "language": {
       "auto": "تشخیص خودکار",
       "fa": "فارسی",
@@ -1197,6 +1217,7 @@
       "recommended": "پیشنهادی",
       "cohereLanguages": "۱۴ زبان، با عربی، بدون فارسی",
       "whisperLanguages": "حدود ۱۰۰ زبان، با فارسی",
+      "persianOnly": "فقط فارسی، آموزش‌دیده برای فارسی",
       "useModel": "مدلی که اجرا شود",
       "nothingInstalled": "هنوز چیزی دانلود نشده",
       "useEngine": "نسخهٔ موتور",
@@ -1345,6 +1366,7 @@
       "aria": "بخش‌های تنظیمات تبدیل صوت",
       "gemini": "Gemini",
       "groq": "Groq",
+      "cohere": "Cohere",
       "local": "موتور محلی",
       "record": "ضبط صدا",
       "inUse": "در حال استفاده"

@@ -1,9 +1,10 @@
 /**
- * Runs a transcription with the engine chosen in settings (Gemini, Groq or the
+ * Runs a transcription with the engine chosen in settings (Gemini, Groq, Cohere or the
  * local engine). agy itself is not handled here: it goes through run_agy.
  */
 import { prepareAudio, releaseAudio, type Prepared } from "./api";
 import type { SttEngine, SttSettings } from "./catalog";
+import { runCohere } from "./cohere";
 import { runGemini } from "./gemini";
 import { runGroq } from "./groq";
 import { runLocal } from "./local";
@@ -57,6 +58,8 @@ export async function transcribe(args: TranscribeArgs): Promise<SttResult> {
       }
       case "groq":
         return await runGroq({ prepared, settings, control, onProgress, onText });
+      case "cohere":
+        return await runCohere({ prepared, settings, control, onProgress, onText });
       case "local":
         return await runLocal({ prepared, settings, control, runId: args.runId, onProgress });
     }

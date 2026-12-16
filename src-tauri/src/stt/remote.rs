@@ -1,5 +1,5 @@
-//! HTTPS calls to Google AI Studio (Gemini) and Groq. The frontend decides what to send and
-//! how to react to each status; this module only adds the key, keeps requests on the two
+//! HTTPS calls to Google AI Studio (Gemini), Groq and Cohere. The frontend decides what to send
+//! and how to react to each status; this module only adds the key, keeps requests on the
 //! services' own hosts, and hands back the status and body.
 
 use std::fs::File;
@@ -13,6 +13,10 @@ const GEMINI_BASE: &str = "https://generativelanguage.googleapis.com/";
 const GROQ_TRANSCRIBE: &str = "https://api.groq.com/openai/v1/audio/transcriptions";
 const GROQ_MODELS: &str = "https://api.groq.com/openai/v1/models";
 const GROQ_MODEL_IDS: [&str; 2] = ["whisper-large-v3", "whisper-large-v3-turbo"];
+const COHERE_TRANSCRIBE: &str = "https://api.cohere.com/v2/audio/transcriptions";
+const COHERE_MODELS: &str = "https://api.cohere.com/v1/models?page_size=1";
+/// Cohere Transcribe 2 and its Nano version (https://docs.cohere.com/docs/transcribe).
+const COHERE_MODEL_IDS: [&str; 2] = ["cohere-transcribe-2.0", "cohere-transcribe-2.0-nano"];
 /// Groq's limit on uploads is 25 MB (free tier); the audio module splits longer files.
 pub const GROQ_MAX_BYTES: u64 = 25 * 1024 * 1024;
 
@@ -362,16 +366,8 @@ fn multipart(boundary: &str, fields: &[(&str, &str)], file_name: &str, mime: &st
     out
 }
 
-pub fn groq_transcribe(
-    key: &str,
-    path: &str,
-    model: &str,
-    language: Option<&str>,
-    prompt: Option<&str>,
-) -> Result<HttpReply, RemoteError> {
-    if !GROQ_MODEL_IDS.contains(&model) {
-        return Err(RemoteError::invalid(format!("unknown model {model}")));
-    }
+/// Reads an audio file for a 25 MB-limited upload: its bytes, MIME type and a plain file name.
+fn read_upload(path: &str) -> Result<(Vec<u8>, &'static str, String), RemoteError> {
     let size = std::fs::metadata(path)
         .map_err(|e| RemoteError::io(format!("{path}: {e}")))?
         .len();
@@ -393,12 +389,29 @@ pub fn groq_transcribe(
     }
     let mime = groq_mime(&ext);
     let file_name = format!("audio.{}", if mime == "application/octet-stream" { "wav" } else { &ext });
+    Ok((data, mime, file_name))
+}
 
+fn boundary() -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let boundary = format!("----agyshell{nanos:x}");
+    format!("----agyshell{nanos:x}")
+}
+
+pub fn groq_transcribe(
+    key: &str,
+    path: &str,
+    model: &str,
+    language: Option<&str>,
+    prompt: Option<&str>,
+) -> Result<HttpReply, RemoteError> {
+    if !GROQ_MODEL_IDS.contains(&model) {
+        return Err(RemoteError::invalid(format!("unknown model {model}")));
+    }
+    let (data, mime, file_name) = read_upload(path)?;
+    let boundary = boundary();
     let lang = language.filter(|l| l.len() <= 8 && l.chars().all(|c| c.is_ascii_alphabetic()));
     let prompt: Option<String> = prompt
         .map(|p| p.replace(&boundary, "").chars().take(800).collect())
@@ -421,6 +434,47 @@ pub fn groq_transcribe(
             .set("Authorization", &format!("Bearer {key}"))
             .set("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
             .send_bytes(&body),
+    )
+}
+
+/// Cohere's audio transcription (`POST /v2/audio/transcriptions`, multipart). `language` is
+/// an ISO-639-1 code or `auto`; the API requires one, so anything else becomes `auto`.
+pub fn cohere_transcribe(key: &str, path: &str, model: &str, language: Option<&str>) -> Result<HttpReply, RemoteError> {
+    if !COHERE_MODEL_IDS.contains(&model) {
+        return Err(RemoteError::invalid(format!("unknown model {model}")));
+    }
+    let (data, mime, file_name) = read_upload(path)?;
+    let lang = cohere_language(language);
+    let fields: Vec<(&str, &str)> = vec![
+        ("model", model),
+        ("language", lang.as_str()),
+        ("response_format", "json"),
+        ("temperature", "0"),
+    ];
+    let boundary = boundary();
+    let body = multipart(&boundary, &fields, &file_name, mime, &data);
+    finish(
+        agent(Duration::from_secs(300))
+            .post(COHERE_TRANSCRIBE)
+            .set("Authorization", &format!("Bearer {key}"))
+            .set("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
+            .send_bytes(&body),
+    )
+}
+
+fn cohere_language(language: Option<&str>) -> String {
+    match language.map(|l| l.trim().to_ascii_lowercase()) {
+        Some(l) if l.len() == 2 && l.chars().all(|c| c.is_ascii_lowercase()) => l,
+        _ => "auto".into(),
+    }
+}
+
+pub fn cohere_models(key: &str) -> Result<HttpReply, RemoteError> {
+    finish(
+        agent(Duration::from_secs(30))
+            .get(COHERE_MODELS)
+            .set("Authorization", &format!("Bearer {key}"))
+            .call(),
     )
 }
 
@@ -449,6 +503,21 @@ mod tests {
         assert!(!valid_gemini_path("v1beta//x"));
         assert!(!valid_gemini_path("v1beta/models?key=a b"));
         assert!(!valid_gemini_path("v1beta/x@evil.com/y"));
+    }
+
+    #[test]
+    fn cohere_language_is_a_code_or_auto() {
+        assert_eq!(cohere_language(Some("ar")), "ar");
+        assert_eq!(cohere_language(Some(" EN ")), "en");
+        assert_eq!(cohere_language(None), "auto");
+        assert_eq!(cohere_language(Some("auto")), "auto");
+        assert_eq!(cohere_language(Some("a\r")), "auto");
+    }
+
+    #[test]
+    fn cohere_rejects_unknown_models() {
+        let e = cohere_transcribe("k", "/nope.wav", "whisper-large-v3", None).unwrap_err();
+        assert_eq!(e.kind, "invalid");
     }
 
     #[test]

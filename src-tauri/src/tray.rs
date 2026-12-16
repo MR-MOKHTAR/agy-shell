@@ -1,4 +1,8 @@
 //! System tray icon, menu localization, and close-to-tray lifecycle management.
+//!
+//! On Linux the tray uses the `linux-ksni` feature (StatusNotifierItem over D-Bus) instead of
+//! libappindicator, whose GTK/dbusmenu menu could open empty on some desktops. With ksni a
+//! left click emits `TrayIconEvent::Click` (shows the window) and the menu opens on right click.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};

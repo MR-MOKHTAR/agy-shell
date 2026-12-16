@@ -123,7 +123,24 @@ const MODELS: &[ModelDef] = &[
         size: 1_080 * MB,
         recommended: false,
     },
+    // Whisper Large v3 Turbo fine-tuned for Persian (CC BY 4.0), the whisper.cpp ggml build (fp16).
+    ModelDef {
+        id: "whisper-turbo-fa",
+        family: "whisper",
+        repo: "givia/whisper-large-v3-turbo-persian",
+        file: "ggml-persian-v3-turbo.bin",
+        size: 1_620 * MB,
+        recommended: false,
+    },
 ];
+
+/// Models trained for one language only; the catalog lists just that language for them.
+fn single_language(id: &str) -> Option<&'static str> {
+    match id {
+        "whisper-turbo-fa" => Some("fa"),
+        _ => None,
+    }
+}
 
 fn engine_def(id: &str) -> Option<EngineDef> {
     ENGINES.iter().copied().find(|e| e.id == id)
@@ -392,7 +409,9 @@ fn build_catalog() -> Catalog {
             size_bytes: m.size,
             installed: model_path(m).is_some_and(|p| p.is_file()),
             recommended: m.recommended,
-            languages: if m.family == "cohere" {
+            languages: if let Some(lang) = single_language(m.id) {
+                vec![lang.to_string()]
+            } else if m.family == "cohere" {
                 COHERE_LANGS.iter().map(|s| s.to_string()).collect()
             } else {
                 Vec::new()
@@ -897,5 +916,13 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), MODELS.len());
         assert!(MODELS.iter().filter(|m| m.recommended).count() == 1);
+    }
+
+    #[test]
+    fn persian_whisper_lists_only_persian() {
+        let m = model_def("whisper-turbo-fa").expect("Persian Whisper model in the catalog");
+        assert_eq!(m.family, "whisper");
+        assert_eq!(single_language(m.id), Some("fa"));
+        assert_eq!(single_language("whisper-turbo-q5"), None);
     }
 }

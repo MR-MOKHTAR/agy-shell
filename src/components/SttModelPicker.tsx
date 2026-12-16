@@ -16,14 +16,14 @@ import {
 import { fa } from "@/lib/rtl";
 import { focusInput, updateSttSettings, useApp } from "@/lib/store";
 import { pickLocalEngine } from "@/lib/stt/local";
-import { GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
+import { COHERE_MODELS, GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
 import { cn } from "@/lib/utils";
 
 const AUTO_ENGINE = "__auto__";
 
 /**
- * Composer model picker for audio tasks run by Gemini, Groq or the local engine:
+ * Composer model picker for audio tasks run by Gemini, Groq, Cohere or the local engine:
  * sits where the agy model picker is, so the model in use is always visible.
  */
 export const SttModelPicker = memo(function SttModelPicker() {
@@ -52,12 +52,14 @@ export const SttModelPicker = memo(function SttModelPicker() {
   const label =
     engine === "groq"
       ? (GROQ_MODELS.find((m) => m.id === stt.groqModel)?.label ?? stt.groqModel)
-      : engine === "gemini"
-        ? (geminiChoice?.label ?? t("stt.modelPicker.noneOn"))
-        : localModel
-          ? (LOCAL_MODEL_LABELS[localModel] ?? localModel)
-          : t("stt.modelPicker.noModel");
-  const ready = engine === "groq" || (engine === "gemini" ? !!geminiChoice : !!localModel);
+      : engine === "cohere"
+        ? (COHERE_MODELS.find((m) => m.id === stt.cohereModel)?.label ?? stt.cohereModel)
+        : engine === "gemini"
+          ? (geminiChoice?.label ?? t("stt.modelPicker.noneOn"))
+          : localModel
+            ? (LOCAL_MODEL_LABELS[localModel] ?? localModel)
+            : t("stt.modelPicker.noModel");
+  const ready = engine === "groq" || engine === "cohere" || (engine === "gemini" ? !!geminiChoice : !!localModel);
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -88,6 +90,19 @@ export const SttModelPicker = memo(function SttModelPicker() {
               <DropdownMenuRadioItem key={m.id} value={m.id} className="flex-col items-start gap-0">
                 <bdi dir="ltr">{m.label}</bdi>
                 <span className="text-xs text-muted-foreground">{t(`stt.modelPicker.groq.${m.id}` as "stt.modelPicker.groq.whisper-large-v3")}</span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        )}
+
+        {engine === "cohere" && (
+          <DropdownMenuRadioGroup value={stt.cohereModel} onValueChange={(v) => updateSttSettings({ cohereModel: v })}>
+            {COHERE_MODELS.map((m) => (
+              <DropdownMenuRadioItem key={m.id} value={m.id} className="flex-col items-start gap-0">
+                <bdi dir="ltr">{m.label}</bdi>
+                <span className="text-xs text-muted-foreground">
+                  {t(`stt.modelPicker.cohere.${m.id}` as "stt.modelPicker.cohere.cohere-transcribe-2.0")}
+                </span>
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

@@ -49,7 +49,10 @@ import {
   testKey,
 } from "@/lib/stt/api";
 import {
+  COHERE_LANGUAGE_CHOICES,
   COHERE_LANGUAGES,
+  COHERE_MODELS,
+  type CohereLanguage,
   GEMINI_MODELS,
   geminiModel,
   cleanVocabulary,
@@ -77,7 +80,7 @@ import { cn } from "@/lib/utils";
 
 /** Keys are shared by every part of the tab, so one hook loads them and hands out a reload. */
 function useKeys() {
-  const [keys, setKeys] = useState<KeyList>({ groq: [], gemini: [] });
+  const [keys, setKeys] = useState<KeyList>({ groq: [], gemini: [], cohere: [] });
   const reload = useCallback(async () => {
     try {
       setKeys(await listKeys());
@@ -536,6 +539,57 @@ function GroqOptions() {
   );
 }
 
+function CohereOptions() {
+  const { t } = useTranslation();
+  const model = useApp((s) => s.settings.stt.cohereModel);
+  const language = useApp((s) => s.settings.stt.cohereLanguage);
+  return (
+    <>
+      <SettingsRow
+        flush
+        label={t("stt.cohere.model")}
+        control={
+          <>
+            <Select value={model} onValueChange={(v) => updateSttSettings({ cohereModel: v })}>
+              <SelectTrigger className="min-w-52">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {COHERE_MODELS.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    <bdi dir="ltr">{m.label}</bdi>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <SettingsRow
+        flush
+        label={t("stt.cohere.language.label")}
+        description={t("stt.cohere.language.hint")}
+        control={
+          <>
+            <Select value={language} onValueChange={(v) => updateSttSettings({ cohereLanguage: v as CohereLanguage })}>
+              <SelectTrigger className="min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {COHERE_LANGUAGE_CHOICES.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {t(`stt.language.${code}` as "stt.language.auto")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+    </>
+  );
+}
+
 function DownloadButton({
   kind,
   id,
@@ -729,7 +783,11 @@ function LocalOptions() {
               )}
               <span className="ms-2 text-xs text-muted-foreground">
                 {formatSize(m.sizeBytes)} ·{" "}
-                {m.family === "cohere" ? t("stt.local.cohereLanguages") : t("stt.local.whisperLanguages")}
+                {m.family === "cohere"
+                  ? t("stt.local.cohereLanguages")
+                  : m.languages.length === 1 && m.languages[0] === "fa"
+                    ? t("stt.local.persianOnly")
+                    : t("stt.local.whisperLanguages")}
               </span>
             </span>
             <DownloadButton kind="model" id={m.id} installed={m.installed} />
@@ -1068,8 +1126,8 @@ function RecordingOptions() {
   );
 }
 
-type Pane = "gemini" | "groq" | "local" | "record";
-const PANES: Pane[] = ["gemini", "groq", "local", "record"];
+type Pane = "gemini" | "groq" | "cohere" | "local" | "record";
+const PANES: Pane[] = ["gemini", "groq", "cohere", "local", "record"];
 
 /** The engine's own pane opens first; agy has no settings here, so it falls back to Gemini. */
 function paneFor(engine: SttEngine): Pane {
@@ -1087,7 +1145,8 @@ export function SttTab() {
     setPane(paneFor(engine));
   }, [engine]);
 
-  const count = (p: Pane) => (p === "gemini" ? keys.gemini.length : p === "groq" ? keys.groq.length : null);
+  const count = (p: Pane) =>
+    p === "gemini" ? keys.gemini.length : p === "groq" ? keys.groq.length : p === "cohere" ? keys.cohere.length : null;
 
   return (
     <div className="flex flex-col gap-section">
@@ -1125,8 +1184,8 @@ export function SttTab() {
       </div>
 
       <Tabs value={pane} onValueChange={(v) => setPane(v as Pane)} className="@container gap-4">
-        {/* One row at every width: four equal columns; the "in use" label becomes a dot when narrow. */}
-        <TabsList aria-label={t("stt.panes.aria")} className="grid w-full grid-cols-4">
+        {/* One row at every width: five equal columns; the "in use" label becomes a dot when narrow. */}
+        <TabsList aria-label={t("stt.panes.aria")} className="grid w-full grid-cols-5">
           {PANES.map((p) => {
             const n = count(p);
             const inUse = p !== "record" && p === engine;
@@ -1187,6 +1246,22 @@ export function SttTab() {
               </Section>
               <Section title={t("stt.groq.optionsTitle")}>
                 <GroqOptions />
+              </Section>
+            </>
+          )}
+          {pane === "cohere" && (
+            <>
+              <Section title={t("stt.cohere.title")} hint={t("stt.cohere.hint")}>
+                <KeysCard
+                  provider="cohere"
+                  keys={keys.cohere}
+                  reload={reload}
+                  dashboardUrl="https://dashboard.cohere.com/api-keys"
+                />
+                <p className="py-3 text-sm text-muted-foreground">{t("stt.cohere.trialNote")}</p>
+              </Section>
+              <Section title={t("stt.cohere.optionsTitle")}>
+                <CohereOptions />
               </Section>
             </>
           )}

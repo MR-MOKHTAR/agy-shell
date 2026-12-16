@@ -6,9 +6,9 @@
  */
 import type { SttPromptStyle } from "./prompts";
 
-export type SttEngine = "agy" | "gemini" | "groq" | "local";
+export type SttEngine = "agy" | "gemini" | "groq" | "cohere" | "local";
 
-export const STT_ENGINES: SttEngine[] = ["agy", "gemini", "groq", "local"];
+export const STT_ENGINES: SttEngine[] = ["agy", "gemini", "groq", "cohere", "local"];
 
 export type GeminiGroup = "primary" | "transcribe" | "live" | "lite";
 
@@ -74,6 +74,19 @@ export const GROQ_MODELS: GroqModelDef[] = [
   { id: "whisper-large-v3", label: "Whisper Large v3" },
 ];
 
+/** Cohere Transcribe on Cohere's API (https://docs.cohere.com/docs/transcribe). It does not know Persian. */
+export const COHERE_MODELS: GroqModelDef[] = [
+  { id: "cohere-transcribe-2.0", label: "Cohere Transcribe 2" },
+  { id: "cohere-transcribe-2.0-nano", label: "Cohere Transcribe 2 Nano" },
+];
+
+/** Cohere trial keys allow 20 transcriptions a minute (and 1,000 calls a month). */
+export const COHERE_PER_MINUTE = 20;
+
+/** Audio languages offered for Cohere; "auto" lets the model detect it. */
+export type CohereLanguage = "auto" | "ar" | "en";
+export const COHERE_LANGUAGE_CHOICES: CohereLanguage[] = ["auto", "ar", "en"];
+
 /** Labels for the downloadable local models (ids come from the Rust catalog). */
 export const LOCAL_MODEL_LABELS: Record<string, string> = {
   "cohere2-nano-q8": "Cohere Transcribe 2 Nano (Q8)",
@@ -82,6 +95,7 @@ export const LOCAL_MODEL_LABELS: Record<string, string> = {
   "cohere2-q8": "Cohere Transcribe 2 (Q8)",
   "whisper-turbo-q5": "Whisper Large v3 Turbo (Q5)",
   "whisper-large-v3-q5": "Whisper Large v3 (Q5)",
+  "whisper-turbo-fa": "Whisper Large v3 Turbo Persian (givia)",
 };
 
 export const LOCAL_ENGINE_LABELS: Record<string, string> = {
@@ -137,6 +151,8 @@ export interface SttSettings {
   transcribeMode: TranscribeMode;
   groqModel: string;
   groqLanguage: GroqLanguage;
+  cohereModel: string;
+  cohereLanguage: CohereLanguage;
   localEngine: string;
   localModel: string;
   localDevice: LocalDevice;
@@ -173,6 +189,8 @@ export const DEFAULT_STT_SETTINGS: SttSettings = {
   transcribeMode: "verbatim",
   groqModel: "whisper-large-v3-turbo",
   groqLanguage: "auto",
+  cohereModel: "cohere-transcribe-2.0",
+  cohereLanguage: "auto",
   localEngine: "",
   localModel: "cohere2-nano-q8",
   localDevice: "auto",
@@ -204,6 +222,8 @@ export function normalizeSttSettings(raw: Partial<SttSettings> | undefined): Stt
   delete (merged as { geminiModels?: unknown }).geminiModels;
   if (!GROQ_MODELS.some((m) => m.id === merged.groqModel)) merged.groqModel = DEFAULT_STT_SETTINGS.groqModel;
   if (!["auto", "fa", "ar"].includes(merged.groqLanguage)) merged.groqLanguage = "auto";
+  if (!COHERE_MODELS.some((m) => m.id === merged.cohereModel)) merged.cohereModel = DEFAULT_STT_SETTINGS.cohereModel;
+  if (!COHERE_LANGUAGE_CHOICES.includes(merged.cohereLanguage)) merged.cohereLanguage = "auto";
   if (!["auto", "cpu", "gpu"].includes(merged.localDevice)) merged.localDevice = "auto";
   if (merged.transcribeMode !== "smart") merged.transcribeMode = "verbatim";
   if (!Number.isFinite(merged.localThreads) || merged.localThreads < 0) merged.localThreads = 0;

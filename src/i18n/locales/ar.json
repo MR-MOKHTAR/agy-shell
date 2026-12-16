@@ -538,7 +538,7 @@
       },
       "stt": {
         "label": "تحويل الصوت",
-        "hint": "مفاتيح Gemini وGroq والمحرك المحلي"
+        "hint": "مفاتيح Gemini وGroq وCohere والمحرك المحلي"
       },
       "agy": {
         "label": "الاتصال بـ <agy>agy</agy>",
@@ -1089,7 +1089,7 @@
   },
   "stt": {
     "title": "تحويل الصوت إلى نص",
-    "hint": "إلى جانب agy، يمكن تفريغ الصوت بمفاتيح Gemini وGroq الخاصة بك، أو بمحرك يعمل على هذا الحاسوب.",
+    "hint": "إلى جانب agy، يمكن تحويل الصوت إلى نص بمفاتيحك لـGemini وGroq وCohere، أو بمحرك يعمل على هذا الحاسوب.",
     "desktopOnly": "هذا القسم يعمل في نسخة سطح المكتب فقط.",
     "errorTitle": "تعذّر التفريغ باستخدام {{engine}}",
     "incomplete": "لم يرجع نص كامل؛ هذه أفضل نتيجة، وقد ينقصها جزء من الصوت. (السبب: {{reason}})",
@@ -1102,11 +1102,13 @@
       "agy": "agy (كما في السابق)",
       "gemini": "Gemini بمفاتيح Google AI Studio",
       "groq": "Whisper على Groq",
+      "cohere": "Cohere Transcribe",
       "local": "Local (دون إنترنت)",
       "short": {
         "agy": "agy",
         "gemini": "Gemini",
         "groq": "Groq",
+        "cohere": "Cohere",
         "local": "محلي"
       }
     },
@@ -1124,12 +1126,14 @@
         "agy": "agy",
         "gemini": "Gemini",
         "groq": "Groq",
+        "cohere": "Cohere",
         "local": "محلي"
       },
       "about": {
         "agy": "بنموذج المهمة وموجّهها، كما في السابق",
         "gemini": "بمفاتيح Google AI Studio والنموذج الذي تختاره",
         "groq": "نماذج Whisper Large v3 وTurbo",
+        "cohere": "Cohere Transcribe 2، دون الفارسية",
         "local": "دون إنترنت، بـ Cohere Transcribe أو Whisper"
       }
     },
@@ -1138,11 +1142,16 @@
       "heading": {
         "gemini": "بأي نموذج Gemini أكتب؟",
         "groq": "أي نموذج Whisper على Groq؟",
+        "cohere": "أي نموذج من Cohere؟",
         "local": "أي نموذج محلي؟"
       },
       "groq": {
         "whisper-large-v3-turbo": "أسرع، ويكفي لمعظم التسجيلات",
         "whisper-large-v3": "أبطأ، وأدق قليلًا"
+      },
+      "cohere": {
+        "cohere-transcribe-2.0": "أكبر وأدق",
+        "cohere-transcribe-2.0-nano": "أصغر وأسرع"
       },
       "geminiNote": "يتم التحويل بهذا النموذج فقط؛ عند الازدحام أو نفاد الحصة تُعاد المحاولة أو يُستخدم المفتاح التالي، لكن النموذج لا يتغير.",
       "noneOn": "لم يُختر نموذج",
@@ -1241,6 +1250,17 @@
       },
       "optionsTitle": "النموذج واللغة"
     },
+    "cohere": {
+      "title": "Cohere Transcribe",
+      "hint": "الملفات الأكبر من 25 ميغابايت تُقسَّم عند مواضع الصمت إلى أجزاء نحو عشر دقائق وتُرسل واحدًا بعد الآخر. يعرف Cohere Transcribe أربع عشرة لغة منها العربية والإنجليزية، دون الفارسية.",
+      "trialNote": "مفتاح التجربة المجاني يسمح بـ20 تحويلًا في الدقيقة و1000 طلب في الشهر.",
+      "model": "النموذج",
+      "language": {
+        "label": "لغة الصوت",
+        "hint": "الاكتشاف التلقائي يعمل مع اللغات التي يعرفها Cohere؛ اختر العربية أو الإنجليزية إن كنت تعرفها."
+      },
+      "optionsTitle": "النموذج واللغة"
+    },
     "language": {
       "auto": "تعرّف تلقائي",
       "fa": "الفارسية",
@@ -1268,6 +1288,7 @@
       "recommended": "مقترح",
       "cohereLanguages": "14 لغة منها العربية، دون الفارسية",
       "whisperLanguages": "نحو 100 لغة منها الفارسية",
+      "persianOnly": "الفارسية فقط، مدرَّب للفارسية",
       "useModel": "النموذج المستخدم",
       "nothingInstalled": "لم يُنزَّل شيء بعد",
       "useEngine": "إصدار المحرك",
@@ -1416,6 +1437,7 @@
       "aria": "أقسام إعدادات تحويل الصوت",
       "gemini": "Gemini",
       "groq": "Groq",
+      "cohere": "Cohere",
       "local": "المحرك المحلي",
       "record": "تسجيل الصوت",
       "inUse": "قيد الاستخدام"

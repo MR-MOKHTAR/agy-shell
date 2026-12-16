@@ -142,7 +142,7 @@ export interface ChatMessage {
   sourceText?: string;
   quickAction?: QuickActionMeta;
   /** Set when a speech engine other than agy wrote this answer. */
-  sttEngine?: "gemini" | "groq" | "local";
+  sttEngine?: "gemini" | "groq" | "cohere" | "local";
   /** What that engine is doing now, while the answer runs. */
   sttProgress?: SttProgress;
   /** A caution shown under a finished answer (e.g. a transcript that may be incomplete). */
