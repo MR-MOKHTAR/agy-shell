@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Chip } from "@/components/app/Chip";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { focusInput, useActiveTask, useApp } from "@/lib/store";
+import { focusInput, useActiveTask, useApp, activeRun } from "@/lib/store";
 import { LANGUAGE_CODE_BY_VALUE, LANGUAGES } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -101,7 +101,7 @@ export const LanguagePicker = memo(function LanguagePicker() {
   const task = useActiveTask();
   const languages = useApp((s) => s.languages);
   const setLanguage = useApp((s) => s.setLanguage);
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!activeRun(s));
   const [open, setOpen] = useState(false);
 
   if (!task || !task.useLanguage) return null;

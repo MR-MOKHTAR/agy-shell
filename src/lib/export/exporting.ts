@@ -11,7 +11,7 @@ import { type Block, type Para, type Run, readDocument, toPrintHtml, toText } fr
 import { nameOf, openFile, revealFile } from "@/lib/io";
 import { markdownToBlocks } from "@/lib/export/markdown";
 import { formatDate, isRtl } from "@/lib/rtl";
-import { type ChatMessage, type ExportFormat, useApp } from "@/lib/store";
+import { type ChatMessage, type ExportFormat, runOfMessage, useApp } from "@/lib/store";
 import { taskTitleForMessage } from "@/lib/tasks";
 
 const inTauri = isTauri();
@@ -40,7 +40,7 @@ export function findLatestFinishedAnswer(): { msg: ChatMessage; el: HTMLElement 
   if (!sess) return null;
   for (let i = sess.messages.length - 1; i >= 0; i--) {
     const m = sess.messages[i];
-    if (m.role === "assistant" && m.id !== s.running?.messageId && m.text.trim().length > 0) {
+    if (m.role === "assistant" && !runOfMessage(s, m.id) && m.text.trim().length > 0) {
       return { msg: m, el: findAnswerDocElement(m.id) };
     }
   }

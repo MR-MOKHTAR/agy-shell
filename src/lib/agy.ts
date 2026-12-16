@@ -15,6 +15,8 @@ import {
   type QuickActionMeta,
   type StepInfo,
   flushPersist,
+  activeRun,
+  runIn,
 } from "./store";
 import { buildChatContext, removesSeenTurns } from "./sessions";
 import { buildPrompt, FOLLOW_UP_TASK, LANGUAGES, taskText, type TaskPreset, usesBookishSkill } from "./tasks";
@@ -392,8 +394,12 @@ export async function ptyKill(id: string): Promise<void> {
   await invoke("pty_kill", { id });
 }
 
-/** Set while a turn is being started, so a second send can't start alongside it. */
-let startLock = false;
+/**
+ * Chats in which a turn is being started (`NEW_CHAT` for one with no chat yet), so a second send
+ * there can't start alongside it. Other chats are not held up.
+ */
+const startLocks = new Set<string>();
+const NEW_CHAT = "\u0000new";
 
 /** How long streamed words wait before they are written into the answer, in ms. */
 const TEXT_DELTA_FLUSH_MS = 80;
@@ -401,8 +407,26 @@ const TEXT_DELTA_FLUSH_MS = 80;
 /** Transcriptions running on Gemini, Groq or the local engine, by run id. */
 const sttRuns = new Map<string, SttRunControl>();
 
-export async function cancelActiveRun() {
-  const running = useApp.getState().running;
+/** Stops a speech-to-text run: its work is told to stop, and its turn ends at once. */
+function stopSttRun(control: SttRunControl) {
+  control.cancelled = true;
+  control.onCancel?.();
+  control.onAbort?.();
+}
+
+/** Stops the answer being written in the open chat, if there is one. */
+export function cancelActiveRun(): Promise<void> {
+  return cancelRun(useApp.getState().activeSessionId);
+}
+
+/** Stops every answer being written, in every chat. */
+export async function cancelAllRuns(): Promise<void> {
+  await Promise.all(Object.keys(useApp.getState().runs).map((id) => cancelRun(id)));
+}
+
+/** Stops the answer being written in chat `sessionId`, if there is one. */
+export async function cancelRun(sessionId: string | null | undefined) {
+  const running = runIn(useApp.getState(), sessionId);
   if (!running) return;
   // Stop on a turn that is written while recording ends the recording; its last words follow.
   const rec = useRecorder.getState().status;
@@ -412,8 +436,7 @@ export async function cancelActiveRun() {
   }
   const stt = sttRuns.get(running.runId);
   if (stt) {
-    stt.cancelled = true;
-    stt.onCancel?.();
+    stopSttRun(stt);
     return;
   }
   if (!inTauri) {
@@ -506,7 +529,9 @@ async function executeTurn({
   onStart,
   live,
 }: ExecuteOptions): Promise<boolean> {
-  if (useApp.getState().running || startLock) {
+  // Only this chat has to be free: other chats run their own answers alongside.
+  const lockKey = sessionId ?? NEW_CHAT;
+  if (runIn(useApp.getState(), sessionId) || startLocks.has(lockKey)) {
     toast.info(i18n.t("agy.toasts.alreadyRunning"));
     return false;
   }
@@ -515,10 +540,10 @@ async function executeTurn({
   // tell agy exactly where it lives (and allow reading that folder below).
   // (A live recording's turn must start at once; its words never go to agy.)
   // The lock is taken before the first await, so a second send can't start alongside this one.
-  // Everything from the end of this block to `running` being set is synchronous.
+  // Everything from the end of this block to the run being recorded is synchronous.
   const needsSkill = !live && usesBookishSkill(task);
   let skillDir: string | null = null;
-  startLock = true;
+  startLocks.add(lockKey);
   try {
     if (needsSkill) {
       skillDir = useAgyStatus.getState().skillsDir;
@@ -526,13 +551,13 @@ async function executeTurn({
         await useAgyStatus.getState().ensureSkills();
         skillDir = useAgyStatus.getState().skillsDir;
       }
-      if (useApp.getState().running) {
+      if (runIn(useApp.getState(), sessionId)) {
         toast.info(i18n.t("agy.toasts.alreadyRunning"));
         return false;
       }
     }
   } finally {
-    startLock = false;
+    startLocks.delete(lockKey);
   }
 
   const st = useApp.getState();
@@ -618,12 +643,12 @@ async function executeTurn({
     st.upsertSession(newSession);
   }
 
-  st.set({
-    ...(quickAction
+  st.set(
+    quickAction
       ? { activeSessionId: st.activeSessionId ?? targetSessionId }
-      : { activeSessionId: targetSessionId }),
-    running: { runId, sessionId: targetSessionId, messageId: assistantMsgId, startedAt: now },
-  });
+      : { activeSessionId: targetSessionId },
+  );
+  st.startRun({ runId, sessionId: targetSessionId, messageId: assistantMsgId, startedAt: now });
   onStart?.();
   if (live) live.turn = { runId, sessionId: targetSessionId, userMsgId: userMsg.id, assistantMsgId };
 
@@ -655,10 +680,7 @@ async function executeTurn({
   const finish = (status: MessageStatus, extra: Partial<ChatMessage> = {}) => {
     flushDelta();
     patchMsg((m) => (m.status === "running" ? { status, finishedAt: Date.now(), ...extra } : {}));
-    const cur = useApp.getState().running;
-    if (cur?.runId === runId) {
-      useApp.getState().setRunning(null);
-    }
+    useApp.getState().endRun(runId);
     flushPersist();
     if (!quotaRefreshed && !sttEngine) {
       quotaRefreshed = true;
@@ -686,7 +708,7 @@ async function executeTurn({
       const sess = appState.sessions.find((x) => x.id === targetSessionId);
       const msg = sess?.messages.find((m) => m.id === assistantMsgId);
       const hasCorrectTask = appState.tasks.some((t) => t.id === "correct");
-      if (msg && msg.text.trim().length > 0 && hasCorrectTask && !appState.running) {
+      if (msg && msg.text.trim().length > 0 && hasCorrectTask && !runIn(appState, targetSessionId)) {
         autoCorrectTriggered = true;
         queueMicrotask(() => {
           void runQuickAction(targetSessionId, assistantMsgId, "correct");
@@ -706,21 +728,31 @@ async function executeTurn({
 
   if (sttEngine && file) {
     const control: SttRunControl = { cancelled: false };
+    // Stop ends the turn at once: the work below is told to stop too, but an upload or a
+    // request already on its way must not keep the chat waiting.
+    const aborted = new Promise<never>((_, reject) => {
+      control.onAbort = () => reject(new SttError("cancelled"));
+    });
+    aborted.catch(() => {});
     sttRuns.set(runId, control);
     try {
       const sttArgs = {
         settings: useApp.getState().settings.stt,
         runId,
         control,
-        onProgress: (p: SttProgress) => patchMsg(() => ({ sttProgress: p })),
+        onProgress: (p: SttProgress) => {
+          if (!control.cancelled) patchMsg(() => ({ sttProgress: p }));
+        },
         onText: (partial: string) => {
           if (!control.cancelled) patchMsg(() => ({ text: partial }));
         },
       };
-      const res =
+      const work =
         live && sttEngine === "gemini"
-          ? await transcribeLiveTurn(live, sttArgs, text)
-          : await transcribe({ engine: sttEngine, path: file.path, note: text, ...sttArgs });
+          ? transcribeLiveTurn(live, sttArgs, text)
+          : transcribe({ engine: sttEngine, path: file.path, note: text, ...sttArgs });
+      work.catch(() => {});
+      const res = await Promise.race([work, aborted]);
       if (control.cancelled) {
         finish("canceled", { sttProgress: undefined });
       } else if (!res.text.trim()) {
@@ -877,8 +909,7 @@ async function executeTurn({
               });
             }
           } else {
-            const cur = useApp.getState().running;
-            if (cur?.runId === runId) useApp.getState().setRunning(null);
+            useApp.getState().endRun(runId);
           }
         }
         break;
@@ -1005,10 +1036,11 @@ export async function startRecordingFromComposer() {
   if (!task || task.input !== "audio" || useRecorder.getState().status !== "idle") return;
   const stt = st.settings.stt;
   const liveModel = stt.engine === "gemini" && geminiModel(stt.geminiModel)?.api === "live";
-  const wantsLive = !st.running && liveModel;
+  const busyHere = !!activeRun(st);
+  const wantsLive = !busyHere && liveModel;
   const live = wantsLive && (await liveRecordingReady(stt).catch(() => false));
-  // Say why the recording will not be written live: another answer is running, or no key is ready.
-  if (liveModel && st.running) toast.info(i18n.t("stt.record.liveUnavailableBusy"));
+  // Say why the recording will not be written live: an answer is running in this chat, or no key is ready.
+  if (liveModel && busyHere) toast.info(i18n.t("stt.record.liveUnavailableBusy"));
   else if (wantsLive && !live) toast.info(i18n.t("stt.record.liveUnavailable"));
   try {
     const { path } = await startRecording(
@@ -1128,10 +1160,7 @@ export async function discardRecordingFromComposer() {
   const live = liveRecording;
   liveRecording = null;
   const control = live?.turn ? sttRuns.get(live.turn.runId) : undefined;
-  if (control) {
-    control.cancelled = true;
-    control.onCancel?.();
-  }
+  if (control) stopSttRun(control);
   try {
     await discardRecording();
   } finally {
@@ -1156,7 +1185,7 @@ export async function runQuickAction(
   language?: string,
 ) {
   const st = useApp.getState();
-  if (st.running) {
+  if (runIn(st, sessionId)) {
     toast.info(i18n.t("agy.toasts.alreadyRunning"));
     return;
   }
@@ -1185,7 +1214,7 @@ export async function runQuickAction(
 
 export async function retryMessage(sessionId: string, assistantMessageId: string) {
   const st = useApp.getState();
-  if (st.running) return;
+  if (runIn(st, sessionId)) return;
   const sess = st.sessions.find((x) => x.id === sessionId);
   if (!sess) return;
   const idx = sess.messages.findIndex((m) => m.id === assistantMessageId);
@@ -1233,7 +1262,7 @@ export function laterMessageCount(sessionId: string, userMessageId: string): num
  */
 export function editAndResend(sessionId: string, userMessageId: string) {
   const st = useApp.getState();
-  if (st.running) return;
+  if (runIn(st, sessionId)) return;
   const sess = st.sessions.find((x) => x.id === sessionId);
   if (!sess) return;
   const idx = sess.messages.findIndex((m) => m.id === userMessageId);

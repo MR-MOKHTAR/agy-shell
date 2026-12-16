@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { create } from "zustand";
 
 import i18n from "@/i18n";
-import { cancelActiveRun, inTauri } from "@/lib/agy";
-import { useApp } from "@/lib/store";
+import { cancelAllRuns, inTauri } from "@/lib/agy";
+import { anyRun, useApp } from "@/lib/store";
 import { CHECK_APP_UPDATE_EVENT } from "@/lib/tray";
 
 export const APP_RELEASES_URL = "https://github.com/MR-MOKHTAR/agy-shell/releases/latest";
@@ -244,8 +244,8 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
     const update = get().update;
     if (!inTauri || !update || get().installing) return;
 
-    if (useApp.getState().running) {
-      await cancelActiveRun();
+    if (anyRun(useApp.getState())) {
+      await cancelAllRuns();
     }
 
     set({

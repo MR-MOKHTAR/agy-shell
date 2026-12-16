@@ -65,8 +65,19 @@ export function isApiKeyModeError(text?: string | null): boolean {
   return !!text && API_KEY_MODE_RE.test(text);
 }
 
+/**
+ * A request that never reached Google (`dial tcp … i/o timeout`, a refused or reset connection).
+ * Such text often names the sign-in host (`oauth2.googleapis.com`), but says nothing about
+ * whether the user is signed in.
+ */
+export const NETWORK_ERROR_RE =
+  /i\/o\s+timeout|dial\s+tcp|context\s+deadline\s+exceeded|connection\s+(?:refused|reset|timed\s+out)|no\s+such\s+host|network\s+is\s+unreachable|tls\s+handshake\s+timeout|network\s+error/i;
+
 export function isNotSignedInError(text?: string | null): boolean {
   if (!text || isApiKeyModeError(text)) return false;
+  // The marker comes from our own check of agy's sign-in notice: always a real "signed out".
+  if (text.trimStart().startsWith("AUTH_REQUIRED:")) return true;
+  if (NETWORK_ERROR_RE.test(text)) return false;
   return NOT_SIGNED_IN_RE.test(text);
 }
 

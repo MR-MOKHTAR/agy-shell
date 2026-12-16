@@ -25,7 +25,7 @@ describe("delete with undo", () => {
     useApp.setState({
       sessions: [chat("a", [msg("a1", "user"), msg("a2", "assistant")]), chat("b", [msg("b1", "user")]), chat("c", [])],
       activeSessionId: "b",
-      running: null,
+      runs: {},
     });
   });
 
@@ -39,12 +39,19 @@ describe("delete with undo", () => {
   });
 
   it("stops a running answer before deleting its chat", async () => {
-    useApp.setState({ running: { runId: "r", sessionId: "a", messageId: "a2", startedAt: 1 } });
+    useApp.getState().startRun({ runId: "r", sessionId: "a", messageId: "a2", startedAt: 1 });
     // In the browser preview a cancel ends the run through the mock; here we end it by hand.
-    setTimeout(() => useApp.setState({ running: null }), 10);
+    setTimeout(() => useApp.getState().endRun("r"), 10);
     await deleteChatWithUndo("a");
-    expect(useApp.getState().running).toBeNull();
+    expect(useApp.getState().runs).toEqual({});
     expect(useApp.getState().sessions.some((s) => s.id === "a")).toBe(false);
+  });
+
+  it("leaves an answer in another chat running", async () => {
+    useApp.getState().startRun({ runId: "r", sessionId: "a", messageId: "a2", startedAt: 1 });
+    await deleteChatWithUndo("b");
+    expect(useApp.getState().runs.a?.runId).toBe("r");
+    expect(useApp.getState().sessions.some((s) => s.id === "a")).toBe(true);
   });
 
   it("puts a deleted exchange back in place", async () => {

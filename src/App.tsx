@@ -23,7 +23,7 @@ import { useUiLanguage } from "@/i18n/useUiLanguage";
 import { cancelActiveRun, cleanOldRecordings, inTauri, runFromComposer } from "@/lib/agy";
 import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporting";
 import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
-import { focusInput, SETTINGS_RAIL_QUERY, useApp } from "@/lib/store";
+import { activeRun, focusInput, SETTINGS_RAIL_QUERY, useApp } from "@/lib/store";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useApplyTheme } from "@/lib/theme";
 import { useTray } from "@/lib/tray";
@@ -63,8 +63,9 @@ function useBoot() {
   useEffect(() => {
     check(bin).then(() => {
       if (useAgyStatus.getState().info?.version) {
-        void loadModels(bin);
-        void loadQuota(bin);
+        // One agy at a time: an expired sign-in is renewed by the first run, and two runs that
+        // start together can both wait on it until agy gives up and reports "signed out".
+        void loadQuota(bin).finally(() => void loadModels(bin));
         if (!updateCheckedRef.current) {
           updateCheckedRef.current = true;
           void checkUpdate(bin);
@@ -178,8 +179,8 @@ function useShortcuts() {
       }
       if (e.key === "Enter") {
         e.preventDefault();
-        if (s.running) {
-          if (s.running.sessionId === s.activeSessionId) void cancelActiveRun();
+        if (activeRun(s)) {
+          void cancelActiveRun();
         } else {
           void runFromComposer();
         }
@@ -222,7 +223,7 @@ function useShortcuts() {
         }
       } else if (/^Digit[1-9]$/.test(e.code) && !e.shiftKey) {
         const task = s.tasks[Number(e.code.slice(5)) - 1];
-        if (!task || s.running) return;
+        if (!task || activeRun(s)) return;
         e.preventDefault();
         s.selectTask(task.id);
         focusInput();

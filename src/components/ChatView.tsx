@@ -17,7 +17,7 @@ import { useStickToBottom } from "@/hooks/useStickToBottom";
 import i18n, { isRtlLang } from "@/i18n";
 import { inTauri } from "@/lib/agy";
 import { fa, formatDate } from "@/lib/rtl";
-import { focusInput, useActiveSession, useActiveTask, useApp, type ChatMessage } from "@/lib/store";
+import { activeRun, focusInput, useActiveSession, useActiveTask, useApp, type ChatMessage } from "@/lib/store";
 import { FOLLOW_UP_TASK, taskText, taskUsesAgy } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -328,8 +328,8 @@ function EmptyChatSetupNotice() {
 /** The answer being written live from the microphone in the open chat, if there is one. */
 function useLiveMicMessage(): ChatMessage | null {
   return useApp((s) => {
-    const r = s.running;
-    if (!r || r.sessionId !== s.activeSessionId) return null;
+    const r = activeRun(s);
+    if (!r) return null;
     const m = s.sessions.find((x) => x.id === r.sessionId)?.messages.find((x) => x.id === r.messageId);
     return m?.sttProgress?.stage === "live" && m.sttProgress.mic ? m : null;
   });

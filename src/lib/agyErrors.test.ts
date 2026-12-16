@@ -31,6 +31,14 @@ describe("agy error codes", () => {
     expect(isNotSignedInError("AUTH_REQUIRED: agy is not signed in (Authentication required)")).toBe(true);
     expect(isApiKeyModeError("quota_failed: could not read agy's quota output")).toBe(false);
   });
+
+  it("does not read a network failure as signed out", () => {
+    const blocked =
+      'couldn\'t refresh token: Post "https://oauth2.googleapis.com/token": dial tcp 142.251.127.95:443: i/o timeout';
+    expect(isNotSignedInError(blocked)).toBe(false);
+    expect(isNotSignedInError("oauth: context deadline exceeded")).toBe(false);
+    expect(isNotSignedInError("You are not logged into Antigravity. Please sign in.")).toBe(true);
+  });
 });
 
 describe("agyPathLabel", () => {

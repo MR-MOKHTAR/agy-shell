@@ -162,19 +162,37 @@ pub fn stt_release_audio(paths: Vec<String>) {
 // ---- remote ----------------------------------------------------------------------------------
 
 #[tauri::command]
+/// Uploads an audio file for Gemini. With `upload_id`, `local_stt_cancel(upload_id)` stops it,
+/// also in the middle of sending the file.
 pub async fn stt_gemini_upload(
     state: State<'_, SttState>,
     key_id: String,
     path: String,
     mime: String,
+    upload_id: Option<String>,
 ) -> Result<remote::UploadedFile, remote::RemoteError> {
     let key = state
         .keys
         .secret(Provider::Gemini, &key_id)
         .map_err(remote::RemoteError::invalid)?;
-    tauri::async_runtime::spawn_blocking(move || remote::gemini_upload(&key, &path, &mime))
-        .await
-        .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
+    let cancel = Arc::new(AtomicBool::new(false));
+    if let Some(id) = &upload_id
+        && let Ok(mut g) = state.runs.lock()
+    {
+        g.push((id.clone(), cancel.clone()));
+    }
+    let flag = cancel.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        remote::gemini_upload(&key, &path, &mime, &flag)
+    })
+    .await
+    .map_err(|e| remote::RemoteError::invalid(e.to_string()));
+    if let Some(id) = &upload_id
+        && let Ok(mut g) = state.runs.lock()
+    {
+        g.retain(|(run, _)| run != id);
+    }
+    result?
 }
 
 #[tauri::command]

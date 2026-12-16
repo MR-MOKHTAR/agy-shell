@@ -28,7 +28,7 @@ import { DownloadMeter, UpdateIconTile, VersionChange } from "@/components/updat
 import { APP_RELEASES_URL, useAppUpdate } from "@/hooks/use-app-update";
 import { inTauri } from "@/lib/agy";
 import { formatDate, formatSize } from "@/lib/rtl";
-import { useApp } from "@/lib/store";
+import { useApp, anyRun } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 function isLinuxPlatform(): boolean {
@@ -48,7 +48,7 @@ function formatReleaseDate(raw: string | undefined, lang: string): string | null
 
 export function AppUpdateDialog() {
   const { t, i18n } = useTranslation();
-  const running = useApp((s) => s.running);
+  const running = useApp(anyRun);
 
   const open = useAppUpdate((s) => s.dialogOpen);
   const update = useAppUpdate((s) => s.update);

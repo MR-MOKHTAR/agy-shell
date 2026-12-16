@@ -200,10 +200,7 @@ pub fn gemini_stream(
     };
     loop {
         if cancel.load(Ordering::SeqCst) {
-            return Err(RemoteError {
-                kind: "cancelled".into(),
-                ..RemoteError::invalid("cancelled")
-            });
+            return Err(cancelled_error());
         }
         line.clear();
         match reader.read_line(&mut line) {
@@ -238,9 +235,39 @@ pub struct UploadedFile {
     pub mime_type: String,
 }
 
+fn cancelled_error() -> RemoteError {
+    RemoteError {
+        kind: "cancelled".into(),
+        ..RemoteError::invalid("cancelled")
+    }
+}
+
+/// The file being uploaded, read in pieces: once `cancel` is set the next read fails, so the
+/// request stops within one piece instead of sending the rest of the file.
+struct CancelReader<'a, R> {
+    inner: R,
+    cancel: &'a AtomicBool,
+}
+
+impl<R: Read> Read for CancelReader<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.cancel.load(Ordering::SeqCst) {
+            return Err(std::io::Error::other("cancelled"));
+        }
+        let n = buf.len().min(64 * 1024);
+        self.inner.read(&mut buf[..n])
+    }
+}
+
 /// Uploads a file with the Files API (resumable protocol) and waits until it can be used.
-/// Files belong to the key's project, so each key needs its own upload.
-pub fn gemini_upload(key: &str, path: &str, mime: &str) -> Result<UploadedFile, RemoteError> {
+/// Files belong to the key's project, so each key needs its own upload. `cancel` stops it at
+/// any step, also in the middle of sending the file.
+pub fn gemini_upload(
+    key: &str,
+    path: &str,
+    mime: &str,
+    cancel: &AtomicBool,
+) -> Result<UploadedFile, RemoteError> {
     if !mime.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '.' | '+')) {
         return Err(RemoteError::invalid("bad mime type"));
     }
@@ -282,15 +309,21 @@ pub fn gemini_upload(key: &str, path: &str, mime: &str) -> Result<UploadedFile, 
         return Err(RemoteError::invalid("upload url on an unexpected host"));
     }
 
+    if cancel.load(Ordering::SeqCst) {
+        return Err(cancelled_error());
+    }
     let file = File::open(path).map_err(|e| RemoteError::io(format!("{path}: {e}")))?;
     let long = agent(Duration::from_secs(300));
-    let done = finish(
-        long.post(&upload_url)
-            .set("Content-Length", &size.to_string())
-            .set("X-Goog-Upload-Offset", "0")
-            .set("X-Goog-Upload-Command", "upload, finalize")
-            .send(file),
-    )?;
+    let sent = long
+        .post(&upload_url)
+        .set("Content-Length", &size.to_string())
+        .set("X-Goog-Upload-Offset", "0")
+        .set("X-Goog-Upload-Command", "upload, finalize")
+        .send(CancelReader { inner: file, cancel });
+    if cancel.load(Ordering::SeqCst) {
+        return Err(cancelled_error());
+    }
+    let done = finish(sent)?;
     if !(200..300).contains(&done.status) {
         return Err(RemoteError::http(done));
     }
@@ -310,6 +343,9 @@ pub fn gemini_upload(key: &str, path: &str, mime: &str) -> Result<UploadedFile, 
     // Audio is usually ACTIVE at once; long files can stay PROCESSING for a while.
     let deadline = Instant::now() + Duration::from_secs(600);
     while state == "PROCESSING" {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(cancelled_error());
+        }
         if Instant::now() > deadline {
             return Err(RemoteError {
                 kind: "timeout".into(),
@@ -490,6 +526,21 @@ pub fn groq_models(key: &str) -> Result<HttpReply, RemoteError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upload_reader_stops_once_cancelled() {
+        let data = vec![7u8; 200 * 1024];
+        let cancel = AtomicBool::new(false);
+        let mut r = CancelReader {
+            inner: &data[..],
+            cancel: &cancel,
+        };
+        let mut buf = vec![0u8; 128 * 1024];
+        // Pieces are at most 64 KiB, so a cancel is seen soon in a large file.
+        assert_eq!(r.read(&mut buf).unwrap(), 64 * 1024);
+        cancel.store(true, Ordering::SeqCst);
+        assert!(r.read(&mut buf).is_err());
+    }
 
     #[test]
     fn gemini_paths_stay_on_v1beta() {

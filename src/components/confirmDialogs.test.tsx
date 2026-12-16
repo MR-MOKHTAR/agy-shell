@@ -35,7 +35,7 @@ describe("confirmation dialogs open and close", () => {
 
   it("deleting a custom task from the task picker", async () => {
     const custom: TaskPreset = { ...DEFAULT_TASKS[0], id: "custom-test", name: "My task", description: "" };
-    useApp.setState({ tasks: [...DEFAULT_TASKS, custom], taskId: custom.id, running: null });
+    useApp.setState({ tasks: [...DEFAULT_TASKS, custom], taskId: custom.id, runs: {} });
     renderUi(<TaskPicker />);
     fireEvent.keyDown(screen.getByRole("button", { name: /my task/i }), { key: "Enter" });
     fireEvent.click(await screen.findByLabelText("Delete task"));

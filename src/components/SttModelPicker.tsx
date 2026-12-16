@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { fa } from "@/lib/rtl";
-import { focusInput, updateSttSettings, useApp } from "@/lib/store";
+import { focusInput, updateSttSettings, useApp, activeRun } from "@/lib/store";
 import { pickLocalEngine } from "@/lib/stt/local";
 import { COHERE_MODELS, GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
@@ -29,7 +29,7 @@ const AUTO_ENGINE = "__auto__";
 export const SttModelPicker = memo(function SttModelPicker() {
   const { t } = useTranslation();
   const stt = useApp((s) => s.settings.stt);
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!activeRun(s));
   const openSettings = useApp((s) => s.openSettings);
   const settingsOpen = useApp((s) => s.settingsOpen);
   const catalog = useLocalStt((s) => s.catalog);

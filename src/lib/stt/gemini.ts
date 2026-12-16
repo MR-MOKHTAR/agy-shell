@@ -362,8 +362,10 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
         let file = uploads.get(key.id);
         if (!file) {
           onProgress({ stage: "upload", model: model.label, key: key.label });
+          const uploadId = `${runId}-u${key.id}`;
+          control.onCancel = () => void geminiStreamCancel(uploadId).catch(() => {});
           try {
-            file = await geminiUpload(key.id, part.path, part.mime);
+            file = await geminiUpload(key.id, part.path, part.mime, uploadId);
             uploads.set(key.id, file);
           } catch (e) {
             if (control.cancelled) throw new SttError("cancelled");
@@ -386,6 +388,8 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
               coolDown(key.id, model.id, failure.kind === "rate_limit" ? failure.retryMs : 60_000);
             } else if (failure.kind === "fatal") lastFatal = failure.message;
             continue;
+          } finally {
+            control.onCancel = undefined;
           }
         }
 

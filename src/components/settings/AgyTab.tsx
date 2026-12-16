@@ -22,7 +22,7 @@ import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/us
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { agyPathLabel, inTauri } from "@/lib/agy";
 import { fa } from "@/lib/rtl";
-import { useApp } from "@/lib/store";
+import { useApp, anyRun } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { ErrorDetails } from "@/components/app/ErrorDetails";
 
@@ -51,7 +51,7 @@ function MaybeDisabledTooltip({
 export function AgyTab({ open }: { open: boolean }) {
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
-  const running = useApp((s) => s.running);
+  const running = useApp(anyRun);
   const updateSettings = useApp((s) => s.updateSettings);
   const {
     info,

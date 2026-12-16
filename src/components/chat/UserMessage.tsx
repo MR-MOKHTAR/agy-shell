@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { editAndResend, laterMessageCount } from "@/lib/agy";
 import { AUDIO_EXTENSIONS, copyText } from "@/lib/io";
 import { fa, formatSize } from "@/lib/rtl";
-import { useApp, type ChatMessage, type QuickActionKind } from "@/lib/store";
+import { useApp, type ChatMessage, type QuickActionKind, runIn } from "@/lib/store";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, taskTitleForMessage } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +57,7 @@ export const UserMessage = memo(function UserMessage({
   const { t, i18n: i18nInst } = useTranslation();
   const isRtl = isRtlLang(i18nInst.language);
   const JumpIcon = isRtl ? CornerDownLeft : CornerDownRight;
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!runIn(s, sessionId));
   const tasks = useApp((s) => s.tasks);
   const textRef = useRef<HTMLParagraphElement>(null);
   const [long, setLong] = useState(false);

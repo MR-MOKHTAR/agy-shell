@@ -169,7 +169,6 @@
     }
   },
   "composer": {
-    "busyOtherChat": "Another chat is currently running; send once it finishes.",
     "stop": "Stop",
     "run": "Run",
     "audioPlaceholder": "Choose an audio file with + or drag and drop onto the window…",
