@@ -568,3 +568,15 @@ export function buildPrompt(preamble: string, template: string, vars: TemplateVa
   const pre = preamble.trim();
   return pre ? `${pre}\n\n---\n\n${body}` : body;
 }
+
+/**
+ * Whether running this task needs agy. An audio task can go to Gemini, Groq or the local engine
+ * instead; it still needs agy when bookish correction runs after the transcript.
+ */
+export function taskUsesAgy(
+  task: Pick<TaskPreset, "input" | "autoCorrect"> | undefined,
+  sttEngine: string,
+): boolean {
+  if (!task || task.input !== "audio") return true;
+  return sttEngine === "agy" || !!task.autoCorrect;
+}
