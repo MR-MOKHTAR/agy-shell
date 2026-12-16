@@ -1,4 +1,4 @@
-import { ChevronDown, Cpu, Settings2, Sparkles, SquareTerminal, Zap, type LucideIcon } from "lucide-react";
+import { AudioLines, ChevronDown, Cpu, Settings2, Sparkles, SquareTerminal, Zap, type LucideIcon } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -45,18 +45,21 @@ function useMissing(open: boolean): Record<SttEngine, string | null> {
     agy: null,
     gemini: keys && !keys.gemini.length ? "no_keys" : null,
     groq: keys && !keys.groq.length ? "no_keys" : null,
+    cohere: keys && !keys.cohere.length ? "no_keys" : null,
     local,
   };
 }
 
 /**
  * Each engine has its own icon, so the chip never looks like the Transcribe task chip next
- * to it: agy is a CLI, Gemini Google's model, Groq the fast cloud service, local runs on device.
+ * to it: agy is a CLI, Gemini Google's model, Groq the fast cloud service, Cohere a speech model,
+ * local runs on device.
  */
 const ENGINE_ICON: Record<SttEngine, LucideIcon> = {
   agy: SquareTerminal,
   gemini: Sparkles,
   groq: Zap,
+  cohere: AudioLines,
   local: Cpu,
 };
 

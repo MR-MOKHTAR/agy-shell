@@ -77,6 +77,7 @@ pub fn run() {
             stt::stt_gemini_stream,
             stt::stt_gemini_live,
             stt::stt_groq_transcribe,
+            stt::stt_cohere_transcribe,
             stt::record_devices,
             stt::record_default_folder,
             stt::record_cleanup,
