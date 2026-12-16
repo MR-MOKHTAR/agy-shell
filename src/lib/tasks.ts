@@ -279,18 +279,11 @@ const LEGACY_DEFAULT_TEXTS: Partial<Record<BuiltinTaskId, Partial<Record<TaskTex
   },
 };
 
+/**
+ * The built-in tasks, in the order the task menu shows them (and Ctrl+1…5 picks them): the steps
+ * of a lesson, from its audio to questions about it.
+ */
 export const DEFAULT_TASKS: TaskPreset[] = [
-  {
-    id: "correct",
-    name: "تصحیح متن صوتی",
-    description: "تبدیل متن پیاده‌شدهٔ درس و گفتار به تقریرات کتابی (فصیح، مرتب و کامل)",
-    placeholder: "متن پیاده‌شدهٔ درس یا گفتار را اینجا بچسبانید…",
-    icon: "notebook-pen",
-    input: "text",
-    showDiff: true,
-    builtin: true,
-    prompt: DEFAULT_CORRECT_PROMPT,
-  },
   {
     id: "transcribe",
     name: "رونویسی صوت",
@@ -301,6 +294,17 @@ export const DEFAULT_TASKS: TaskPreset[] = [
     transcribeStyle: "tidy",
     builtin: true,
     prompt: DEFAULT_TRANSCRIBE_PROMPT,
+  },
+  {
+    id: "correct",
+    name: "تصحیح متن صوتی",
+    description: "تبدیل متن پیاده‌شدهٔ درس و گفتار به تقریرات کتابی (فصیح، مرتب و کامل)",
+    placeholder: "متن پیاده‌شدهٔ درس یا گفتار را اینجا بچسبانید…",
+    icon: "notebook-pen",
+    input: "text",
+    showDiff: true,
+    builtin: true,
+    prompt: DEFAULT_CORRECT_PROMPT,
   },
   {
     id: "translate",
@@ -377,15 +381,15 @@ export function withBuiltinTasks(tasks: TaskPreset[]): TaskPreset[] {
     seen.add(t.id);
     return true;
   });
-  const upgraded = unique.map(upgradeBuiltinTask);
-  const missing = DEFAULT_TASKS.filter((d) => !seen.has(d.id));
-  if (missing.length === 0) return upgraded;
-  const result = [...upgraded];
-  for (const def of missing) {
-    const defIndex = DEFAULT_TASKS.findIndex((d) => d.id === def.id);
-    result.splice(Math.min(defIndex, result.length), 0, def);
-  }
-  return result;
+  const byId = new Map(unique.map((t) => [t.id, t]));
+  // Built-in tasks always come first, in the order of DEFAULT_TASKS (tasks can't be reordered by
+  // hand), and the user's own tasks follow in the order they were made.
+  const builtins = DEFAULT_TASKS.map((def) => {
+    const stored = byId.get(def.id);
+    return stored ? upgradeBuiltinTask(stored) : def;
+  });
+  const custom = unique.filter((t) => !isBuiltinTaskId(t.id));
+  return [...builtins, ...custom];
 }
 
 /** Whether the prompt of this task needs the bundled bookish-correction skill. */

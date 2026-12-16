@@ -8,7 +8,11 @@ import type { SttPromptStyle } from "./prompts";
 
 export type SttEngine = "agy" | "gemini" | "groq" | "cohere" | "local";
 
-export const STT_ENGINES: SttEngine[] = ["agy", "gemini", "groq", "cohere", "local"];
+/**
+ * Engines in the order the menus show them: Gemini writes Persian and Arabic best, the local
+ * engine works offline, Groq is quick, Cohere has no Persian, and agy is the older route.
+ */
+export const STT_ENGINES: SttEngine[] = ["gemini", "local", "groq", "cohere", "agy"];
 
 export type GeminiGroup = "primary" | "transcribe" | "live" | "lite";
 
