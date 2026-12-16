@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { fa } from "@/lib/rtl";
-import { focusInput, useActiveTask, useApp } from "@/lib/store";
+import { focusInput, useActiveTask, useApp, activeRun } from "@/lib/store";
 import { isBuiltinTaskId, taskText, type TaskPreset } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 export const TaskPicker = memo(function TaskPicker() {
   const { t } = useTranslation();
   const tasks = useApp((s) => s.tasks);
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!activeRun(s));
   const selectTask = useApp((s) => s.selectTask);
   const openSettings = useApp((s) => s.openSettings);
   const deleteTask = useApp((s) => s.deleteTask);

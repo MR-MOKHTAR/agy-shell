@@ -54,7 +54,7 @@ import { exportFormatLabel, openAnswerInWord, saveAnswer } from "@/lib/export/ex
 import { copyText } from "@/lib/io";
 import { fa, formatSeconds, formatShortSeconds } from "@/lib/rtl";
 import { diffSourceText } from "@/lib/sessions";
-import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind } from "@/lib/store";
+import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind, activeRun, runIn, runOfMessage } from "@/lib/store";
 import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
@@ -144,7 +144,7 @@ function nextStepKinds(taskId: string | undefined, text: string): QuickActionKin
 function NextStepActions({ sessionId, msg }: { sessionId: string; msg: ChatMessage }) {
   const { t } = useTranslation();
   const tasks = useApp((s) => s.tasks);
-  const anyRunning = useApp((s) => !!s.running);
+  const anyRunning = useApp((s) => !!runIn(s, sessionId));
   const quickTranslateLanguage = useApp((s) => s.settings.quickTranslateLanguage);
   const updateSettings = useApp((s) => s.updateSettings);
 
@@ -279,7 +279,7 @@ function SuggestionsToggle({ open, onToggle }: { open: boolean; onToggle: () => 
 
 function SuggestionsPanel({ open, onDone }: { open: boolean; onDone: () => void }) {
   const { t } = useTranslation();
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!activeRun(s));
   return (
     <div
       id="answer-suggestions"
@@ -320,7 +320,7 @@ function ErrorNote({
   isLatest: boolean;
 }) {
   const { t } = useTranslation();
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!runIn(s, sessionId));
   return (
     <div className="flex gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-card text-sm">
       <TriangleAlert className="mt-1 size-4 shrink-0 text-destructive" />
@@ -364,7 +364,7 @@ function StoppedNote({
   hasContent: boolean;
 }) {
   const { t } = useTranslation();
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!runIn(s, sessionId));
   return (
     <div
       className={cn(
@@ -524,11 +524,11 @@ export const AssistantMessage = memo(function AssistantMessage({
   const isRtl = isRtlLang(i18n.language);
   const SendToTaskIcon = isRtl ? CornerDownLeft : CornerDownRight;
 
-  const live = useApp((s) => s.running?.messageId === msg.id);
+  const live = useApp((s) => !!runOfMessage(s, msg.id));
   // Words a live transcript may still change: drawn muted after the finished text.
   const interim = live && msg.sttProgress?.stage === "live" ? msg.sttProgress.interim : undefined;
-  const startedAt = useApp((s) => (s.running?.messageId === msg.id ? s.running.startedAt : msg.timestamp));
-  const busy = useApp((s) => (isLatest ? !!s.running : false));
+  const startedAt = useApp((s) => runOfMessage(s, msg.id)?.startedAt ?? msg.timestamp);
+  const busy = useApp((s) => (isLatest ? !!runIn(s, sessionId) : false));
   const tasks = useApp((s) => s.tasks);
   const lastExportFormat = useApp((s) => s.settings.lastExportFormat);
   const sendToComposer = useApp((s) => s.sendToComposer);

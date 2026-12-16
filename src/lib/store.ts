@@ -172,6 +172,30 @@ export interface RunningInfo {
   startedAt: number;
 }
 
+/** Answers being written, by chat: each chat runs on its own, so one never waits for another. */
+export type RunMap = Readonly<Record<string, RunningInfo>>;
+
+/** The answer being written in `sessionId`, if any. */
+export function runIn(s: { runs: RunMap }, sessionId: string | null | undefined): RunningInfo | undefined {
+  return sessionId ? s.runs[sessionId] : undefined;
+}
+
+/** The answer being written in the open chat, if any. */
+export function activeRun(s: { runs: RunMap; activeSessionId: string | null }): RunningInfo | undefined {
+  return runIn(s, s.activeSessionId);
+}
+
+/** Whether an answer is being written in any chat. */
+export function anyRun(s: { runs: RunMap }): boolean {
+  for (const _ in s.runs) return true;
+  return false;
+}
+
+/** The run writing message `messageId`, if any. */
+export function runOfMessage(s: { runs: RunMap }, messageId: string): RunningInfo | undefined {
+  return Object.values(s.runs).find((r) => r.messageId === messageId);
+}
+
 export const INPUT_ID = "agyshell-input";
 
 export function focusInput() {
@@ -218,7 +242,8 @@ interface AppState {
   settingsTab: SettingsTab;
   editingTaskId: string | null;
   dragging: boolean;
-  running: RunningInfo | null;
+  /** Answers being written, by chat id (see {@link runIn}, {@link activeRun}, {@link anyRun}). */
+  runs: RunMap;
 
   set: (patch: Partial<AppState>) => void;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -266,7 +291,10 @@ interface AppState {
   restoreSession: (session: ChatSession, index: number, makeActive: boolean) => void;
   /** Puts back deleted messages at the place they had in their chat. */
   restoreMessages: (sessionId: string, messages: ChatMessage[], index: number) => void;
-  setRunning: (running: RunningInfo | null) => void;
+  /** Records a run that started in its chat. */
+  startRun: (run: RunningInfo) => void;
+  /** Forgets run `runId` once it has ended; a newer run in the same chat is kept. */
+  endRun: (runId: string) => void;
 }
 
 export const MAX_SESSIONS = 150;
@@ -346,7 +374,7 @@ export const useApp = create<AppState>()(
       settingsTab: "model",
       editingTaskId: null,
       dragging: false,
-      running: null,
+      runs: {},
 
       set: (patch) => set(patch),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -499,11 +527,10 @@ export const useApp = create<AppState>()(
 
       clearAllSessions: () =>
         set((s) => {
-          const runningSid = s.running?.sessionId;
-          const kept = runningSid ? s.sessions.filter((x) => x.id === runningSid) : [];
+          const kept = s.sessions.filter((x) => !!s.runs[x.id]);
           return {
             sessions: kept,
-            activeSessionId: runningSid && s.activeSessionId === runningSid ? runningSid : null,
+            activeSessionId: s.activeSessionId && s.runs[s.activeSessionId] ? s.activeSessionId : null,
           };
         }),
 
@@ -539,7 +566,7 @@ export const useApp = create<AppState>()(
             ? s.sessions.map((x) => (x.id === session.id ? session : x))
             : evictSessions([session, ...s.sessions], MAX_SESSIONS, [
                 session.id,
-                s.running?.sessionId,
+                ...Object.keys(s.runs),
                 s.activeSessionId,
               ]);
           return { sessions: next };
@@ -603,7 +630,14 @@ export const useApp = create<AppState>()(
           }),
         })),
 
-      setRunning: (running) => set({ running }),
+      startRun: (run) => set((s) => ({ runs: { ...s.runs, [run.sessionId]: run } })),
+      endRun: (runId) =>
+        set((s) => {
+          const entry = Object.entries(s.runs).find(([, r]) => r.runId === runId);
+          if (!entry) return {};
+          const { [entry[0]]: _, ...rest } = s.runs;
+          return { runs: rest };
+        }),
     }),
     {
       name: "agyshell-v2",

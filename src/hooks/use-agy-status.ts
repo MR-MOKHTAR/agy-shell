@@ -17,7 +17,7 @@ import {
 } from "@/lib/agy";
 import { isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { isApiKeyModeError, isNotSignedInError, markGroupExhausted, type QuotaInfo } from "@/lib/quota";
-import { useApp } from "@/lib/store";
+import { anyRun, useApp } from "@/lib/store";
 
 export interface AgyUpdateState {
   current: string | null;
@@ -199,6 +199,11 @@ interface AgyStatusState {
 }
 
 let inflightQuota: Promise<void> | null = null;
+/**
+ * Waits before checking a "signed out" answer again, one entry per extra check. A real sign-out
+ * shows a few seconds later; a sign-in being renewed is not shown as signed out at all.
+ */
+const SIGNED_OUT_RECHECK_MS = [3_000, 8_000];
 let inflightSkills: Promise<void> | null = null;
 let inflightUpdate: Promise<void> | null = null;
 let inflightProbe: Promise<void> | null = null;
@@ -386,10 +391,26 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
     set({ quotaLoading: true });
     const req = (async () => {
       try {
-        const quota = await getQuota(bin);
-        get().applyQuotaSuccess(quota);
-      } catch (e) {
-        get().applyQuotaError(String(e));
+        for (let attempt = 0; ; attempt++) {
+          try {
+            const quota = await getQuota(bin);
+            get().applyQuotaSuccess(quota);
+            return;
+          } catch (e) {
+            const msg = String(e);
+            // agy also says "signed out" when an expired sign-in could not be renewed in time
+            // (it gives up on the keyring after 15 s, often while another agy run renews it),
+            // and the next run works. Unless the app already knew it was signed out, that
+            // answer is checked again before it is believed.
+            const delay = SIGNED_OUT_RECHECK_MS[attempt];
+            if (delay !== undefined && get().signedIn !== false && isNotSignedInError(msg)) {
+              await new Promise((resolve) => setTimeout(resolve, delay));
+              continue;
+            }
+            get().applyQuotaError(msg);
+            return;
+          }
+        }
       } finally {
         inflightQuota = null;
         set({ quotaLoading: false });
@@ -492,7 +513,7 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
       set({ setupDialogKind: "update" });
       return;
     }
-    if (useApp.getState().running) {
+    if (anyRun(useApp.getState())) {
       toast.warning(i18n.t("setup.update.waitForRun"));
       return;
     }
@@ -501,7 +522,7 @@ export const useAgyStatus = create<AgyStatusState>((set, get) => ({
   cancelUpdateRequest: () => set({ updateConfirmOpen: false }),
   confirmUpdateRequest: () => {
     if (!get().updateConfirmOpen) return;
-    if (useApp.getState().running) {
+    if (anyRun(useApp.getState())) {
       set({ updateConfirmOpen: false });
       toast.warning(i18n.t("setup.update.waitForRun"));
       return;

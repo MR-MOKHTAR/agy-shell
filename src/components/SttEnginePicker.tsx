@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { focusInput, updateSttSettings, useApp } from "@/lib/store";
+import { focusInput, updateSttSettings, useApp, activeRun } from "@/lib/store";
 import { listKeys, sttAvailable, type KeyList } from "@/lib/stt/api";
 import { type SttEngine, STT_ENGINES } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
@@ -67,7 +67,7 @@ const ENGINE_ICON: Record<SttEngine, LucideIcon> = {
 export const SttEnginePicker = memo(function SttEnginePicker() {
   const { t } = useTranslation();
   const engine = useApp((s) => s.settings.stt.engine);
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!activeRun(s));
   const openSettings = useApp((s) => s.openSettings);
   const [open, setOpen] = useState(false);
   const missing = useMissing(open);

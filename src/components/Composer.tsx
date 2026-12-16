@@ -28,41 +28,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isRtlLang } from "@/i18n";
 import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
 import { pickAudioFile, pickTextFile, readClipboardText } from "@/lib/io";
 import { countWords, fa } from "@/lib/rtl";
-import { focusInput, INPUT_ID, useActiveTask, useApp } from "@/lib/store";
+import { activeRun, focusInput, INPUT_ID, useActiveTask, useApp } from "@/lib/store";
 import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 function SendButton({ ready }: { ready: boolean }) {
   const { t } = useTranslation();
-  const busy = useApp((s) => !!s.running);
-  const here = useApp((s) => !!s.running && s.running.sessionId === s.activeSessionId);
+  // Only an answer in this chat turns Send into Stop: other chats run on their own.
+  const busy = useApp((s) => !!activeRun(s));
   // While a recording runs, the record bar's own Stop is the only stop: a second one beside it
   // looked the same and did a different thing.
   const recording = useRecorder((s) => s.status !== "idle");
 
   if (recording) return null;
-
-  if (busy && !here) {
-    return (
-      <IconButton
-        label={t("composer.busyOtherChat")}
-        side="top"
-        variant="secondary"
-        size="icon-sm"
-        aria-disabled
-        aria-busy
-        className="shrink-0 cursor-default text-muted-foreground"
-      >
-        <Spinner aria-hidden />
-      </IconButton>
-    );
-  }
 
   if (busy) {
     return (
@@ -123,7 +106,7 @@ export function Composer({ large = false }: { large?: boolean }) {
   const task = useActiveTask();
   const text = useApp((s) => s.text);
   const file = useApp((s) => s.file);
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!activeRun(s));
   const dragging = useApp((s) => s.dragging);
   const inChat = useApp((s) => !!s.activeSessionId);
   const sttEngine = useApp((s) => s.settings.stt.engine);

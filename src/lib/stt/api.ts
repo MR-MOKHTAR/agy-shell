@@ -165,8 +165,9 @@ export function releaseAudio(prepared: Prepared | null | undefined): void {
   if (paths.length) void invoke("stt_release_audio", { paths }).catch(() => {});
 }
 
-export function geminiUpload(keyId: string, path: string, mime: string): Promise<UploadedFile> {
-  return invoke<UploadedFile>("stt_gemini_upload", { keyId, path, mime });
+/** Uploads audio for Gemini; `geminiStreamCancel(uploadId)` stops it, also mid-file. */
+export function geminiUpload(keyId: string, path: string, mime: string, uploadId?: string): Promise<UploadedFile> {
+  return invoke<UploadedFile>("stt_gemini_upload", { keyId, path, mime, uploadId: uploadId ?? null });
 }
 
 export function geminiRequest(

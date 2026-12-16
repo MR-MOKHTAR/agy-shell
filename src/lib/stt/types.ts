@@ -3,8 +3,10 @@ import type { SttEngine } from "./catalog";
 /** Shared by every engine's run: the runner checks `cancelled` between steps. */
 export interface SttRunControl {
   cancelled: boolean;
-  /** Stops work that runs outside this process (the local engine). */
+  /** Stops work that runs outside this process (the local engine, an upload, a stream). */
   onCancel?: () => void;
+  /** Set by the turn that owns the run: ends the turn at once, without waiting for the work. */
+  onAbort?: () => void;
 }
 
 export type SttProgress =

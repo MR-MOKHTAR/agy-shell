@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ModelSelect, type ModelValue } from "@/components/ModelSelect";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { effortLabelFa, resolveTaskModel } from "@/lib/models";
-import { focusInput, useActiveTask, useApp } from "@/lib/store";
+import { focusInput, useActiveTask, useApp, activeRun } from "@/lib/store";
 import { taskText } from "@/lib/tasks";
 
 export const effortLabel = effortLabelFa;
@@ -23,7 +23,7 @@ export const ModelPicker = memo(function ModelPicker({
   const settings = useApp((s) => s.settings);
   const updateSettings = useApp((s) => s.updateSettings);
   const upsertTask = useApp((s) => s.upsertTask);
-  const busy = useApp((s) => !!s.running);
+  const busy = useApp((s) => !!activeRun(s));
   const task = useActiveTask();
   const models = useAgyStatus((s) => s.models);
 

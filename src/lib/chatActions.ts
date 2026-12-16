@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import i18n from "@/i18n";
-import { cancelActiveRun } from "./agy";
-import { useApp } from "./store";
+import { cancelRun } from "./agy";
+import { runIn, useApp } from "./store";
 
 /** How long the Undo button stays on the toast after a delete, in ms. */
 export const UNDO_WINDOW_MS = 6000;
@@ -11,7 +11,7 @@ const CANCEL_WAIT_MS = 3000;
 
 /** Resolves once no run writes into `sessionId` any more, or after `timeout`. */
 function waitForRunToEnd(sessionId: string, timeout = CANCEL_WAIT_MS): Promise<void> {
-  if (useApp.getState().running?.sessionId !== sessionId) return Promise.resolve();
+  if (!runIn(useApp.getState(), sessionId)) return Promise.resolve();
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer);
@@ -20,17 +20,17 @@ function waitForRunToEnd(sessionId: string, timeout = CANCEL_WAIT_MS): Promise<v
     };
     const timer = setTimeout(done, timeout);
     const unsubscribe = useApp.subscribe((s) => {
-      if (s.running?.sessionId !== sessionId) done();
+      if (!runIn(s, sessionId)) done();
     });
   });
 }
 
 /** Stops the answer being written in `sessionId`, if there is one, and waits for it to end. */
 async function stopRunIn(sessionId: string, messageIds?: ReadonlySet<string>) {
-  const running = useApp.getState().running;
-  if (!running || running.sessionId !== sessionId) return;
+  const running = runIn(useApp.getState(), sessionId);
+  if (!running) return;
   if (messageIds && !messageIds.has(running.messageId)) return;
-  await cancelActiveRun();
+  await cancelRun(sessionId);
   await waitForRunToEnd(sessionId);
 }
 

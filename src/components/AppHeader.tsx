@@ -18,7 +18,7 @@ import { agyPathLabel } from "@/lib/agy";
 import { resolveTaskModel } from "@/lib/models";
 import { findQuotaGroupForModel, formatResetRelative, groupRemaining } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
-import { useActiveSession, useActiveTask, useApp } from "@/lib/store";
+import { useActiveSession, useActiveTask, useApp, anyRun } from "@/lib/store";
 import { useResolvedTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { agyErrorMessage } from "@/lib/agyErrors";
@@ -28,7 +28,7 @@ type AgyDotStatus = "running" | "checking" | "error" | "unauthenticated" | "exha
 function AgyStatusDot() {
   const { t, i18n } = useTranslation();
   const uiDir: "rtl" | "ltr" = isRtlLang(i18n.language) ? "rtl" : "ltr";
-  const running = useApp((s) => s.running);
+  const running = useApp(anyRun);
   const settingsModel = useApp((s) => s.settings.model);
   const settingsEffort = useApp((s) => s.settings.effort);
   const openSettings = useApp((s) => s.openSettings);
@@ -292,7 +292,7 @@ export function AppHeader() {
   const uiDir: "rtl" | "ltr" = isRtlLang(i18n.language) ? "rtl" : "ltr";
   const groups = useApp((s) => s.settings.groups);
   const bin = useApp((s) => s.settings.bin);
-  const running = useApp((s) => s.running);
+  const running = useApp(anyRun);
   const updateSettings = useApp((s) => s.updateSettings);
   const openSettings = useApp((s) => s.openSettings);
   const settingsOpen = useApp((s) => s.settingsOpen);

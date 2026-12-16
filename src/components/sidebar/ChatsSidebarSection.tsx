@@ -40,7 +40,7 @@ import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { isRtlLang } from "@/i18n";
 import { fa } from "@/lib/rtl";
-import { useApp, type ChatGroup, type ChatSession, type GroupColor } from "@/lib/store";
+import { useApp, type ChatGroup, type ChatSession, type GroupColor, runIn } from "@/lib/store";
 import { deleteChatWithUndo } from "@/lib/chatActions";
 import { taskText } from "@/lib/tasks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -67,7 +67,7 @@ const ChatRow = memo(function ChatRow({
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
   const groups = useApp((s) => s.settings.groups);
-  const live = useApp((s) => s.running?.sessionId === session.id);
+  const live = useApp((s) => !!runIn(s, session.id));
   const renameSession = useApp((s) => s.renameSession);
   const togglePin = useApp((s) => s.togglePin);
   const setSessionGroup = useApp((s) => s.setSessionGroup);

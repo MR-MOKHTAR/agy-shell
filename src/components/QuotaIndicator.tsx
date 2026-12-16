@@ -25,7 +25,7 @@ import {
   type QuotaTone,
 } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
-import { useActiveTask, useApp } from "@/lib/store";
+import { useActiveTask, useApp, anyRun } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { agyErrorMessage } from "@/lib/agyErrors";
 
@@ -81,7 +81,7 @@ function QuotaRing({
 
 function useQuotaData(now: number) {
   const bin = useApp((s) => s.settings.bin);
-  const running = useApp((s) => s.running);
+  const running = useApp(anyRun);
   const settingsModel = useApp((s) => s.settings.model);
   const settingsEffort = useApp((s) => s.settings.effort);
   const activeTask = useActiveTask();
