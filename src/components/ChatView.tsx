@@ -17,8 +17,8 @@ import { useStickToBottom } from "@/hooks/useStickToBottom";
 import i18n, { isRtlLang } from "@/i18n";
 import { inTauri } from "@/lib/agy";
 import { fa, formatDate } from "@/lib/rtl";
-import { focusInput, useActiveSession, useApp, type ChatMessage } from "@/lib/store";
-import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
+import { focusInput, useActiveSession, useActiveTask, useApp, type ChatMessage } from "@/lib/store";
+import { FOLLOW_UP_TASK, taskText, taskUsesAgy } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 const INITIAL_VISIBLE_MESSAGES = 24;
@@ -303,12 +303,18 @@ function ComposerDock({
   );
 }
 
+/**
+ * Asks to install agy or sign in only when the chosen task runs on agy: an audio task sent to
+ * Gemini, Groq or the local engine works without it.
+ */
 function EmptyChatSetupNotice() {
   const checking = useAgyStatus((s) => s.checking);
   const info = useAgyStatus((s) => s.info);
   const signedIn = useAgyStatus((s) => s.signedIn);
+  const task = useActiveTask();
+  const sttEngine = useApp((s) => s.settings.stt.engine);
 
-  if (checking || !info) return null;
+  if (checking || !info || !taskUsesAgy(task, sttEngine)) return null;
   const ok = !!info.version && !info.error;
   if (!ok) {
     return inTauri ? <AgySetupCard mode="install" variant="chat" /> : null;

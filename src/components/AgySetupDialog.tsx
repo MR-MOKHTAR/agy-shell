@@ -47,6 +47,7 @@ import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { agyErrorMessage } from "@/lib/agyErrors";
+import { classifyLoginFailure, LOGIN_ERROR_HINT_RE, type LoginFailure } from "@/lib/agyLogin";
 
 type FlowPhase = "running" | "verifying" | "success" | "failed";
 type LogoutStage =
@@ -67,7 +68,8 @@ const LOGOUT_SELECT_YES_RE = /(?:[>❯●]\s*yes\b|\byes\b[\s\S]{0,40}\bno\b)/i;
 const LOGOUT_DONE_RE =
   /(?:logged\s*out|signed\s*out|not\s+signed\s+in|open\s+this\s+link\s+in\s+a\s+browser|log\s+in\s+with\s+google|sign\s+in\s+to\s+continue|choose\s+a\s+login)/i;
 const LOGIN_CODE_PROMPT_RE = /paste\s+the\s+authorization\s+code/i;
-const LOGIN_CODE_ERROR_RE = /(?:\binvalid\b|\berror\b|\bfailed\b|expired|denied|mismatch|rejected)/i;
+/** How long to let the rest of an error message arrive before reading it. */
+const LOGIN_ERROR_SETTLE_MS = 600;
 
 interface LogoutMachine {
   stage: LogoutStage;
@@ -134,6 +136,8 @@ export function AgySetupDialog() {
   const terminalRef = useRef<AgyTerminalHandle>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
   const loginSucceededRef = useRef(false);
+  const loginFailedRef = useRef(false);
+  const loginErrorTimerRef = useRef<number | undefined>(undefined);
   const logoutSucceededRef = useRef(false);
   const codeSubmittedRef = useRef(false);
   const loginOutputRef = useRef("");
@@ -169,6 +173,7 @@ export function AgySetupDialog() {
     alreadyOutTimerRef.current = undefined;
     readyMaxTimerRef.current = undefined;
     menuEnterTimerRef.current = undefined;
+    loginErrorTimerRef.current = undefined;
   }, []);
 
   useEffect(() => {
@@ -184,6 +189,8 @@ export function AgySetupDialog() {
     if (!kind) return;
     clearAllTimers();
     loginSucceededRef.current = false;
+    loginFailedRef.current = false;
+    loginErrorTimerRef.current = undefined;
     logoutSucceededRef.current = false;
     codeSubmittedRef.current = false;
     loginOutputRef.current = "";
@@ -253,6 +260,32 @@ export function AgySetupDialog() {
       loadQuota,
       probeAccountPlan,
     ],
+  );
+
+  /**
+   * Ends a sign-in that went wrong with a message that fits the cause. A network that cannot
+   * reach Google is not a bad code, so it gets its own advice.
+   */
+  const failLogin = useCallback(
+    (failure: LoginFailure | null, fallback: string) => {
+      if (loginSucceededRef.current || loginFailedRef.current) return;
+      loginFailedRef.current = true;
+      clearAllTimers();
+      if (failure?.kind === "network") {
+        // Isolate the host name so it reads left to right inside Persian and Arabic text.
+        setFlowErrorDetail(t("setup.login.networkFailed", { host: `\u2066${failure.host}\u2069` }));
+      } else if (failure?.kind === "rejected") {
+        setFlowErrorDetail(t("setup.login.codeRejected"));
+      } else if (failure?.kind === "error") {
+        setFlowErrorDetail(t("setup.login.failed"));
+        setTerminalExpanded(true);
+      } else {
+        setFlowErrorDetail(fallback);
+      }
+      setPhase("failed");
+      void terminalRef.current?.kill();
+    },
+    [clearAllTimers, t],
   );
 
   const completeLogoutSuccess = useCallback(async () => {
@@ -426,12 +459,15 @@ export function AgySetupDialog() {
         if (!codePromptReady && LOGIN_CODE_PROMPT_RE.test(loginOutputRef.current)) {
           setCodePromptReady(true);
         }
-        if (codeSubmittedRef.current) {
+        if (codeSubmittedRef.current && !loginFailedRef.current) {
           afterCodeOutputRef.current = (afterCodeOutputRef.current + clean).slice(-4096);
-          if (LOGIN_CODE_ERROR_RE.test(afterCodeOutputRef.current)) {
-            setFlowErrorDetail(t("setup.login.codeRejected"));
-            setPhase("failed");
-            void terminalRef.current?.kill();
+          // The error line can arrive in pieces; read it once the rest has had time to come in.
+          if (loginErrorTimerRef.current === undefined && LOGIN_ERROR_HINT_RE.test(afterCodeOutputRef.current)) {
+            loginErrorTimerRef.current = addTimer(() => {
+              loginErrorTimerRef.current = undefined;
+              if (!mountedRef.current) return;
+              failLogin(classifyLoginFailure(afterCodeOutputRef.current), t("setup.login.codeRejected"));
+            }, LOGIN_ERROR_SETTLE_MS);
           }
         }
         return;
@@ -517,6 +553,7 @@ export function AgySetupDialog() {
       t,
       clearTimer,
       addTimer,
+      failLogin,
       completeLogoutSuccess,
       startDismissAndTypeLogout,
       sendLogoutEnter,
@@ -588,25 +625,32 @@ export function AgySetupDialog() {
       if (!mountedRef.current || !kind) return;
 
       if (kind === "login") {
-        if (loginSucceededRef.current) return;
+        if (loginSucceededRef.current || loginFailedRef.current) return;
+        const printed = codeSubmittedRef.current ? afterCodeOutputRef.current : loginOutputRef.current;
+        const failure = classifyLoginFailure(printed);
+        // agy said why it stopped: no need to ask the account first.
+        if (failure && code !== 0) {
+          failLogin(failure, t("setup.login.failed"));
+          return;
+        }
         setPhase("verifying");
         try {
           const q = await getQuota(bin);
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || loginFailedRef.current) return;
           await completeLoginSuccess(q);
         } catch (e) {
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || loginFailedRef.current) return;
           const msg = String(e);
           if (isApiKeyModeError(msg)) {
             await completeLoginSuccess(undefined, msg);
           } else {
             applyQuotaError(msg);
-            setFlowErrorDetail(
+            failLogin(
+              failure,
               codeSubmittedRef.current || (code !== null && code !== 0)
                 ? t("setup.login.codeRejected")
                 : t("setup.login.notVerifiedAfterExit"),
             );
-            setPhase("failed");
           }
         }
         return;
@@ -657,6 +701,7 @@ export function AgySetupDialog() {
       bin,
       update?.latest,
       completeLoginSuccess,
+      failLogin,
       completeLogoutSuccess,
       clearAllTimers,
       applyQuotaError,

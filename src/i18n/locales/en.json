@@ -865,6 +865,7 @@
       "success": "Signed in successfully",
       "failed": "Sign-in did not complete. Please try again.",
       "codeRejected": "Code was not accepted; please try again",
+      "networkFailed": "Couldn't reach Google ({{host}}) to finish sign-in. Your code was fine, but this address is blocked or too slow on your network. Turn on a VPN or proxy (agy reads HTTPS_PROXY), then press Start over.",
       "startOver": "Start over",
       "notVerifiedAfterExit": "The process closed before sign-in could be verified.",
       "browserOpened": "Browser opened for sign-in",
