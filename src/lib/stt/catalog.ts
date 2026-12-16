@@ -82,6 +82,7 @@ export const LOCAL_MODEL_LABELS: Record<string, string> = {
   "cohere2-q8": "Cohere Transcribe 2 (Q8)",
   "whisper-turbo-q5": "Whisper Large v3 Turbo (Q5)",
   "whisper-large-v3-q5": "Whisper Large v3 (Q5)",
+  "whisper-turbo-fa": "Whisper Large v3 Turbo Persian (givia)",
 };
 
 export const LOCAL_ENGINE_LABELS: Record<string, string> = {

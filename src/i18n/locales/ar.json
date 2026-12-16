@@ -1268,6 +1268,7 @@
       "recommended": "مقترح",
       "cohereLanguages": "14 لغة منها العربية، دون الفارسية",
       "whisperLanguages": "نحو 100 لغة منها الفارسية",
+      "persianOnly": "الفارسية فقط، مدرَّب للفارسية",
       "useModel": "النموذج المستخدم",
       "nothingInstalled": "لم يُنزَّل شيء بعد",
       "useEngine": "إصدار المحرك",
