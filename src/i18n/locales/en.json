@@ -1217,6 +1217,7 @@
       "recommended": "Recommended",
       "cohereLanguages": "14 languages incl. Arabic, no Persian",
       "whisperLanguages": "About 100 languages incl. Persian",
+      "persianOnly": "Persian only, trained for Persian",
       "useModel": "Model to run",
       "nothingInstalled": "Nothing downloaded yet",
       "useEngine": "Engine build",

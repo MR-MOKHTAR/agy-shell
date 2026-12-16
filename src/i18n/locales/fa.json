@@ -1217,6 +1217,7 @@
       "recommended": "پیشنهادی",
       "cohereLanguages": "۱۴ زبان، با عربی، بدون فارسی",
       "whisperLanguages": "حدود ۱۰۰ زبان، با فارسی",
+      "persianOnly": "فقط فارسی، آموزش‌دیده برای فارسی",
       "useModel": "مدلی که اجرا شود",
       "nothingInstalled": "هنوز چیزی دانلود نشده",
       "useEngine": "نسخهٔ موتور",

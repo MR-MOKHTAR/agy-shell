@@ -783,7 +783,11 @@ function LocalOptions() {
               )}
               <span className="ms-2 text-xs text-muted-foreground">
                 {formatSize(m.sizeBytes)} ·{" "}
-                {m.family === "cohere" ? t("stt.local.cohereLanguages") : t("stt.local.whisperLanguages")}
+                {m.family === "cohere"
+                  ? t("stt.local.cohereLanguages")
+                  : m.languages.length === 1 && m.languages[0] === "fa"
+                    ? t("stt.local.persianOnly")
+                    : t("stt.local.whisperLanguages")}
               </span>
             </span>
             <DownloadButton kind="model" id={m.id} installed={m.installed} />
