@@ -55,7 +55,7 @@ function ExportFontCombobox({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className="relative flex w-56 items-center">
+        <div dir="ltr" className="relative flex w-56 max-w-full items-center">
           <Input
             id={id}
             dir="ltr"
@@ -82,7 +82,7 @@ function ExportFontCombobox({
                 setOpen(false);
               }
             }}
-            className="h-control pe-8 text-start"
+            className="pe-10 text-start"
           />
           <PopoverTrigger asChild>
             <Chip
@@ -157,8 +157,8 @@ export function AppearanceTab() {
               aria-label={t("settings.appearance.language.title")}
             >
               {LANGUAGE_OPTIONS.map((opt) => (
-                <ToggleGroupItem key={opt.id} value={opt.id} lang={opt.id} dir={opt.dir}>
-                  {opt.label}
+                <ToggleGroupItem key={opt.id} value={opt.id}>
+                  <bdi lang={opt.id} dir={opt.dir}>{opt.label}</bdi>
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
@@ -192,11 +192,7 @@ export function AppearanceTab() {
             </ToggleGroup>
           }
         />
-      </SettingsSection>
-
-      <div className="panel px-card">
         <SettingsRow
-          flush
           label={t("settings.appearance.uiScale.label")}
           htmlFor="settings-ui-scale"
           control={
@@ -216,7 +212,7 @@ export function AppearanceTab() {
             </>
           }
         />
-      </div>
+      </SettingsSection>
 
       <SettingsSection title={t("settings.appearance.export.title")} description={t("settings.appearance.export.hint")}>
         <div className="divide-y divide-border px-card">

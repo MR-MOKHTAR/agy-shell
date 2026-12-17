@@ -240,12 +240,13 @@ function KeysCard({
         </div>
       ))}
       <div className="flex flex-col gap-2 py-4">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Input
+            dir="auto"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder={t("stt.keys.labelPlaceholder")}
-            className="w-40"
+            className="w-full @xl:w-40"
             maxLength={40}
           />
           <Input
@@ -259,16 +260,16 @@ function KeysCard({
             spellCheck={false}
             dir="ltr"
             placeholder={t("stt.keys.keyPlaceholder")}
-            className="min-w-56 flex-1 font-mono"
+            className="min-w-0 flex-1 font-mono placeholder:font-sans"
           />
-          <Button type="button" size="sm" disabled={!secret.trim() || busy === "add"} onClick={() => void add()}>
+          <Button type="button" disabled={!secret.trim() || busy === "add"} onClick={() => void add()}>
             {busy === "add" ? <Loader2 className="animate-spin" /> : <Plus />}
             {t("stt.keys.add")}
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
           {t("stt.keys.whereFrom")}{" "}
-          <bdi dir="ltr" className="font-mono select-text">
+          <bdi dir="ltr" className="font-mono break-all select-text">
             {dashboardUrl}
           </bdi>
           {" · "}
@@ -1184,14 +1185,16 @@ export function SttTab() {
       </div>
 
       <Tabs value={pane} onValueChange={(v) => setPane(v as Pane)} className="@container gap-4">
-        {/* One row at every width: five equal columns; the "in use" label becomes a dot when narrow. */}
-        <TabsList aria-label={t("stt.panes.aria")} className="grid w-full grid-cols-5">
+        <TabsList
+          aria-label={t("stt.panes.aria")}
+          className="w-full flex-wrap group-data-horizontal/tabs:h-auto"
+        >
           {PANES.map((p) => {
             const n = count(p);
             const inUse = p !== "record" && p === engine;
             return (
-              <TabsTrigger key={p} value={p} className="min-w-0">
-                <span className="truncate">{t(`stt.panes.${p}`)}</span>
+              <TabsTrigger key={p} value={p} className="min-h-control-sm min-w-fit @max-xl:basis-1/4!">
+                <span>{t(`stt.panes.${p}`)}</span>
                 {n !== null && n > 0 && (
                   <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">{fa(n)}</span>
                 )}

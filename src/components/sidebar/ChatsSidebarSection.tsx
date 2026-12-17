@@ -242,7 +242,6 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
   // While Settings is open no chat is the current page, so none is highlighted.
   const activeSessionId = useApp((s) => (s.settingsOpen ? null : s.activeSessionId));
   const selectSession = useApp((s) => s.selectSession);
-  const newChat = useApp((s) => s.newChat);
   const clearAllSessions = useApp((s) => s.clearAllSessions);
   const createGroup = useApp((s) => s.createGroup);
   const renameGroup = useApp((s) => s.renameGroup);
@@ -502,19 +501,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3" aria-label={t("sidebar.chatsAria")}>
         {sessions.length === 0 && view !== "group" ? (
-          <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
-            <p className="text-sm text-muted-foreground">{t("sidebar.empty.title")}</p>
-            <Button
-              variant="link"
-              size="sm"
-              onClick={() => {
-                newChat();
-                onNavigate?.();
-              }}
-            >
-              {t("sidebar.newChat")}
-            </Button>
-          </div>
+          <p className="px-3 py-4 text-center text-sm text-muted-foreground">{t("sidebar.empty.title")}</p>
         ) : sections.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
             <p className="text-sm text-muted-foreground">{t("sidebar.empty.noMatches")}</p>

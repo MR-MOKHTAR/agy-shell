@@ -68,7 +68,7 @@ export const SttModelPicker = memo(function SttModelPicker() {
           <bdi dir="ltr" className={cn("truncate font-medium", ready ? "text-foreground" : "text-warning")}>
             {label}
           </bdi>
-          <ChevronDown className="size-3 shrink-0 opacity-60" />
+          <ChevronDown className="size-4" />
         </Chip>
       </DropdownMenuTrigger>
       <DropdownMenuContent

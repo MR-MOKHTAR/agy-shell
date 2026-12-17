@@ -16,8 +16,8 @@ function Switch({
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-colors duration-150 ease-out",
-        "after:absolute after:-inset-x-2 after:-inset-y-2",
+        "peer group/switch relative inline-flex shrink-0 items-center rounded-full transition-colors duration-150 ease-out",
+        "after:absolute after:inset-x-0 after:-inset-y-2",
         "data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-4 data-[size=sm]:w-7",
         "data-checked:bg-primary data-unchecked:bg-input hover:data-unchecked:bg-ring/40",
         "aria-invalid:ring-2 aria-invalid:ring-destructive/40",

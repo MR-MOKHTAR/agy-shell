@@ -614,9 +614,9 @@ export const AssistantMessage = memo(function AssistantMessage({
     >
       <div className="min-w-0 flex-1">
         {metaParts.length > 0 && (
-          <div className="mb-2 flex h-6 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="mb-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {metaParts.map((part, idx) => (
-              <span key={idx} className="inline-flex items-center gap-2">
+              <span key={idx} className="inline-flex min-w-0 items-center gap-2 wrap-anywhere">
                 {idx > 0 && <span className="size-1 rounded-full bg-muted-foreground/40" />}
                 {part}
               </span>

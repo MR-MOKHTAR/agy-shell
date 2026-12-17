@@ -142,18 +142,16 @@ export const ModelSelect = memo(function ModelSelect({
     variant === "plain" ? (
       <Chip aria-label={resolvedAriaLabel} className={cn("max-w-64", triggerClassName)}>
         {modelsLoading && <Spinner className="size-3 shrink-0" />}
-        <bdi dir="ltr" className="truncate font-medium text-foreground">
-          {resolved.displayFamily}
+        <bdi dir="ltr" className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-foreground">{resolved.displayFamily}</span>
+          {resolved.displayEffort && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0 font-normal">{resolved.displayEffort}</span>
+            </>
+          )}
         </bdi>
-        {resolved.displayEffort && (
-          <>
-            <span className="opacity-50" aria-hidden="true">
-              ·
-            </span>
-            <span className="shrink-0 font-normal text-muted-foreground">{resolved.displayEffort}</span>
-          </>
-        )}
-        <ChevronDown className="size-3 shrink-0 opacity-60" />
+        <ChevronDown className="size-4" />
       </Chip>
     ) : variant === "chip" ? (
       <Chip
@@ -173,7 +171,7 @@ export const ModelSelect = memo(function ModelSelect({
         {resolved.displayEffort && (
           <span className="shrink-0 font-normal text-muted-foreground">{resolved.displayEffort}</span>
         )}
-        <ChevronDown className="size-3 shrink-0 opacity-60" />
+        <ChevronDown className="size-4" />
       </Chip>
     ) : (
       // ui-lint-allow: a form-field trigger styled like the kit SelectTrigger, for a dropdown menu
@@ -273,15 +271,15 @@ export const ModelSelect = memo(function ModelSelect({
             <span className={cn("block text-sm font-medium", isAuto && "font-semibold text-primary")}>
               {autoLabel ?? t("models.picker.autoRecommended")}
             </span>
-            <span className="mt-1 flex items-center gap-2 truncate text-xs text-muted-foreground">
-              <bdi dir="ltr">{autoPreview.displayFamily}</bdi>
+            <bdi dir="ltr" className="mt-1 flex w-fit max-w-full items-center gap-2 text-xs text-muted-foreground">
+              <span className="truncate">{autoPreview.displayFamily}</span>
               {autoPreview.displayEffort && (
                 <>
                   <span>·</span>
                   <span>{autoPreview.displayEffort}</span>
                 </>
               )}
-            </span>
+            </bdi>
           </span>
           {isAuto && <Check className="size-4 shrink-0 text-primary" />}
         </DropdownMenuItem>
@@ -304,7 +302,7 @@ export const ModelSelect = memo(function ModelSelect({
         {/* Grouped model families with separate cascading Thinking Effort submenu */}
         <div className="space-y-1">
           {families.map((fam) => {
-            const isFamilyActive = resolved.familyId === fam.id;
+            const isFamilyActive = !isAuto && resolved.familyId === fam.id;
             const defaultClickVariant = defaultEffortVariantForTask(fam, taskId);
             const rowVariant = isFamilyActive
               ? fam.variants.find(

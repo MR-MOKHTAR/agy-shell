@@ -213,12 +213,16 @@ export function focusInput() {
   requestAnimationFrame(() => tryFocus(1));
 }
 
-/** Below this width the sidebar collapses to its icon rail while Settings is open. */
-export const SETTINGS_RAIL_QUERY = "(max-width: 1099px)";
+/** At larger text sizes both sidebars grow in rem. Keep room for the settings cards. */
+export function settingsRailQuery(uiScale: number) {
+  const width = Math.round(1100 * Math.max(1, uiScale / 100));
+  return `(max-width: ${width - 1}px)`;
+}
 
 /** True while Settings is open in a window narrow enough for the icon rail. */
-export function isSettingsRail(s: { settingsOpen: boolean }): boolean {
-  return s.settingsOpen && typeof window !== "undefined" && !!window.matchMedia?.(SETTINGS_RAIL_QUERY).matches;
+export function isSettingsRail(s: Pick<AppState, "settingsOpen" | "settings">): boolean {
+  if (!s.settingsOpen || typeof window === "undefined") return false;
+  return !!window.matchMedia?.(settingsRailQuery(s.settings.uiScale)).matches;
 }
 
 interface AppState {

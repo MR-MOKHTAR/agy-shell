@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { agyInstallPercent, isAgyInstallActive, useAgyInstall } from "@/hooks/use-agy-install";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { isRtlLang } from "@/i18n";
 import { agyPathLabel } from "@/lib/agy";
 import { resolveTaskModel } from "@/lib/models";
@@ -290,6 +291,7 @@ function AgyBackgroundDownloadPill({ uiDir }: { uiDir: "rtl" | "ltr" }) {
 export function AppHeader() {
   const { t, i18n } = useTranslation();
   const uiDir: "rtl" | "ltr" = isRtlLang(i18n.language) ? "rtl" : "ltr";
+  const isMobile = useIsMobile();
   const groups = useApp((s) => s.settings.groups);
   const bin = useApp((s) => s.settings.bin);
   const running = useApp(anyRun);
@@ -409,32 +411,35 @@ export function AppHeader() {
       center={title}
       end={
         <>
-          <IconButton
-            size="icon-sm"
-            label={
-              updateAvailable ? (
-                <Trans i18nKey="header.settingsUpdateTooltip" components={{ agy: <bdi dir="ltr" /> }} />
-              ) : (
-                t("header.settings")
-              )
-            }
-            aria-label={updateAvailable ? t("header.settingsUpdateAria") : t("header.settings")}
-            shortcut="Ctrl+,"
-            side="bottom"
-            aria-pressed={settingsOpen}
-            onClick={() =>
-              settingsOpen ? closeSettings() : openSettings(updateAvailable ? "updates" : undefined)
-            }
-            className={cn("relative", settingsOpen && "bg-accent text-foreground")}
-          >
-            <Settings />
-            {updateAvailable && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1 end-1 size-2 rounded-full bg-primary ring-2 ring-sidebar"
-              />
-            )}
-          </IconButton>
+          {/* The sidebar is unavailable below the desktop breakpoint. */}
+          {isMobile && (
+            <IconButton
+              size="icon-sm"
+              label={
+                updateAvailable ? (
+                  <Trans i18nKey="header.settingsUpdateTooltip" components={{ agy: <bdi dir="ltr" /> }} />
+                ) : (
+                  t("header.settings")
+                )
+              }
+              aria-label={updateAvailable ? t("header.settingsUpdateAria") : t("header.settings")}
+              shortcut="Ctrl+,"
+              side="bottom"
+              aria-pressed={settingsOpen}
+              onClick={() =>
+                settingsOpen ? closeSettings() : openSettings(updateAvailable ? "updates" : undefined)
+              }
+              className={cn("relative", settingsOpen && "bg-accent text-foreground")}
+            >
+              <Settings />
+              {updateAvailable && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1 end-1 size-2 rounded-full bg-primary ring-2 ring-sidebar"
+                />
+              )}
+            </IconButton>
+          )}
           <IconButton
             size="icon-sm"
             label={theme === "dark" ? t("header.lightTheme") : t("header.darkTheme")}

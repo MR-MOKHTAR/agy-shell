@@ -50,7 +50,7 @@ export const TaskPicker = memo(function TaskPicker() {
           <Chip>
             <TaskIcon icon={task.icon} id={task.id} className="size-4 text-primary" />
             <span className="truncate text-foreground">{taskText(task, "name")}</span>
-            <ChevronDown className="size-3 opacity-60" />
+            <ChevronDown className="size-4" />
           </Chip>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -83,10 +83,10 @@ export const TaskPicker = memo(function TaskPicker() {
                     active ? "bg-primary text-primary-foreground" : "bg-muted text-primary",
                   )}
                 >
-                  <TaskIcon icon={item.icon} id={item.id} className="size-4" />
+                  <TaskIcon icon={item.icon} id={item.id} className="size-4 text-inherit" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{taskText(item, "name")}</span>
+                  <span className="block truncate font-medium">{taskText(item, "name")}</span>
                   {taskText(item, "description") && (
                     <span className="block truncate text-xs text-muted-foreground">{taskText(item, "description")}</span>
                   )}

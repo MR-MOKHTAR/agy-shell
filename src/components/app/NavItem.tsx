@@ -28,7 +28,7 @@ export function NavItem({
       className={cn(
         "flex h-control-sm w-full items-center gap-2 rounded-md px-2 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
         active
-          ? "bg-accent font-medium text-foreground [&_svg]:text-primary"
+          ? "bg-primary/10 font-medium text-primary"
           : "text-muted-foreground hover:bg-accent hover:text-foreground active:bg-accent/70",
         className,
       )}
