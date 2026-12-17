@@ -1,4 +1,4 @@
-import { AudioLines, ChevronDown, Cpu, Settings2, Sparkles, SquareTerminal, Zap, type LucideIcon } from "lucide-react";
+import { AudioWaveform, ChevronDown, Cpu, Settings2, Sparkles, SquareTerminal, Zap, type LucideIcon } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -59,7 +59,7 @@ const ENGINE_ICON: Record<SttEngine, LucideIcon> = {
   agy: SquareTerminal,
   gemini: Sparkles,
   groq: Zap,
-  cohere: AudioLines,
+  cohere: AudioWaveform,
   local: Cpu,
 };
 
@@ -80,7 +80,7 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
         <Chip aria-label={t("stt.picker.aria")}>
           <EngineIcon className={cn("size-4", notReady ? "text-warning" : "text-primary")} />
           <span className="truncate text-foreground">{t(`stt.engine.short.${engine}`)}</span>
-          <ChevronDown className="size-3 opacity-60" />
+          <ChevronDown className="size-4" />
         </Chip>
       </DropdownMenuTrigger>
       <DropdownMenuContent

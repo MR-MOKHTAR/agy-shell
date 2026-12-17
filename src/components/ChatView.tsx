@@ -273,31 +273,36 @@ const UserMessagesNav = memo(function UserMessagesNav({
 });
 
 function ComposerDock({
+  padding,
   atBottom,
   scrollToBottom,
 }: {
+  padding: string;
   atBottom: boolean;
   scrollToBottom: (smooth?: boolean) => void;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="relative shrink-0 px-page pt-2 pb-page">
-      <div className="mx-auto w-full max-w-3xl">
-        {!atBottom && (
-          <div className="absolute inset-x-0 bottom-full z-10 mb-3 flex justify-center">
-            <IconButton
-              label={t("chat.nav.scrollToBottomAria")}
-              variant="outline"
-              side="top"
-              onClick={() => scrollToBottom()}
-              className="rounded-full bg-popover shadow-overlay animate-in fade-in-0 zoom-in-95"
-            >
-              <ArrowDown />
-            </IconButton>
-          </div>
-        )}
-        <FollowUpHint />
-        <Composer />
+    <div className="relative shrink-0">
+      {!atBottom && (
+        <div className="absolute inset-x-0 bottom-full z-10 mb-3 flex justify-center">
+          <IconButton
+            label={t("chat.nav.scrollToBottomAria")}
+            variant="outline"
+            side="top"
+            onClick={() => scrollToBottom()}
+            className="rounded-full bg-popover shadow-overlay animate-in fade-in-0 zoom-in-95"
+          >
+            <ArrowDown />
+          </IconButton>
+        </div>
+      )}
+      {/* Match the scroll area's two gutters even when scrollbars take up layout space. */}
+      <div className={cn("overflow-hidden scroll-gutter-stable pt-2 pb-page", padding)}>
+        <div className="mx-auto w-full max-w-3xl">
+          <FollowUpHint />
+          <Composer />
+        </div>
       </div>
     </div>
   );
@@ -486,6 +491,10 @@ export function ChatView() {
     );
   }
 
+  // Reserve the same space beside the messages and composer when the jump rail is useful.
+  const showNav = userMessages.length > 1;
+  const padding = showNav ? "ps-page pe-12" : "px-page";
+
   return (
     <>
       {/* While a recording is written live, only that work is shown. The chat stays mounted
@@ -503,11 +512,7 @@ export function ChatView() {
         <div
           ref={scrollRef}
           data-scroll-area
-          // The jump dots sit at the inline end; keep the messages clear of them.
-          className={cn(
-            "min-h-0 flex-1 overflow-y-auto px-page scroll-gutter-stable",
-            userMessages.length > 0 && "pe-12",
-          )}
+          className={cn("min-h-0 flex-1 overflow-y-auto scroll-gutter-stable", padding)}
         >
           {/* same column as the composer below: padding outside the max width */}
           <div ref={contentRef} className="mx-auto flex w-full max-w-3xl flex-col gap-section py-page">
@@ -522,10 +527,10 @@ export function ChatView() {
             <Messages sessionId={session.id} messages={visibleMessages} onJumpToMessage={jumpToMessage} />
           </div>
         </div>
-        <UserMessagesNav userMessages={userMessages} scrollRef={scrollRef} onJumpTo={jumpToMessage} />
+        {showNav && <UserMessagesNav userMessages={userMessages} scrollRef={scrollRef} onJumpTo={jumpToMessage} />}
       </div>
 
-      <ComposerDock atBottom={atBottom} scrollToBottom={scrollToBottom} />
+      <ComposerDock padding={padding} atBottom={atBottom} scrollToBottom={scrollToBottom} />
     </section>
     </>
   );

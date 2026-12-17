@@ -465,6 +465,7 @@
   "settings": {
     "title": "Settings",
     "close": "Close",
+    "backToChat": "Back to chat",
     "navAria": "Settings sections",
     "tabs": {
       "model": {

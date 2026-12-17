@@ -236,8 +236,8 @@ export function PromptsTab() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="flex flex-col gap-4">
+      <div className="flex-1 overflow-y-auto scroll-gutter-stable p-page">
+        <div className="@container mx-auto flex w-full max-w-3xl flex-col gap-4">
           <PageHeader title={t("settings.prompts.title")} hint={t("settings.prompts.hint")} />
 
           {/* Task selector chips + new custom task */}
@@ -253,7 +253,7 @@ export function PromptsTab() {
                   onClick={() => !isSelected && guarded(() => setSelectedId(item.id))}
                 >
                   <TaskIcon icon={item.icon} id={item.id} className="size-4" />
-                  <span>{taskText(item, "name")}</span>
+                  <span className="truncate" dir="auto">{taskText(item, "name")}</span>
                 </Chip>
               );
             })}
@@ -339,7 +339,7 @@ export function PromptsTab() {
                   </p>
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex flex-col gap-3 @xl:flex-row @xl:items-end">
                   <div className="shrink-0 space-y-2">
                     <Label htmlFor="task-icon-trigger">
                       {t("settings.prompts.details.iconLabel")}
@@ -442,7 +442,7 @@ export function PromptsTab() {
                   </ToggleGroup>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2">
                   <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
                     <div className="min-w-0">
                       <div className="text-sm font-medium">{t("settings.prompts.behavior.targetLanguageTitle")}</div>
@@ -478,7 +478,7 @@ export function PromptsTab() {
                 {form.input === "audio" && (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-52">
                         <Label htmlFor="task-transcribe-style">
                           {t("settings.prompts.behavior.transcribeStyleLabel")}
                         </Label>
@@ -602,7 +602,7 @@ export function PromptsTab() {
                       <p className="text-sm text-muted-foreground">
                         {t("settings.prompts.modelOverride.hint")}
                       </p>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
                         <div className="space-y-2">
                           <Label htmlFor="task-model">
                             {t("settings.prompts.modelOverride.modelLabel")}

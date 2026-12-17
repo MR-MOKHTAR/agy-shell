@@ -123,7 +123,7 @@ export const LanguagePicker = memo(function LanguagePicker() {
           <span className="min-w-0 truncate text-foreground" dir="auto">
             {displayValue}
           </span>
-          <ChevronDown className="size-3 opacity-60" />
+          <ChevronDown className="size-4" />
         </Chip>
       </PopoverTrigger>
       <PopoverContent

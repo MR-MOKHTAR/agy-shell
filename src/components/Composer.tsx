@@ -1,7 +1,7 @@
 import {
+  ArrowUp,
   AudioLines,
   ClipboardPaste,
-  CornerDownLeft,
   Eraser,
   FileText,
   Plus,
@@ -68,36 +68,45 @@ function SendButton({ ready }: { ready: boolean }) {
       label={t("composer.run")}
       shortcut="Ctrl+Enter"
       side="top"
-      variant="default"
+      variant={ready ? "default" : "secondary"}
       size="icon-sm"
+      disabled={!ready}
       onClick={() => void runFromComposer()}
-      className={cn("shrink-0", !ready && "opacity-60 hover:opacity-100")}
     >
-      <CornerDownLeft />
+      <ArrowUp />
     </IconButton>
   );
 }
 
-const LINE_PX = 24;
-const VERTICAL_PAD_PX = 8;
+// The row count and CSS max-height follow the UI scale. Remeasure when wrapping changes.
+function fitTextArea(el: HTMLTextAreaElement) {
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
 
-function useAutoGrow(
-  ref: React.RefObject<HTMLTextAreaElement | null>,
-  value: string,
-  min: number,
-  max: number,
-) {
+function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: string) {
+  useLayoutEffect(() => {
+    if (ref.current) fitTextArea(ref.current);
+  }, [ref, value]);
+
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    const h = Math.min(
-      Math.max(el.scrollHeight, min * LINE_PX + VERTICAL_PAD_PX),
-      max * LINE_PX + VERTICAL_PAD_PX,
-    );
-    el.style.height = `${h}px`;
-    el.style.overflowY = el.scrollHeight > h ? "auto" : "hidden";
-  }, [ref, value, min, max]);
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.offsetWidth;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      // Changing height during ResizeObserver delivery would notify this observer again.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitTextArea(el));
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [ref]);
 }
 
 export function Composer({ large = false }: { large?: boolean }) {
@@ -118,7 +127,7 @@ export function Composer({ large = false }: { large?: boolean }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useAutoGrow(box, text, large ? 2 : 1, large ? 9 : 8);
+  useAutoGrow(box, text);
 
   const trimmed = text.trim();
   const words = countWords(trimmed);
@@ -216,8 +225,11 @@ export function Composer({ large = false }: { large?: boolean }) {
             }}
             placeholder={placeholder}
             spellCheck={false}
-            rows={1}
-            className="block w-full resize-none bg-transparent px-2 py-1 text-sm leading-6 outline-none placeholder:text-muted-foreground"
+            rows={large ? 2 : 1}
+            className={cn(
+              "block w-full resize-none overflow-y-auto bg-transparent px-2 py-1 text-sm leading-6 outline-none placeholder:text-muted-foreground",
+              large ? "max-h-56" : "max-h-50",
+            )}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 if (e.nativeEvent.isComposing) return;
@@ -288,14 +300,14 @@ export function Composer({ large = false }: { large?: boolean }) {
       </section>
 
       {/* Minimal ghost toolbar row below the box */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           <TaskPicker />
           {isAudio && <SttEnginePicker />}
           <LanguagePicker />
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">
           {words > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>

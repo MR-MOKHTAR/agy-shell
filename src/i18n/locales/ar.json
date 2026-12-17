@@ -529,6 +529,7 @@
   "settings": {
     "title": "الإعدادات",
     "close": "إغلاق",
+    "backToChat": "العودة إلى المحادثة",
     "navAria": "أقسام الإعدادات",
     "tabs": {
       "model": {

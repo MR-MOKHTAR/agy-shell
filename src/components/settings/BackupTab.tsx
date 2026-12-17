@@ -69,7 +69,7 @@ export function BackupTab() {
 
       {/* Export JSON */}
       <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <div className="text-sm font-semibold">{t("settings.backup.export.title")}</div>
           <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.export.description" components={{ json: <bdi dir="ltr" /> }} />
@@ -77,13 +77,15 @@ export function BackupTab() {
         </div>
         <Button type="button" size="sm" variant="outline" onClick={() => void exportPresets()}>
           <Download data-icon="inline-start" />
-          <Trans i18nKey="settings.backup.export.button" components={{ json: <bdi dir="ltr" /> }} />
+          <span>
+            <Trans i18nKey="settings.backup.export.button" components={{ json: <bdi dir="ltr" /> }} />
+          </span>
         </Button>
       </div>
 
       {/* Import & replace */}
       <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <div className="text-sm font-semibold">{t("settings.backup.import.title")}</div>
           <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.import.description" components={{ json: <bdi dir="ltr" /> }} />
@@ -97,7 +99,7 @@ export function BackupTab() {
 
       {/* Restore built-in prompts */}
       <div className="panel flex flex-wrap items-center justify-between gap-4 p-card">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <div className="text-sm font-semibold">{t("settings.backup.resetTasks.title")}</div>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("settings.backup.resetTasks.description")}
@@ -111,7 +113,7 @@ export function BackupTab() {
 
       {/* Reset default settings */}
       <div className="panel flex flex-wrap items-center justify-between gap-4 border-destructive/30 p-card">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <div className="text-sm font-semibold">{t("settings.backup.resetSettings.title")}</div>
           <p className="mt-1 text-sm text-muted-foreground">
             <Trans i18nKey="settings.backup.resetSettings.description" components={{ agy: <bdi dir="ltr" /> }} />

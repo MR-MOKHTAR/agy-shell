@@ -1,7 +1,12 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 
 import i18n from "@/i18n";
+
+// Match the named spacing tokens in tokens.css so overrides such as h-auto replace h-control.
+const twMerge = extendTailwindMerge({
+  extend: { theme: { spacing: ["page", "section", "card", "control", "control-sm", "control-lg"] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
