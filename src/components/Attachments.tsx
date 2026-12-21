@@ -1,23 +1,38 @@
-import { Chip } from "@/components/app/Chip";
+import { AttachmentCard } from "@/components/app/AttachmentCard";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import {
   AudioLines,
+  Copy,
   File,
   FileImage,
   FileSpreadsheet,
   FileText,
   FileVideo,
   Presentation,
+  TextQuote,
+  Trash2,
   Upload,
-  X,
   type LucideIcon,
 } from "lucide-react";
+import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
-import { AUDIO_EXTENSIONS, TEXT_EXTENSIONS, type FileAttachment } from "@/lib/io";
-import { formatSize } from "@/lib/rtl";
+import { AUDIO_EXTENSIONS, TEXT_EXTENSIONS, copyText, type FileAttachment } from "@/lib/io";
+import { pasteTitle, type TextPaste } from "@/lib/pastes";
+import { countWords, fa, formatSize } from "@/lib/rtl";
+import { useApp } from "@/lib/store";
 import type { TaskPreset } from "@/lib/tasks";
-import { cn } from "@/lib/utils";
 
 const VIDEO_EXTENSIONS = ["mp4", "mkv", "mov", "avi", "wmv", "m4v", "ts"];
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "heic"];
@@ -38,62 +53,133 @@ function kindOf(ext: string): Kind {
   return "other";
 }
 
-const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
-  audio: { icon: AudioLines, tone: "bg-muted text-muted-foreground" },
-  video: { icon: FileVideo, tone: "bg-muted text-muted-foreground" },
-  image: { icon: FileImage, tone: "bg-muted text-muted-foreground" },
-  sheet: { icon: FileSpreadsheet, tone: "bg-muted text-muted-foreground" },
-  pdf: { icon: FileText, tone: "bg-muted text-muted-foreground" },
-  doc: { icon: FileText, tone: "bg-muted text-muted-foreground" },
-  slides: { icon: Presentation, tone: "bg-muted text-muted-foreground" },
-  other: { icon: File, tone: "bg-muted text-muted-foreground" },
+const KIND_ICON: Record<Kind, LucideIcon> = {
+  audio: AudioLines,
+  video: FileVideo,
+  image: FileImage,
+  sheet: FileSpreadsheet,
+  pdf: FileText,
+  doc: FileText,
+  slides: Presentation,
+  other: File,
 };
 
 function formatExtensions(exts: string[], sep: string, max = 6): string {
   return exts.slice(0, max).map((e) => e.toUpperCase()).join(sep) + (exts.length > max ? `${sep}…` : "");
 }
 
-/** Compact attached file chip displayed at the inline-end edge of the open composer. */
-export function AttachmentChip({
+/** The selected audio file, as a card in the row above the message box's text. */
+export function AudioAttachmentCard({
   file,
   disabled = false,
   onRemove,
-  className,
 }: {
   file: FileAttachment;
   disabled?: boolean;
   onRemove: () => void;
-  className?: string;
 }) {
   const { t } = useTranslation();
-  const kind = kindOf(file.ext);
-  const { icon: Icon, tone } = KIND[kind];
-  const tooltip = file.size > 0 ? `${file.name} (${formatSize(file.size)})` : file.name;
+  const Icon = KIND_ICON[kindOf(file.ext)];
+  const size = file.size > 0 ? formatSize(file.size) : "";
+  const ext = file.ext.toUpperCase();
 
   return (
-    <div
-      className={cn(
-        "group/chip flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-lg border border-border bg-background ps-2 pe-1 transition-colors hover:border-primary/30 dark:bg-input/25",
-        className,
-      )}
-      title={tooltip} // ui-lint-allow: whole name and size of a truncated file name
-    >
-      <div className={cn("grid size-6 shrink-0 place-items-center overflow-hidden rounded-md", tone)}>
-        <Icon className="size-3" />
-      </div>
-      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground" dir="auto">
-        {file.name}
-      </span>
-      <Chip
-        shape="icon"
+    <AttachmentCard
+      icon={<Icon />}
+      title={file.name}
+      meta={
+        <bdi>
+          {[ext, size].filter(Boolean).join(" · ")}
+        </bdi>
+      }
+      tooltip={size ? `${file.name} (${size})` : file.name}
+      onRemove={onRemove}
+      removeLabel={t("composer.attachments.removeAria", { name: file.name })}
+      disabled={disabled}
+    />
+  );
+}
+
+/** Long pasted text, as a card above the message box. Clicking it opens the text to read, edit or copy. */
+export function PasteAttachmentCard({ paste, disabled = false }: { paste: TextPaste; disabled?: boolean }) {
+  const { t } = useTranslation();
+  const updatePaste = useApp((s) => s.updatePaste);
+  const removePaste = useApp((s) => s.removePaste);
+  const [open, setOpen] = useState(false);
+  const words = countWords(paste.text);
+  const title = pasteTitle(paste.text) || t("composer.attachments.pastedTitle");
+
+  const close = (next: boolean) => {
+    setOpen(next);
+    // A card emptied in the dialog has nothing to send any more.
+    if (!next && !paste.text.trim()) removePaste(paste.id);
+  };
+
+  const copy = async () => {
+    try {
+      await copyText(paste.text);
+      toast.success(t("common.copied"));
+    } catch (e) {
+      toast.error(t("common.toasts.copyFailed"), { description: String(e) });
+    }
+  };
+
+  return (
+    <>
+      <AttachmentCard
+        icon={<TextQuote />}
+        title={title}
+        meta={t("composer.attachments.pastedMeta", { words: t("units.word", { count: words, n: fa(words) }) })}
+        onOpen={() => setOpen(true)}
+        openLabel={t("composer.attachments.openPasteAria")}
+        onRemove={() => removePaste(paste.id)}
+        removeLabel={t("composer.attachments.removePaste")}
         disabled={disabled}
-        onClick={onRemove}
-        aria-label={t("composer.attachments.removeAria", { name: file.name })}
-        className="size-6 disabled:invisible"
-      >
-        <X className="size-3" />
-      </Chip>
-    </div>
+      />
+      <Dialog open={open} onOpenChange={close}>
+        <DialogContent size="lg" className="gap-4">
+          <DialogHeader>
+            <DialogTitle>{t("composer.attachments.pastedTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("composer.attachments.pasteDialogDescription", {
+                words: t("units.word", { count: words, n: fa(words) }),
+                chars: t("units.char", { count: paste.text.length, n: fa(paste.text.length) }),
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={paste.text}
+            onChange={(e) => updatePaste(paste.id, e.target.value)}
+            dir="auto"
+            spellCheck={false}
+            readOnly={disabled}
+            aria-label={t("composer.attachments.pastedTitle")}
+            className="field-sizing-fixed h-96 resize-none overflow-y-auto text-sm leading-6"
+          />
+          <DialogFooter className="sm:justify-between">
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              disabled={disabled}
+              onClick={() => {
+                removePaste(paste.id);
+                setOpen(false);
+              }}
+            >
+              <Trash2 />
+              {t("composer.attachments.removePaste")}
+            </Button>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button variant="outline" onClick={() => void copy()}>
+                <Copy />
+                {t("common.copy")}
+              </Button>
+              <Button onClick={() => close(false)}>{t("composer.attachments.done")}</Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

@@ -5,6 +5,7 @@ import i18n from "@/i18n";
 import type { FileAttachment } from "./io";
 import { runGuarded } from "./leaveGuard";
 import { createDebouncedStorage } from "./persistStorage";
+import { isLongText, joinComposerText, type TextPaste } from "./pastes";
 import { evictSessions, slimSessionsForStorage } from "./sessions";
 import { DEFAULT_STT_SETTINGS, normalizeSttSettings, type SttSettings } from "./stt/catalog";
 import type { SttProgress } from "./stt/types";
@@ -198,6 +199,11 @@ export function runOfMessage(s: { runs: RunMap }, messageId: string): RunningInf
 
 export const INPUT_ID = "agyshell-input";
 
+/** The text a message from the composer sends: its cards of long text, then the typed text. */
+export function composerText(s: Pick<AppState, "pastes" | "text">): string {
+  return joinComposerText(s.pastes, s.text);
+}
+
 export function focusInput() {
   const tryFocus = (retries: number) => {
     const el = document.getElementById(INPUT_ID) as HTMLTextAreaElement | null;
@@ -234,6 +240,8 @@ interface AppState {
 
   text: string;
   file: FileAttachment | null;
+  /** Long text held as cards above the message box; sent before the box's text (see {@link composerText}). */
+  pastes: TextPaste[];
   languages: Record<string, string>;
 
   sidebarOpen: boolean;
@@ -262,6 +270,12 @@ interface AppState {
 
   setText: (text: string) => void;
   setFile: (file: FileAttachment | null) => void;
+  /** Adds `text` as a card above the message box when it is long, and returns whether it did. */
+  attachLongText: (text: string) => boolean;
+  updatePaste: (id: string, text: string) => void;
+  removePaste: (id: string) => void;
+  /** Replaces the message box's text and cards with `text`: a card when it is long. */
+  loadComposerText: (text: string) => void;
   setLanguage: (taskId: string, lang: string) => void;
   clearInput: () => void;
   sendToComposer: (text: string, taskId?: string) => void;
@@ -370,6 +384,7 @@ export const useApp = create<AppState>()(
 
       text: "",
       file: null,
+      pastes: [],
       languages: {},
 
       sidebarOpen: true,
@@ -446,12 +461,19 @@ export const useApp = create<AppState>()(
       setText: (text) => set({ text }),
       setFile: (file) => set({ file }),
       setLanguage: (taskId, lang) => set((s) => ({ languages: { ...s.languages, [taskId]: lang } })),
-      clearInput: () => set({ text: "", file: null }),
+      attachLongText: (text) => {
+        if (!isLongText(text)) return false;
+        set((s) => ({ pastes: [...s.pastes, { id: crypto.randomUUID(), text: text.trim() }] }));
+        return true;
+      },
+      updatePaste: (id, text) => set((s) => ({ pastes: s.pastes.map((p) => (p.id === id ? { ...p, text } : p)) })),
+      removePaste: (id) => set((s) => ({ pastes: s.pastes.filter((p) => p.id !== id) })),
+      loadComposerText: (text) =>
+        set(isLongText(text) ? { text: "", pastes: [{ id: crypto.randomUUID(), text: text.trim() }] } : { text, pastes: [] }),
+      clearInput: () => set({ text: "", file: null, pastes: [] }),
       sendToComposer: (text, taskId) => {
-        set((s) => ({
-          text,
-          ...(taskId && s.tasks.some((t) => t.id === taskId) ? { taskId } : {}),
-        }));
+        get().loadComposerText(text);
+        set((s) => (taskId && s.tasks.some((t) => t.id === taskId) ? { taskId } : {}));
         focusInput();
       },
 

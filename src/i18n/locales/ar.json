@@ -231,7 +231,13 @@
       "removeAria": "إزالة {{name}}",
       "dropAudio": "أفلت الملف الصوتي هنا",
       "dropText": "أفلت الملف النصي هنا",
-      "dropTextHint": "سيُحمَّل نص الملف في مربع الإدخال ({{extensions}})"
+      "dropTextHint": "سيُحمَّل نص الملف في مربع الإدخال ({{extensions}})",
+      "pastedTitle": "نص ملصق",
+      "pastedMeta": "ملصق · {{words}}",
+      "openPasteAria": "فتح النص الملصق لقراءته أو تعديله أو نسخه",
+      "removePaste": "إزالة النص",
+      "pasteDialogDescription": "{{words}} · {{chars}}. يُرسل مع رسالتك، وتبقى التعديلات التي تجريها هنا.",
+      "done": "تم"
     }
   },
   "chat": {

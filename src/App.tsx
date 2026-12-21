@@ -138,7 +138,7 @@ function useBoot() {
               const text = await readTextFile(path);
               const target = active?.input === "text" ? active : st.tasks.find((t) => t.input === "text");
               if (target) st.selectTask(target.id);
-              st.set({ text });
+              st.loadComposerText(text);
               toast.success(i18n.t("common.toasts.fileLoaded", { name: nameOf(path) }));
               focusInput();
             } catch (err) {

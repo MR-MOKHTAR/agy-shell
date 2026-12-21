@@ -6,6 +6,7 @@ import { nameOf, type FileAttachment } from "./io";
 import { resolveTaskModel } from "./models";
 import { isQuotaErrorText, type QuotaBucket, type QuotaGroup, type QuotaInfo } from "./quota";
 import {
+  composerText,
   focusInput,
   useApp,
   type ChatMessage,
@@ -964,11 +965,12 @@ export async function runFromComposer() {
   const task = st.tasks.find((t) => t.id === st.taskId) ?? st.tasks[0];
   if (!task) return;
   const isAudio = task.input === "audio";
-  if (isAudio ? !st.file : !st.text.trim()) {
+  // Cards of long text above the box go with the message, before the typed text.
+  const text = composerText(st);
+  if (isAudio ? !st.file : !text.trim()) {
     toast.error(isAudio ? i18n.t("agy.toasts.selectAudioFirst") : i18n.t("agy.toasts.emptyInput"));
     return;
   }
-  const text = st.text;
   const file = isAudio ? st.file : null;
   const language = task.useLanguage ? st.languages[task.id] || task.defaultLanguage || LANGUAGES[0] : undefined;
   const sessionId = st.activeSessionId;
@@ -1084,8 +1086,8 @@ export async function startRecordingFromComposer() {
     const rec: LiveRecording = { path, stopped, settle };
     liveRecording = rec;
     // The note typed so far goes with the turn, as Send would take it.
-    const text = useApp.getState().text;
-    useApp.getState().setText("");
+    const text = composerText(useApp.getState());
+    useApp.setState({ text: "", pastes: [] });
     const language = task.useLanguage ? st.languages[task.id] || task.defaultLanguage || LANGUAGES[0] : undefined;
     const file: FileAttachment = { path, name: nameOf(path), ext: "wav", size: 0 };
     void executeTurn({ task, text, file, language, sessionId: st.activeSessionId, live: rec }).then((started) => {
@@ -1093,7 +1095,7 @@ export async function startRecordingFromComposer() {
       // the recording stops, as without live writing.
       if (started) return;
       const cur = useApp.getState();
-      if (text && !cur.text.trim()) cur.setText(text);
+      if (text && !cur.text.trim() && cur.pastes.length === 0) cur.loadComposerText(text);
     });
   } catch (e) {
     toast.error(recordErrorText(e));
