@@ -73,6 +73,8 @@ pub fn run() {
             stt::stt_prepare_audio,
             stt::stt_release_audio,
             stt::stt_gemini_upload,
+            stt::stt_gemini_cached_file,
+            stt::stt_gemini_release_audio,
             stt::stt_gemini_request,
             stt::stt_gemini_stream,
             stt::stt_gemini_live,

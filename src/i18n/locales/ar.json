@@ -1337,6 +1337,7 @@
     "progress": {
       "prepare": "تجهيز الملف الصوتي…",
       "upload": "إرسال الصوت إلى <model>{{model}}</model> (المفتاح {{key}})…",
+      "reuse": "استخدام الصوت المرسل سابقًا إلى <model>{{model}}</model> (المفتاح {{key}})، دون إعادة الإرسال…",
       "transcribe": "<model>{{model}}</model> يكتب النص…",
       "part": "<model>{{model}}</model>: الجزء {{part}} من {{parts}}…",
       "retry": "<model>{{model}}</model> مزدحم؛ المحاولة {{n}}…",

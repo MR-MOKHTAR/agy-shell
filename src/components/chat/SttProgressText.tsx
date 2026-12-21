@@ -10,6 +10,8 @@ function progressLine(p: SttProgress) {
       return { key: "stt.progress.prepare", values: {} } as const;
     case "upload":
       return { key: "stt.progress.upload", values: { model: p.model, key: p.key } } as const;
+    case "reuse":
+      return { key: "stt.progress.reuse", values: { model: p.model, key: p.key } } as const;
     case "transcribe":
       return p.parts && p.parts > 1
         ? ({ key: "stt.progress.part", values: { model: p.model, part: fa(p.part ?? 1), parts: fa(p.parts) } } as const)

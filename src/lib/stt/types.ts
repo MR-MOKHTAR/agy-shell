@@ -12,6 +12,8 @@ export interface SttRunControl {
 export type SttProgress =
   | { stage: "prepare" }
   | { stage: "upload"; model: string; key: string }
+  /** The audio this key uploaded earlier is used again, without a new upload. */
+  | { stage: "reuse"; model: string; key: string }
   | { stage: "transcribe"; model: string; key?: string; attempt?: number; part?: number; parts?: number }
   | { stage: "retry"; model: string; key: string; attempt: number }
   | { stage: "wait"; model: string; seconds: number }
