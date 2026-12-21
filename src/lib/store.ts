@@ -213,16 +213,13 @@ export function focusInput() {
   requestAnimationFrame(() => tryFocus(1));
 }
 
-/** At larger text sizes both sidebars grow in rem. Keep room for the settings cards. */
-export function settingsRailQuery(uiScale: number) {
-  const width = Math.round(1100 * Math.max(1, uiScale / 100));
-  return `(max-width: ${width - 1}px)`;
-}
-
-/** True while Settings is open in a window narrow enough for the icon rail. */
-export function isSettingsRail(s: Pick<AppState, "settingsOpen" | "settings">): boolean {
-  if (!s.settingsOpen || typeof window === "undefined") return false;
-  return !!window.matchMedia?.(settingsRailQuery(s.settings.uiScale)).matches;
+/**
+ * True while Settings is open: the chat sidebar then shows as its icon rail, so the
+ * settings page has the whole width. The saved `sidebarOpen` is left as it is, so the
+ * sidebar comes back as it was when Settings closes.
+ */
+export function isSettingsRail(s: Pick<AppState, "settingsOpen">): boolean {
+  return s.settingsOpen;
 }
 
 interface AppState {
@@ -238,8 +235,8 @@ interface AppState {
 
   sidebarOpen: boolean;
   /**
-   * While Settings is open in a narrow window the sidebar shows as its icon rail; this is
-   * whether the user opened it anyway. Not saved, and the saved `sidebarOpen` stays as it is.
+   * While Settings is open the sidebar shows as its icon rail; this is whether the user
+   * opened it anyway (Ctrl+B or the rail's toggle). Not saved, and the saved `sidebarOpen` stays as it is.
    */
   settingsRailOpen: boolean;
   settingsOpen: boolean;
