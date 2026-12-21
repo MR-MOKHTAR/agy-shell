@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { IconButton } from "@/components/app/IconButton";
-import { AttachmentChip, DropOverlay } from "@/components/Attachments";
+import { AudioAttachmentCard, DropOverlay, PasteAttachmentCard } from "@/components/Attachments";
 import { Chip } from "@/components/app/Chip";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
@@ -33,7 +33,7 @@ import { isRtlLang } from "@/i18n";
 import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
 import { pickAudioFile, pickTextFile, readClipboardText } from "@/lib/io";
 import { countWords, fa } from "@/lib/rtl";
-import { activeRun, focusInput, INPUT_ID, useActiveTask, useApp } from "@/lib/store";
+import { activeRun, composerText, focusInput, INPUT_ID, useActiveTask, useApp } from "@/lib/store";
 import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -115,12 +115,15 @@ export function Composer({ large = false }: { large?: boolean }) {
   const task = useActiveTask();
   const text = useApp((s) => s.text);
   const file = useApp((s) => s.file);
+  const pastes = useApp((s) => s.pastes);
   const busy = useApp((s) => !!activeRun(s));
   const dragging = useApp((s) => s.dragging);
   const inChat = useApp((s) => !!s.activeSessionId);
   const sttEngine = useApp((s) => s.settings.stt.engine);
   const setText = useApp((s) => s.setText);
   const setFile = useApp((s) => s.setFile);
+  const attachLongText = useApp((s) => s.attachLongText);
+  const loadComposerText = useApp((s) => s.loadComposerText);
   const clearInput = useApp((s) => s.clearInput);
 
   const caret = useRef<[number, number] | null>(null);
@@ -129,7 +132,9 @@ export function Composer({ large = false }: { large?: boolean }) {
 
   useAutoGrow(box, text);
 
-  const trimmed = text.trim();
+  // What Send sends: the cards of long text above the box, then the typed text.
+  const message = composerText({ pastes, text });
+  const trimmed = message.trim();
   const words = countWords(trimmed);
 
   if (!task) return null;
@@ -167,7 +172,7 @@ export function Composer({ large = false }: { large?: boolean }) {
     try {
       const res = await pickTextFile();
       if (!res) return;
-      setText(res.text.trim());
+      loadComposerText(res.text.trim());
       focusInput();
     } catch (e) {
       toast.error(t("composer.toasts.readFileFailed"), { description: String(e) });
@@ -179,6 +184,10 @@ export function Composer({ large = false }: { large?: boolean }) {
       const clip = await readClipboardText();
       if (!clip) {
         toast(t("composer.toasts.clipboardEmpty"));
+        return;
+      }
+      if (attachLongText(clip)) {
+        focusInput();
         return;
       }
       const [a, b] = caret.current ?? [text.length, text.length];
@@ -211,12 +220,26 @@ export function Composer({ large = false }: { large?: boolean }) {
       >
         {isAudio && <RecordBar />}
         <div dir="ltr" className="flex flex-col gap-1 px-2 pt-2 pb-2">
+          {/* Attachments sit in a row above the text, from the left edge, like Claude's message box. */}
+          {((isAudio && file) || pastes.length > 0) && (
+            <div className="flex flex-wrap items-start gap-2 px-1 pt-1 pb-1">
+              {isAudio && file && <AudioAttachmentCard file={file} disabled={busy} onRemove={() => setFile(null)} />}
+              {pastes.map((p) => (
+                <PasteAttachmentCard key={p.id} paste={p} disabled={busy} />
+              ))}
+            </div>
+          )}
           <textarea
             id={INPUT_ID}
             ref={box}
             dir={text ? "auto" : isRtl ? "rtl" : "ltr"}
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onPaste={(e) => {
+              // Long text becomes a card above the box instead of filling it.
+              const clip = e.clipboardData.getData("text/plain");
+              if (clip && attachLongText(clip)) e.preventDefault();
+            }}
             onFocus={() => {
               caret.current = null;
             }}
@@ -275,7 +298,7 @@ export function Composer({ large = false }: { large?: boolean }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  disabled={!text && !file}
+                  disabled={!text && !file && pastes.length === 0}
                   onSelect={() => {
                     clearInput();
                     focusInput();
@@ -287,9 +310,6 @@ export function Composer({ large = false }: { large?: boolean }) {
               </DropdownMenuContent>
             </DropdownMenu>
             <div className="min-w-0 flex-1" />
-            {isAudio && file && (
-              <AttachmentChip file={file} disabled={busy} onRemove={() => setFile(null)} className="shrink-0" />
-            )}
 
             {isAudio && !file && inTauri && <RecordButton disabled={busy} />}
             <SendButton ready={ready} />
@@ -316,7 +336,7 @@ export function Composer({ large = false }: { large?: boolean }) {
                 </span>
               </TooltipTrigger>
               <TooltipContent side="top" align="end" collisionPadding={8}>
-                {t("units.char", { count: text.length, n: fa(text.length) })}
+                {t("units.char", { count: message.length, n: fa(message.length) })}
               </TooltipContent>
             </Tooltip>
           )}

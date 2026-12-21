@@ -5,6 +5,7 @@
  */
 import {
   ArrowRight,
+  AudioLines,
   Bold,
   Check,
   ChevronDown,
@@ -26,11 +27,13 @@ import {
   Trash2,
   Underline,
   Upload,
+  TextQuote,
 } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { AttachmentCard } from "@/components/app/AttachmentCard";
 import { Chip } from "@/components/app/Chip";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
@@ -205,6 +208,11 @@ const COPY = {
     patterns: "Chat and list patterns",
     chipTask: "Correct",
     chipTask2: "Translate",
+    attachAudio: "Fiqh lesson 12.mp3",
+    attachAudioMeta: "MP3 · 24 MB",
+    attachPaste: "In the name of God, the first chapter…",
+    attachPasteMeta: "Pasted · 1,240 words",
+    attachRemove: "Remove",
     chipNew: "New task",
     compare: "Compare with the original",
     saveWord: "Save as Word",
@@ -326,6 +334,11 @@ const COPY = {
     patterns: "الگوهای گفتگو و فهرست",
     chipTask: "اصلاح",
     chipTask2: "ترجمه",
+    attachAudio: "درس فقه ۱۲.mp3",
+    attachAudioMeta: "MP3 · ۲۴ مگابایت",
+    attachPaste: "به نام خدا، فصل نخست…",
+    attachPasteMeta: "چسبانده‌شده · ۱٬۲۴۰ واژه",
+    attachRemove: "حذف",
     chipNew: "کار تازه",
     compare: "مقایسه با متن اصلی",
     saveWord: "ذخیره به‌صورت Word",
@@ -447,6 +460,11 @@ const COPY = {
     patterns: "أنماط المحادثة والقوائم",
     chipTask: "تصحيح",
     chipTask2: "ترجمة",
+    attachAudio: "درس الفقه ١٢.mp3",
+    attachAudioMeta: "MP3 · ٢٤ ميغابايت",
+    attachPaste: "بسم الله، الفصل الأول…",
+    attachPasteMeta: "ملصق · ١٬٢٤٠ كلمة",
+    attachRemove: "إزالة",
     chipNew: "مهمة جديدة",
     compare: "المقارنة بالنص الأصلي",
     saveWord: "الحفظ بصيغة Word",
@@ -1160,6 +1178,24 @@ function Patterns({ c }: { c: Copy }) {
             {c.chipTask2}
           </Chip>
         </div>
+      </Row>
+      <Row label="AttachmentCard (above the message box text)">
+        <AttachmentCard
+          icon={<AudioLines />}
+          title={c.attachAudio}
+          meta={c.attachAudioMeta}
+          onRemove={() => toast(c.attachRemove)}
+          removeLabel={c.attachRemove}
+        />
+        <AttachmentCard
+          icon={<TextQuote />}
+          title={c.attachPaste}
+          meta={c.attachPasteMeta}
+          onOpen={() => toast(c.attachPaste)}
+          openLabel={c.attachPaste}
+          onRemove={() => toast(c.attachRemove)}
+          removeLabel={c.attachRemove}
+        />
       </Row>
       <Row label="MessageAction · SplitAction (actions under an answer)">
         <MessageAction label={c.copy}>

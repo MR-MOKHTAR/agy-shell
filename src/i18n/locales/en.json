@@ -203,7 +203,13 @@
       "removeAria": "Remove {{name}}",
       "dropAudio": "Drop audio file here",
       "dropText": "Drop text file here",
-      "dropTextHint": "File text will be loaded into the composer ({{extensions}})"
+      "dropTextHint": "File text will be loaded into the composer ({{extensions}})",
+      "pastedTitle": "Pasted text",
+      "pastedMeta": "Pasted · {{words}}",
+      "openPasteAria": "Open pasted text to read, edit or copy",
+      "removePaste": "Remove text",
+      "pasteDialogDescription": "{{words}} · {{chars}}. It is sent with your message; changes here are kept.",
+      "done": "Done"
     }
   },
   "chat": {

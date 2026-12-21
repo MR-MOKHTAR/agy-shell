@@ -203,7 +203,13 @@
       "removeAria": "حذف {{name}}",
       "dropAudio": "فایل صوتی را اینجا رها کنید",
       "dropText": "فایل متنی را اینجا رها کنید",
-      "dropTextHint": "متن فایل در کادر ورودی بارگذاری می‌شود ({{extensions}})"
+      "dropTextHint": "متن فایل در کادر ورودی بارگذاری می‌شود ({{extensions}})",
+      "pastedTitle": "متن چسبانده‌شده",
+      "pastedMeta": "چسبانده‌شده · {{words}}",
+      "openPasteAria": "باز کردن متن چسبانده‌شده برای خواندن، ویرایش یا کپی",
+      "removePaste": "حذف متن",
+      "pasteDialogDescription": "{{words}} · {{chars}}. همراه پیام فرستاده می‌شود و تغییرهایی که این‌جا بدهید می‌ماند.",
+      "done": "تمام"
     }
   },
   "chat": {

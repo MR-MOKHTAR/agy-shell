@@ -54,7 +54,7 @@ function FollowUpHint() {
   const { t } = useTranslation();
   const task = useApp((s) => s.tasks.find((item) => item.id === s.taskId));
   const hasFree = useApp((s) => s.tasks.some((item) => item.id === FOLLOW_UP_TASK));
-  const typing = useApp((s) => s.text.trim().length > 0);
+  const typing = useApp((s) => s.text.trim().length > 0 || s.pastes.length > 0);
   const selectTask = useApp((s) => s.selectTask);
 
   if (!task || !hasFree || task.id === FOLLOW_UP_TASK || !typing) return null;
