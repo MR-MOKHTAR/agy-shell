@@ -11,6 +11,12 @@
  * once more on another key; it is delivered, marked incomplete, only if
  * nothing does better. Another model never takes over on its own.
  *
+ * The audio goes to the Files API once a key (a file belongs to the project of the key that
+ * uploaded it) and is kept there: a later attempt, or a retry of a failed run, uses it again
+ * instead of uploading once more. It is deleted once the transcript is complete; after a
+ * failure, a cancel or an incomplete transcript it stays for the next try, and the service
+ * deletes it after 48 hours anyway (src-tauri/src/stt/files.rs).
+ *
  * Gemini Transcribe Live is fed the file, or the recording while it runs, over the Live API
  * in Rust (src-tauri/src/stt/live.rs and live_core.rs), which handles its keys, retries and
  * sessions.
@@ -36,7 +42,9 @@ import {
   type SttGenerationPolicy,
 } from "./geminiPolicy";
 import {
+  geminiCachedFile,
   geminiLive,
+  geminiReleaseAudio,
   geminiRequest,
   geminiStream,
   geminiStreamCancel,
@@ -337,12 +345,40 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
   if (model.api === "live") return runLive({ path: part.path, settings, control, runId, onProgress, onText }, model, keys);
 
   const uploads = new Map<string, UploadedFile>();
+  // Uploads made without a fingerprint are not kept for later runs: they go when the run ends.
+  const unkept = new Map<string, UploadedFile>();
+  let fingerprint: string | undefined;
+  let finished = false;
   let best: PartialTranscript | null = null;
   let incompleteTries = 0;
   let sawOverload = false;
   let sawQuota = false;
   let lastFatal = "";
   let streams = 0;
+
+  /** This key's file for the audio: the one it uploaded before, or a new upload. */
+  const fileFor = async (key: KeyMeta, uploadId: string): Promise<UploadedFile> => {
+    try {
+      const found = await geminiCachedFile(key.id, part.path, fingerprint, uploadId);
+      fingerprint = found.fingerprint;
+      if (found.file) {
+        onProgress({ stage: "reuse", model: model.label, key: key.label });
+        return found.file;
+      }
+    } catch (e) {
+      if (control.cancelled || (isRemoteError(e) && e.kind === "cancelled")) throw e;
+      // Reading the audio failed: uploading it would fail the same way.
+      if (isRemoteError(e) && e.kind === "io") throw e;
+      // The service could not say whether the kept file is there; a busy service is handled
+      // like a failed upload, anything else falls back to a new upload.
+      if (isRemoteError(e) && (e.kind === "network" || e.kind === "timeout" || (e.status ?? 0) >= 429)) throw e;
+    }
+    if (control.cancelled) throw new SttError("cancelled");
+    onProgress({ stage: "upload", model: model.label, key: key.label });
+    const file = await geminiUpload(key.id, part.path, part.mime, uploadId, fingerprint);
+    if (!fingerprint) unkept.set(key.id, file);
+    return file;
+  };
 
   try {
     rounds: for (let round = 0; ; round++) {
@@ -361,14 +397,13 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
 
         let file = uploads.get(key.id);
         if (!file) {
-          onProgress({ stage: "upload", model: model.label, key: key.label });
           const uploadId = `${runId}-u${key.id}`;
           control.onCancel = () => void geminiStreamCancel(uploadId).catch(() => {});
           try {
-            file = await geminiUpload(key.id, part.path, part.mime, uploadId);
+            file = await fileFor(key, uploadId);
             uploads.set(key.id, file);
           } catch (e) {
-            if (control.cancelled) throw new SttError("cancelled");
+            if (control.cancelled || (isRemoteError(e) && e.kind === "cancelled")) throw new SttError("cancelled");
             const body = isRemoteError(e) ? e.message : String(e);
             const status = isRemoteError(e) ? (e.status ?? 0) : 0;
             if (isRemoteError(e) && e.kind === "io") throw new SttError("audio_read", e.message);
@@ -421,6 +456,7 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
           if (control.cancelled) throw new SttError("cancelled");
           if (!result.ok) onText("");
           if (result.ok) {
+            finished = true;
             return { text: result.text, engine: "gemini", model: model.id, modelLabel: model.label, keyLabel: key.label };
           }
           if ("incomplete" in result) {
@@ -480,7 +516,10 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
       if (control.cancelled) throw new SttError("cancelled");
     }
   } finally {
-    for (const [keyId, f] of uploads) {
+    // A complete transcript: the audio is not needed any more, on any key. Otherwise it is
+    // kept, so trying again does not upload it again.
+    if (finished && fingerprint) void geminiReleaseAudio(fingerprint).catch(() => {});
+    for (const [keyId, f] of unkept) {
       void geminiRequest(keyId, "DELETE", `v1beta/${f.name}`, undefined, 30).catch(() => {});
     }
   }

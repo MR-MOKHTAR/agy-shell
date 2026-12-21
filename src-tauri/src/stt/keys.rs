@@ -219,7 +219,7 @@ impl KeyStore {
 }
 
 /// Writes a file readable by its owner only (Unix); on Windows the profile folder is private.
-fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut opts = fs::OpenOptions::new();
     opts.write(true).create(true).truncate(true);
     #[cfg(unix)]

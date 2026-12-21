@@ -23,8 +23,7 @@ import { useUiLanguage } from "@/i18n/useUiLanguage";
 import { cancelActiveRun, cleanOldRecordings, inTauri, runFromComposer } from "@/lib/agy";
 import { findLatestFinishedAnswer, saveLatestAnswer } from "@/lib/export/exporting";
 import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextFile } from "@/lib/io";
-import { activeRun, focusInput, settingsRailQuery, useApp } from "@/lib/store";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { activeRun, focusInput, useApp } from "@/lib/store";
 import { useApplyTheme } from "@/lib/theme";
 import { useTray } from "@/lib/tray";
 
@@ -138,7 +137,7 @@ function useBoot() {
               const text = await readTextFile(path);
               const target = active?.input === "text" ? active : st.tasks.find((t) => t.input === "text");
               if (target) st.selectTask(target.id);
-              st.set({ text });
+              st.loadComposerText(text);
               toast.success(i18n.t("common.toasts.fileLoaded", { name: nameOf(path) }));
               focusInput();
             } catch (err) {
@@ -262,10 +261,9 @@ export default function App() {
   const savedSidebarOpen = useApp((s) => s.sidebarOpen);
   const settingsRailOpen = useApp((s) => s.settingsRailOpen);
   const setSidebarOpen = useApp((s) => s.setSidebarOpen);
-  // Settings in a narrow window: the sidebar shows as its icon rail, so the page keeps its room.
-  const railQuery = useApp((s) => settingsRailQuery(s.settings.uiScale));
-  const narrow = useMediaQuery(railQuery);
-  const sidebarOpen = settingsOpen && narrow ? settingsRailOpen : savedSidebarOpen;
+  // While Settings is open the sidebar shows as its icon rail, so the page has the whole width.
+  // Leaving Settings brings back the saved state.
+  const sidebarOpen = settingsOpen ? settingsRailOpen : savedSidebarOpen;
   const setupDialogKind = useAgyStatus((s) => s.setupDialogKind);
   const appUpdateDialogOpen = useAppUpdate((s) => s.dialogOpen);
 

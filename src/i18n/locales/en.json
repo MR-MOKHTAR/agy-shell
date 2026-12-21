@@ -203,7 +203,13 @@
       "removeAria": "Remove {{name}}",
       "dropAudio": "Drop audio file here",
       "dropText": "Drop text file here",
-      "dropTextHint": "File text will be loaded into the composer ({{extensions}})"
+      "dropTextHint": "File text will be loaded into the composer ({{extensions}})",
+      "pastedTitle": "Pasted text",
+      "pastedMeta": "Pasted · {{words}}",
+      "openPasteAria": "Open pasted text to read, edit or copy",
+      "removePaste": "Remove text",
+      "pasteDialogDescription": "{{words}} · {{chars}}. It is sent with your message; changes here are kept.",
+      "done": "Done"
     }
   },
   "chat": {
@@ -319,25 +325,17 @@
     "status": {
       "running": "Running",
       "runningDetail": "Running <agy>agy</agy> command…",
-      "checkingAria": "Checking agy",
       "checkingTitle": "Checking <agy>agy</agy>",
       "checkingDetail": "Checking access to <cli>Antigravity CLI</cli>…",
       "notSignedInAria": "Not signed in",
-      "notSignedInTooltip": "Not signed in — click to connect your account",
       "exhausted": "Model quota exhausted",
-      "exhaustedGroup": "Quota for <bdi>{{group}}</bdi> is exhausted.",
-      "readyAria": "agy ready",
       "readyTitle": "<agy>agy</agy> ready",
-      "notFoundAria": "agy not found",
       "notFoundTitle": "<agy>agy</agy> not found",
-      "notFoundDetail": "Could not find <agy>agy</agy> executable. Click to configure path.",
       "versionLabel": "Version:",
-      "pathLabel": "Path:",
-      "accountLabel": "Account:"
+      "pathLabel": "Path:"
     }
   },
   "quota": {
-    "usageAria": "agy usage quota",
     "title": "<agy>agy</agy> usage quota",
     "exhausted": "Exhausted",
     "loading": "Loading quota…",
@@ -371,6 +369,28 @@
       "minutesAgo_one": "{{n}} minute ago",
       "minutesAgo_other": "{{n}} minutes ago",
       "atTime": "at {{time}}"
+    }
+  },
+  "engineStatus": {
+    "agy": {
+      "aria": "agy status and quota",
+      "offline": "<agy>agy</agy> not connected",
+      "signedOut": "Not signed in",
+      "settings": "agy settings",
+      "notFoundDetail": "The <agy>agy</agy> executable wasn't found. You can install it or set its path in Settings."
+    },
+    "stt": {
+      "aria": "{{engine}} engine status",
+      "ready": "Ready",
+      "model": "Model",
+      "device": "Runs on",
+      "keys": "Keys",
+      "today": "Today's usage",
+      "usageToday": "{{used}} of {{limit}} requests",
+      "usageReset": "The count starts over every day at midnight California time.",
+      "allSpent": "Today's quota for this model is used up on every key.",
+      "autoCorrect": "After transcribing, <agy>agy</agy> corrects the text.",
+      "autoCorrectAgyMissing": "Auto-correction after transcribing uses <agy>agy</agy>, but agy isn't connected or signed in yet."
     }
   },
   "sidebar": {
@@ -1252,6 +1272,7 @@
     "progress": {
       "prepare": "Preparing the audio…",
       "upload": "Sending the audio to <model>{{model}}</model> (key {{key}})…",
+      "reuse": "Using the audio already sent to <model>{{model}}</model> (key {{key}}), no new upload…",
       "transcribe": "<model>{{model}}</model> is writing the transcript…",
       "part": "<model>{{model}}</model>: part {{part}} of {{parts}}…",
       "retry": "<model>{{model}}</model> is busy; attempt {{n}}…",

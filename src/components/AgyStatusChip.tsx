@@ -1,5 +1,5 @@
-import { AlertTriangle, LogIn, LogOut, RefreshCw } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, LogIn, LogOut, RefreshCw, Settings } from "lucide-react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { IconButton } from "@/components/app/IconButton";
@@ -28,6 +28,7 @@ import { fa } from "@/lib/rtl";
 import { useActiveTask, useApp, anyRun } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { agyErrorMessage } from "@/lib/agyErrors";
+import { agyPathLabel } from "@/lib/agy";
 
 function QuotaRing({
   fraction,
@@ -86,9 +87,10 @@ function useQuotaData(now: number) {
   const settingsEffort = useApp((s) => s.settings.effort);
   const activeTask = useActiveTask();
 
+  const info = useAgyStatus((s) => s.info);
   const checking = useAgyStatus((s) => s.checking);
-  const infoLoaded = useAgyStatus((s) => s.info !== null);
-  const hasAgy = useAgyStatus((s) => !!s.info?.version && !s.info.error);
+  const infoLoaded = info !== null;
+  const hasAgy = !!info?.version && !info.error;
   const signedIn = useAgyStatus((s) => s.signedIn);
   const apiKeyMode = useAgyStatus((s) => s.apiKeyMode);
   const account = useAgyStatus((s) => s.account);
@@ -130,8 +132,23 @@ function useQuotaData(now: number) {
     ? formatResetRelative(activeSummary.limitingBucket.reset_time, now)
     : null;
 
+  const notSignedIn = hasAgy && signedIn === false;
+  const status: AgyStatus = running
+    ? "running"
+    : checking || !infoLoaded
+      ? "checking"
+      : !hasAgy
+        ? "error"
+        : notSignedIn
+          ? "unauthenticated"
+          : activeSummary && activeSummary.remaining <= 0
+            ? "exhausted"
+            : "ready";
+
   return {
     bin,
+    info,
+    status,
     running,
     hasAgy,
     signedIn,
@@ -159,8 +176,87 @@ function useQuotaData(now: number) {
 
 type QuotaData = ReturnType<typeof useQuotaData>;
 
+/** One state for the header chip, which shows both whether agy is connected and its quota. */
+type AgyStatus = "running" | "checking" | "error" | "unauthenticated" | "exhausted" | "ready";
+
+function StatusDot({ status }: { status: AgyStatus }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex size-2 shrink-0 rounded-full transition-colors",
+        status === "ready" && "bg-success ring-4 ring-success/20",
+        status === "running" && "bg-primary agy-dot-pulse text-primary",
+        status === "checking" && "bg-warning agy-dot-pulse text-warning",
+        (status === "unauthenticated" || status === "exhausted") && "bg-warning ring-4 ring-warning/20",
+        status === "error" && "bg-destructive ring-4 ring-destructive/20",
+      )}
+    />
+  );
+}
+
+function statusTitle(status: AgyStatus): ReactNode {
+  const agy = <bdi dir="ltr" />;
+  switch (status) {
+    case "running":
+      return <Trans i18nKey="header.status.running" />;
+    case "checking":
+      return <Trans i18nKey="header.status.checkingTitle" components={{ agy }} />;
+    case "error":
+      return <Trans i18nKey="header.status.notFoundTitle" components={{ agy }} />;
+    case "unauthenticated":
+      return <Trans i18nKey="header.status.notSignedInAria" />;
+    case "exhausted":
+      return <Trans i18nKey="header.status.exhausted" />;
+    default:
+      return <Trans i18nKey="header.status.readyTitle" components={{ agy }} />;
+  }
+}
+
+function ErrorDetail({ data }: { data: QuotaData }) {
+  const err = data.info?.error;
+  return (
+    <span dir="auto">
+      {(err && agyErrorMessage(err)) || (
+        <Trans i18nKey="engineStatus.agy.notFoundDetail" components={{ agy: <bdi dir="ltr" /> }} />
+      )}
+    </span>
+  );
+}
+
 function QuotaTooltipBody({ data }: { data: QuotaData }) {
-  const { isLoading, hasData, signedIn, quotaError, activeGroup, activeSummary, tone, pct, limitingReset } = data;
+  const { status, isLoading, hasData, signedIn, quotaError, activeGroup, activeSummary, tone, pct, limitingReset } = data;
+
+  if (status === "running" && !hasData) {
+    return (
+      <>
+        <span className="font-semibold">{statusTitle(status)}</span>
+        <span className="opacity-85">
+          <Trans i18nKey="header.status.runningDetail" components={{ agy: <bdi dir="ltr" /> }} />
+        </span>
+      </>
+    );
+  }
+  if (status === "checking" && !hasData) {
+    return (
+      <>
+        <span className="font-semibold">{statusTitle(status)}</span>
+        <span className="opacity-85">
+          <Trans i18nKey="header.status.checkingDetail" components={{ cli: <bdi dir="ltr" /> }} />
+        </span>
+      </>
+    );
+  }
+  if (status === "error") {
+    return (
+      <>
+        <span className="font-semibold">{statusTitle(status)}</span>
+        <span className="opacity-85">
+          <ErrorDetail data={data} />
+        </span>
+      </>
+    );
+  }
 
   if (isLoading && !hasData) {
     return (
@@ -218,8 +314,14 @@ function QuotaPopoverBody({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const openSettings = useApp((s) => s.openSettings);
+  const check = useAgyStatus((s) => s.check);
+  const loadModels = useAgyStatus((s) => s.loadModels);
+  const checkUpdate = useAgyStatus((s) => s.checkUpdate);
   const {
     bin,
+    info,
+    status,
     running,
     hasAgy,
     signedIn,
@@ -250,8 +352,9 @@ function QuotaPopoverBody({
     <>
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-foreground">
-          <Trans i18nKey="quota.title" components={{ agy: <bdi dir="ltr" /> }} />
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+          <StatusDot status={status} />
+          <span className="truncate">{statusTitle(status)}</span>
         </span>
         <IconButton
           size="icon-sm"
@@ -264,7 +367,28 @@ function QuotaPopoverBody({
       </div>
 
       {/* Body */}
-      {quota && quota.groups.length > 0 ? (
+      {status === "error" ? (
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs leading-5 text-foreground">
+          <ErrorDetail data={data} />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void check(bin).then(() => {
+                if (useAgyStatus.getState().info?.version) {
+                  void loadModels(bin);
+                  void loadQuota(bin);
+                  void checkUpdate(bin);
+                }
+              })
+            }
+          >
+            <RefreshCw data-icon="inline-start" />
+            {t("header.recheck")}
+          </Button>
+        </div>
+      ) : quota && quota.groups.length > 0 ? (
         <div className="flex flex-col gap-2">
           {quota.groups.map((group) => {
             const isCurrent = group === activeGroup;
@@ -363,97 +487,115 @@ function QuotaPopoverBody({
       )}
 
       {/* Footer */}
-      {(quotaUpdatedAt ||
-        (quotaError && quota) ||
-        (hasAgy && (signedIn === true || !!quota) && !apiKeyMode)) && (
-        <>
-          <Separator />
-          <div className="flex flex-col gap-2">
-            {quotaUpdatedAt && (
-              <div className="text-xs text-muted-foreground">
-                {t("quota.lastUpdated", { time: formatUpdatedAt(quotaUpdatedAt, now) })}
-              </div>
-            )}
-            {quotaError && quota && (
-              <div
-                className="flex items-start gap-2 text-xs leading-4 text-warning"
-                dir="auto"
-              >
-                <AlertTriangle className="h-5 w-4 shrink-0" />
-                <span>{agyErrorMessage(quotaError)}</span>
-              </div>
-            )}
-            {googleSignedIn && (
-              <div className="flex flex-col gap-1">
-                {account?.email && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="max-w-full truncate px-2 text-xs text-muted-foreground select-text">
-                        <bdi dir="ltr" className="font-mono">
-                          {account.email}
-                        </bdi>
-                        {accountPlan && (
-                          <>
-                            <span className="mx-1 opacity-70">·</span>
-                            <bdi dir="ltr" className="font-medium text-foreground">
-                              {accountPlan}
-                            </bdi>
-                          </>
-                        )}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <bdi dir="ltr" className="font-mono">
-                        {accountPlan ? `${account.email} · ${accountPlan}` : account.email}
-                      </bdi>
-                    </TooltipContent>
-                  </Tooltip>
+      <Separator />
+      <div className="flex flex-col gap-2">
+        {quotaUpdatedAt && (
+          <div className="text-xs text-muted-foreground">
+            {t("quota.lastUpdated", { time: formatUpdatedAt(quotaUpdatedAt, now) })}
+          </div>
+        )}
+        {quotaError && quota && (
+          <div className="flex items-start gap-2 text-xs leading-4 text-warning" dir="auto">
+            <AlertTriangle className="h-5 w-4 shrink-0" />
+            <span>{agyErrorMessage(quotaError)}</span>
+          </div>
+        )}
+        {googleSignedIn && account?.email && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="max-w-full truncate text-xs text-muted-foreground select-text">
+                <bdi dir="ltr" className="font-mono">
+                  {account.email}
+                </bdi>
+                {accountPlan && (
+                  <>
+                    <span className="mx-1 opacity-70">·</span>
+                    <bdi dir="ltr" className="font-medium text-foreground">
+                      {accountPlan}
+                    </bdi>
+                  </>
                 )}
-                <div className="flex items-center justify-end gap-2">
-                  {running ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span tabIndex={0} className="inline-flex">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled
-                            className="text-destructive"
-                          >
-                            <LogOut data-icon="inline-start" />
-                            {t("setup.actions.signOut")}
-                          </Button>
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>{t("setup.logout.waitForRun")}</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        onClose();
-                        requestLogout();
-                      }}
-                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    >
+              </div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <bdi dir="ltr" className="font-mono">
+                {accountPlan ? `${account.email} · ${accountPlan}` : account.email}
+              </bdi>
+            </TooltipContent>
+          </Tooltip>
+        )}
+        {hasAgy && info?.version && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="max-w-full truncate text-xs text-muted-foreground">
+                {t("header.status.versionLabel")}{" "}
+                <bdi dir="ltr" className="font-mono">
+                  {info.version}
+                </bdi>
+              </div>
+            </TooltipTrigger>
+            {info.path && (
+              <TooltipContent>
+                {t("header.status.pathLabel")}{" "}
+                <bdi dir="ltr" className="font-mono break-all">
+                  {agyPathLabel(info.path)}
+                </bdi>
+              </TooltipContent>
+            )}
+          </Tooltip>
+        )}
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onClose();
+              openSettings("agy");
+            }}
+          >
+            <Settings data-icon="inline-start" />
+            {t("engineStatus.agy.settings")}
+          </Button>
+          {googleSignedIn &&
+            (running ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span tabIndex={0} className="inline-flex">
+                    <Button type="button" variant="ghost" size="sm" disabled className="text-destructive">
                       <LogOut data-icon="inline-start" />
                       {t("setup.actions.signOut")}
                     </Button>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </>
-      )}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{t("setup.logout.waitForRun")}</TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  requestLogout();
+                }}
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <LogOut data-icon="inline-start" />
+                {t("setup.actions.signOut")}
+              </Button>
+            ))}
+        </div>
+      </div>
     </>
   );
 }
 
-export const QuotaIndicator = memo(function QuotaIndicator() {
+/**
+ * agy's one header chip: whether it is connected and, once it is, the quota of the current
+ * model. The popover has the details, signing in or out, and a way into agy's settings.
+ */
+export const AgyStatusChip = memo(function AgyStatusChip() {
   const { t, i18n } = useTranslation();
   const uiDir: "rtl" | "ltr" = isRtlLang(i18n.language) ? "rtl" : "ltr";
 
@@ -462,7 +604,7 @@ export const QuotaIndicator = memo(function QuotaIndicator() {
   const contentRef = useRef<HTMLDivElement>(null);
 
   const data = useQuotaData(now);
-  const { bin, hasAgy, quota, quotaUpdatedAt, loadQuota, resolved, activeSummary, hasData, tone, pct } = data;
+  const { bin, status, hasAgy, quota, quotaUpdatedAt, quotaLoading, loadQuota, resolved, activeSummary, hasData, tone, pct } = data;
 
   // Refresh quota (debounced ~800 ms) when the effective resolved model changes, skipping first mount.
   const resolvedCliModel = resolved.cliModel ?? "";
@@ -514,36 +656,68 @@ export const QuotaIndicator = memo(function QuotaIndicator() {
     if (quotaUpdatedAt) setNow(Date.now());
   }, [quotaUpdatedAt]);
 
-  const iconOnly = !hasData;
+  const showQuota = hasData && !!activeSummary && status !== "error" && status !== "unauthenticated";
+  const mode = showQuota
+    ? "quota"
+    : status === "error" || status === "unauthenticated"
+      ? "problem"
+      : status === "checking"
+        ? "dot"
+        : quotaLoading
+          ? "loading"
+          : "label";
+  const iconOnly = mode === "dot" || mode === "loading";
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
-            {/* ui-lint-allow: usage trigger that takes the quota tone (normal, warning, exhausted) */}
+            {/* ui-lint-allow: status trigger that takes the agy state and quota tone */}
             <button
               type="button"
               dir={uiDir}
-              aria-label={t("quota.usageAria")}
+              aria-label={t("engineStatus.agy.aria")}
               className={cn(
                 "inline-flex h-control-sm items-center justify-center gap-2 rounded-md text-xs font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:opacity-80",
                 iconOnly ? "w-control-sm px-0" : "px-2",
-                hasData && tone === "normal" && "text-muted-foreground hover:bg-accent hover:text-foreground",
-                hasData && tone === "warning" && "bg-warning/10 text-warning hover:bg-warning/15",
-                hasData && tone === "exhausted" && "bg-destructive/10 text-destructive hover:bg-destructive/15",
-                !hasData && "text-muted-foreground hover:bg-accent hover:text-foreground",
+                mode === "quota" && tone === "normal" && "text-muted-foreground hover:bg-accent hover:text-foreground",
+                mode === "quota" && tone === "warning" && "bg-warning/10 text-warning hover:bg-warning/15",
+                mode === "quota" && tone === "exhausted" && "bg-destructive/10 text-destructive hover:bg-destructive/15",
+                mode === "problem" && status === "error" && "bg-destructive/10 text-destructive hover:bg-destructive/15",
+                mode === "problem" && status === "unauthenticated" && "bg-warning/10 text-warning hover:bg-warning/15",
+                (mode === "dot" || mode === "loading" || mode === "label") &&
+                  "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
-              {hasData && activeSummary ? (
+              {mode === "quota" && activeSummary ? (
                 <>
+                  {status === "running" && <StatusDot status="running" />}
                   <QuotaRing fraction={activeSummary.remaining} tone={tone} />
                   <span className="tabular-nums">
                     {tone === "exhausted" ? t("quota.exhausted") : t("common.percent", { value: fa(pct) })}
                   </span>
                 </>
-              ) : (
+              ) : mode === "problem" ? (
+                <>
+                  <StatusDot status={status} />
+                  <span>
+                    {status === "error" ? (
+                      <Trans i18nKey="engineStatus.agy.offline" components={{ agy: <bdi dir="ltr" /> }} />
+                    ) : (
+                      t("engineStatus.agy.signedOut")
+                    )}
+                  </span>
+                </>
+              ) : mode === "loading" ? (
                 <QuotaRing fraction={0} tone="normal" placeholder />
+              ) : mode === "dot" ? (
+                <StatusDot status={status} />
+              ) : (
+                <>
+                  <StatusDot status={status} />
+                  <bdi dir="ltr">agy</bdi>
+                </>
               )}
             </button>
           </PopoverTrigger>

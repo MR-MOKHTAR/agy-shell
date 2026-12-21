@@ -1,9 +1,7 @@
-import { Chip } from "@/components/app/Chip";
 import { ArrowUpCircle, Folder, Moon, RefreshCw, RotateCw, Settings, Sun } from "lucide-react";
-import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
-import { QuotaIndicator } from "@/components/QuotaIndicator";
+import { EngineStatus } from "@/components/EngineStatus";
 import { IconButton } from "@/components/app/IconButton";
 import { TitleBar } from "@/components/app/TitleBar";
 import { Badge } from "@/components/ui/badge";
@@ -15,242 +13,10 @@ import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { isRtlLang } from "@/i18n";
-import { agyPathLabel } from "@/lib/agy";
-import { resolveTaskModel } from "@/lib/models";
-import { findQuotaGroupForModel, formatResetRelative, groupRemaining } from "@/lib/quota";
 import { fa } from "@/lib/rtl";
-import { useActiveSession, useActiveTask, useApp, anyRun } from "@/lib/store";
+import { useActiveSession, useApp, anyRun } from "@/lib/store";
 import { useResolvedTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { agyErrorMessage } from "@/lib/agyErrors";
-
-type AgyDotStatus = "running" | "checking" | "error" | "unauthenticated" | "exhausted" | "ready";
-
-function AgyStatusDot() {
-  const { t, i18n } = useTranslation();
-  const uiDir: "rtl" | "ltr" = isRtlLang(i18n.language) ? "rtl" : "ltr";
-  const running = useApp(anyRun);
-  const settingsModel = useApp((s) => s.settings.model);
-  const settingsEffort = useApp((s) => s.settings.effort);
-  const openSettings = useApp((s) => s.openSettings);
-  const activeTask = useActiveTask();
-
-  const info = useAgyStatus((s) => s.info);
-  const checking = useAgyStatus((s) => s.checking);
-  const signedIn = useAgyStatus((s) => s.signedIn);
-  const account = useAgyStatus((s) => s.account);
-  const models = useAgyStatus((s) => s.models);
-  const quota = useAgyStatus((s) => s.quota);
-  const openSetupDialog = useAgyStatus((s) => s.openSetupDialog);
-
-  const [tooltipNow, setTooltipNow] = useState(() => Date.now());
-
-  const resolved = useMemo(
-    () => resolveTaskModel(activeTask, { model: settingsModel, effort: settingsEffort }, models),
-    [activeTask, settingsModel, settingsEffort, models],
-  );
-
-  const activeGroup = useMemo(() => {
-    if (!quota?.groups.length) return undefined;
-    return (
-      findQuotaGroupForModel(quota, resolved.displayFamily) ??
-      findQuotaGroupForModel(quota, resolved.cliModel) ??
-      quota.groups[0]
-    );
-  }, [quota, resolved.displayFamily, resolved.cliModel]);
-
-  const activeSummary = useMemo(
-    () => (activeGroup ? groupRemaining(activeGroup) : null),
-    [activeGroup],
-  );
-
-  const ok = !!info?.version && !info.error;
-  const notSignedIn = ok && signedIn === false;
-  const quotaExhausted = ok && !notSignedIn && activeSummary !== null && activeSummary.remaining <= 0;
-
-  const status: AgyDotStatus = running
-    ? "running"
-    : checking || info === null
-      ? "checking"
-      : !ok
-        ? "error"
-        : notSignedIn
-          ? "unauthenticated"
-          : quotaExhausted
-            ? "exhausted"
-            : "ready";
-
-  const clickable = !running && !checking && info !== null;
-  const pulsing = status === "running" || status === "checking";
-
-  const ariaLabel =
-    status === "running"
-      ? t("header.status.running")
-      : status === "checking"
-        ? t("header.status.checkingAria")
-        : status === "unauthenticated"
-          ? t("header.status.notSignedInAria")
-          : status === "exhausted"
-            ? t("header.status.exhausted")
-            : status === "ready"
-              ? t("header.status.readyAria")
-              : t("header.status.notFoundAria");
-
-  const limitingReset = activeSummary?.limitingBucket?.reset_time
-    ? formatResetRelative(activeSummary.limitingBucket.reset_time, tooltipNow)
-    : null;
-
-  const hitClass = cn(
-    "inline-flex size-control-sm shrink-0 items-center justify-center rounded-md transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-    clickable ? "cursor-pointer hover:bg-accent active:bg-accent/70" : "cursor-default",
-  );
-
-  const dot = (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-flex size-2 rounded-full transition-colors",
-        status === "ready" && "bg-success ring-4 ring-success/20",
-        status === "running" && "bg-primary text-primary",
-        status === "checking" && "bg-warning text-warning",
-        status === "unauthenticated" && "bg-warning ring-4 ring-warning/20",
-        status === "exhausted" && "bg-warning ring-4 ring-warning/20",
-        status === "error" && "bg-destructive ring-4 ring-destructive/20",
-        pulsing && "agy-dot-pulse",
-      )}
-    />
-  );
-
-  const handleClick = () => {
-    if (status === "unauthenticated") {
-      openSetupDialog("login");
-    } else {
-      openSettings("agy");
-    }
-  };
-
-  return (
-    <Tooltip onOpenChange={(open) => open && setTooltipNow(Date.now())}>
-      <TooltipTrigger asChild>
-        {clickable ? (
-          <Chip shape="icon" aria-label={ariaLabel} onClick={handleClick} className={hitClass}>
-            {dot}
-          </Chip>
-        ) : (
-          <div role="status" aria-label={ariaLabel} className={hitClass}>
-            {dot}
-          </div>
-        )}
-      </TooltipTrigger>
-      <TooltipContent
-        side="bottom"
-        align="start"
-        collisionPadding={8}
-        dir={uiDir}
-        className="max-w-sm flex-col items-start gap-1 whitespace-pre-line"
-      >
-        {status === "running" ? (
-          <>
-            <span className="font-semibold">{t("header.status.running")}</span>
-            <span className="opacity-85">
-              <Trans i18nKey="header.status.runningDetail" components={{ agy: <bdi dir="ltr" /> }} />
-            </span>
-          </>
-        ) : status === "checking" ? (
-          <>
-            <span className="font-semibold">
-              <Trans i18nKey="header.status.checkingTitle" components={{ agy: <bdi dir="ltr" /> }} />
-            </span>
-            <span className="opacity-85">
-              <Trans i18nKey="header.status.checkingDetail" components={{ cli: <bdi dir="ltr" /> }} />
-            </span>
-          </>
-        ) : status === "unauthenticated" ? (
-          <>
-            <span className="font-semibold">{t("header.status.notSignedInTooltip")}</span>
-            {info?.version && (
-              <span className="opacity-80">
-                {t("header.status.versionLabel")}{" "}
-                <bdi dir="ltr" className="font-mono">
-                  {info.version}
-                </bdi>
-              </span>
-            )}
-          </>
-        ) : status === "exhausted" ? (
-          <>
-            <span className="font-semibold">{t("header.status.exhausted")}</span>
-            {activeGroup && (
-              <span className="opacity-90">
-                <Trans
-                  i18nKey="header.status.exhaustedGroup"
-                  values={{ group: activeGroup.name }}
-                  components={{ bdi: <bdi dir="ltr" /> }}
-                />
-              </span>
-            )}
-            {limitingReset && <span className="opacity-85">{limitingReset}</span>}
-            {info?.version && (
-              <span className="opacity-80">
-                {t("header.status.versionLabel")}{" "}
-                <bdi dir="ltr" className="font-mono">
-                  {info.version}
-                </bdi>
-              </span>
-            )}
-            {info?.path && (
-              <span className="break-all opacity-75">
-                {t("header.status.pathLabel")}{" "}
-                <bdi dir="ltr" className="font-mono">
-                  {agyPathLabel(info.path)}
-                </bdi>
-              </span>
-            )}
-          </>
-        ) : status === "ready" ? (
-          <>
-            <span className="font-semibold">
-              <Trans i18nKey="header.status.readyTitle" components={{ agy: <bdi dir="ltr" /> }} />
-            </span>
-            {account?.email && (
-              <span className="opacity-90">
-                {t("header.status.accountLabel")}{" "}
-                <bdi dir="ltr" className="font-mono">
-                  {account.email}
-                </bdi>
-              </span>
-            )}
-            <span className="opacity-90">
-              {t("header.status.versionLabel")}{" "}
-              <bdi dir="ltr" className="font-mono">
-                {info?.version}
-              </bdi>
-            </span>
-            {info?.path && (
-              <span className="break-all opacity-80">
-                {t("header.status.pathLabel")}{" "}
-                <bdi dir="ltr" className="font-mono">
-                  {agyPathLabel(info.path)}
-                </bdi>
-              </span>
-            )}
-          </>
-        ) : (
-          <>
-            <span className="font-semibold">
-              <Trans i18nKey="header.status.notFoundTitle" components={{ agy: <bdi dir="ltr" /> }} />
-            </span>
-            <span className="opacity-85" dir="auto">
-              {(info?.error && agyErrorMessage(info.error)) || (
-                <Trans i18nKey="header.status.notFoundDetail" components={{ agy: <bdi dir="ltr" /> }} />
-              )}
-            </span>
-          </>
-        )}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
 
 /** Shown while an agy install / update keeps downloading after its dialog was closed. */
 function AgyBackgroundDownloadPill({ uiDir }: { uiDir: "rtl" | "ltr" }) {
@@ -340,8 +106,7 @@ export function AppHeader() {
     <TitleBar
       start={
         <>
-          <QuotaIndicator />
-          <AgyStatusDot />
+          <EngineStatus />
           {appUpdateVersion && (
             <Tooltip>
               <TooltipTrigger asChild>

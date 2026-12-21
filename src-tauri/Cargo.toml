@@ -1,6 +1,6 @@
 [package]
 name = "agyshell"
-version = "0.6.5"
+version = "0.6.6"
 description = "AgyShell — a desktop front-end for the Antigravity CLI (agy)"
 license = "MIT"
 authors = ["mtr"]

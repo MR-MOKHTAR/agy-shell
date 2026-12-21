@@ -1,8 +1,9 @@
-import { AudioWaveform, ChevronDown, Cpu, Settings2, Sparkles, SquareTerminal, Zap, type LucideIcon } from "lucide-react";
-import { memo, useEffect, useState } from "react";
+import { ChevronDown, Settings2 } from "lucide-react";
+import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Chip } from "@/components/app/Chip";
+import { ENGINE_ICON } from "@/components/sttEngineIcons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,55 +14,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useSttSetup } from "@/hooks/use-stt-setup";
 import { focusInput, updateSttSettings, useApp, activeRun } from "@/lib/store";
-import { listKeys, sttAvailable, type KeyList } from "@/lib/stt/api";
 import { type SttEngine, STT_ENGINES } from "@/lib/stt/catalog";
-import { useLocalStt } from "@/lib/stt/localStore";
 import { cn } from "@/lib/utils";
-
-/** What still has to be set up before an engine can run, or null when it can. */
-function useMissing(open: boolean): Record<SttEngine, string | null> {
-  const catalog = useLocalStt((s) => s.catalog);
-  const settingsOpen = useApp((s) => s.settingsOpen);
-  const [keys, setKeys] = useState<KeyList | null>(null);
-  useEffect(() => {
-    if (!sttAvailable) return;
-    void listKeys()
-      .then(setKeys)
-      .catch(() => setKeys(null));
-    void useLocalStt.getState().refresh();
-    // Settings may have just added a key or a model.
-  }, [open, settingsOpen]);
-  const local = !catalog
-    ? null
-    : !catalog.supported
-      ? "unsupported"
-      : !catalog.engines.some((e) => e.installed)
-        ? "engine_missing"
-        : !catalog.models.some((m) => m.installed)
-          ? "model_missing"
-          : null;
-  return {
-    agy: null,
-    gemini: keys && !keys.gemini.length ? "no_keys" : null,
-    groq: keys && !keys.groq.length ? "no_keys" : null,
-    cohere: keys && !keys.cohere.length ? "no_keys" : null,
-    local,
-  };
-}
-
-/**
- * Each engine has its own icon, so the chip never looks like the Transcribe task chip next
- * to it: agy is a CLI, Gemini Google's model, Groq the fast cloud service, Cohere a speech model,
- * local runs on device.
- */
-const ENGINE_ICON: Record<SttEngine, LucideIcon> = {
-  agy: SquareTerminal,
-  gemini: Sparkles,
-  groq: Zap,
-  cohere: AudioWaveform,
-  local: Cpu,
-};
 
 /** Composer chip for audio tasks: which engine writes the transcript. */
 export const SttEnginePicker = memo(function SttEnginePicker() {
@@ -70,7 +26,7 @@ export const SttEnginePicker = memo(function SttEnginePicker() {
   const busy = useApp((s) => !!activeRun(s));
   const openSettings = useApp((s) => s.openSettings);
   const [open, setOpen] = useState(false);
-  const missing = useMissing(open);
+  const { missing } = useSttSetup(open);
   const notReady = !!missing[engine];
   const EngineIcon = ENGINE_ICON[engine];
 
