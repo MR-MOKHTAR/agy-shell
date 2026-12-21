@@ -319,25 +319,17 @@
     "status": {
       "running": "در حال اجرا",
       "runningDetail": "اجرای فرمان <agy>agy</agy> در حال انجام است…",
-      "checkingAria": "در حال بررسی agy",
       "checkingTitle": "در حال بررسی <agy>agy</agy>",
       "checkingDetail": "در حال بررسی دسترسی به <cli>Antigravity CLI</cli>…",
       "notSignedInAria": "وارد حساب نشده‌اید",
-      "notSignedInTooltip": "وارد حساب نشده‌اید — برای اتصال کلیک کنید",
       "exhausted": "سهمیه‌ی این مدل تمام شده",
-      "exhaustedGroup": "سهمیه‌ی گروه <bdi>{{group}}</bdi> تمام شده است.",
-      "readyAria": "agy آماده",
       "readyTitle": "<agy>agy</agy> آماده",
-      "notFoundAria": "agy پیدا نشد",
       "notFoundTitle": "<agy>agy</agy> پیدا نشد",
-      "notFoundDetail": "فایل اجرایی <agy>agy</agy> پیدا نشد. برای تنظیم مسیر کلیک کنید.",
       "versionLabel": "نسخه:",
-      "pathLabel": "مسیر:",
-      "accountLabel": "حساب:"
+      "pathLabel": "مسیر:"
     }
   },
   "quota": {
-    "usageAria": "سهمیه‌ی مصرف agy",
     "title": "سهمیه‌ی مصرف <agy>agy</agy>",
     "exhausted": "تمام شد",
     "loading": "در حال دریافت سهمیه…",
@@ -371,6 +363,28 @@
       "minutesAgo_one": "{{n}} دقیقه پیش",
       "minutesAgo_other": "{{n}} دقیقه پیش",
       "atTime": "ساعت {{time}}"
+    }
+  },
+  "engineStatus": {
+    "agy": {
+      "aria": "وضعیت و سهمیهٔ agy",
+      "offline": "<agy>agy</agy> وصل نیست",
+      "signedOut": "وارد حساب نشده‌اید",
+      "settings": "تنظیمات agy",
+      "notFoundDetail": "فایل اجرایی <agy>agy</agy> پیدا نشد. می‌توانید آن را از تنظیمات نصب کنید یا مسیرش را بدهید."
+    },
+    "stt": {
+      "aria": "وضعیت موتور {{engine}}",
+      "ready": "آماده است",
+      "model": "مدل",
+      "device": "اجرا روی",
+      "keys": "کلیدها",
+      "today": "مصرف امروز",
+      "usageToday": "{{used}} از {{limit}} درخواست",
+      "usageReset": "شمارش هر روز در نیمه‌شب به وقت کالیفرنیا از نو شروع می‌شود.",
+      "allSpent": "سهمیهٔ امروز همهٔ کلیدها برای این مدل تمام شده است.",
+      "autoCorrect": "پس از رونویسی، <agy>agy</agy> متن را تصحیح می‌کند.",
+      "autoCorrectAgyMissing": "تصحیح خودکار پس از رونویسی با <agy>agy</agy> است، ولی agy هنوز وصل یا وارد حساب نیست."
     }
   },
   "sidebar": {
