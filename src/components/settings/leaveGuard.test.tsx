@@ -89,3 +89,27 @@ describe("openSettings", () => {
     expect(useApp.getState().settingsTab).toBe("backup");
   });
 });
+
+describe("sidebar while Settings is open", () => {
+  it("shows the icon rail in Settings and brings the saved sidebar back on leaving", () => {
+    useApp.setState({ settingsOpen: false, sidebarOpen: true, settingsRailOpen: true });
+    useApp.getState().openSettings();
+    // Opening Settings starts on the rail; the saved state is untouched.
+    expect(useApp.getState()).toMatchObject({ settingsRailOpen: false, sidebarOpen: true });
+
+    // Ctrl+B in Settings opens the rail for now, without changing the saved state.
+    useApp.getState().toggleSidebar();
+    expect(useApp.getState()).toMatchObject({ settingsRailOpen: true, sidebarOpen: true });
+    useApp.getState().setSidebarOpen(false);
+    expect(useApp.getState()).toMatchObject({ settingsRailOpen: false, sidebarOpen: true });
+
+    useApp.getState().closeSettings();
+    expect(useApp.getState()).toMatchObject({ settingsOpen: false, sidebarOpen: true });
+
+    // A sidebar that was closed before stays closed after Settings.
+    useApp.getState().setSidebarOpen(false);
+    useApp.getState().openSettings();
+    useApp.getState().closeSettings();
+    expect(useApp.getState().sidebarOpen).toBe(false);
+  });
+});
