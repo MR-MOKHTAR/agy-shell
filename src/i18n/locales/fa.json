@@ -1252,6 +1252,7 @@
     "progress": {
       "prepare": "آماده کردن فایل صوتی…",
       "upload": "ارسال صوت برای <model>{{model}}</model> (کلید {{key}})…",
+      "reuse": "استفادهٔ دوباره از صوتی که قبلاً برای <model>{{model}}</model> فرستاده شده (کلید {{key}})، بدون ارسال دوباره…",
       "transcribe": "<model>{{model}}</model> در حال نوشتن متن…",
       "part": "<model>{{model}}</model>: تکهٔ {{part}} از {{parts}}…",
       "retry": "<model>{{model}}</model> شلوغ است؛ تلاش {{n}}…",

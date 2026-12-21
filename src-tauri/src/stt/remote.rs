@@ -48,13 +48,13 @@ impl RemoteError {
             retry_after: None,
         }
     }
-    fn io(message: impl Into<String>) -> Self {
+    pub(crate) fn io(message: impl Into<String>) -> Self {
         Self {
             kind: "io".into(),
             ..Self::invalid(message)
         }
     }
-    fn http(reply: HttpReply) -> Self {
+    pub(crate) fn http(reply: HttpReply) -> Self {
         Self {
             kind: "http".into(),
             status: Some(reply.status),
@@ -235,7 +235,7 @@ pub struct UploadedFile {
     pub mime_type: String,
 }
 
-fn cancelled_error() -> RemoteError {
+pub(crate) fn cancelled_error() -> RemoteError {
     RemoteError {
         kind: "cancelled".into(),
         ..RemoteError::invalid("cancelled")
@@ -338,9 +338,19 @@ pub fn gemini_upload(
     if out.name.is_empty() || out.uri.is_empty() {
         return Err(RemoteError::invalid("upload reply has no file name"));
     }
-    let mut state = f["state"].as_str().unwrap_or("ACTIVE").to_string();
+    let state = f["state"].as_str().unwrap_or("ACTIVE").to_string();
+    wait_until_active(key, &mut out, state, cancel)?;
+    Ok(out)
+}
 
-    // Audio is usually ACTIVE at once; long files can stay PROCESSING for a while.
+/// Waits while a file is PROCESSING. Audio is usually ACTIVE at once; long files can stay
+/// PROCESSING for a while. `out.uri` follows the service's latest answer.
+pub(crate) fn wait_until_active(
+    key: &str,
+    out: &mut UploadedFile,
+    mut state: String,
+    cancel: &AtomicBool,
+) -> Result<(), RemoteError> {
     let deadline = Instant::now() + Duration::from_secs(600);
     while state == "PROCESSING" {
         if cancel.load(Ordering::SeqCst) {
@@ -366,7 +376,7 @@ pub fn gemini_upload(
     if state == "FAILED" {
         return Err(RemoteError::invalid("the service could not process the file"));
     }
-    Ok(out)
+    Ok(())
 }
 
 fn groq_mime(ext: &str) -> &'static str {

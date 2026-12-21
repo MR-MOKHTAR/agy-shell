@@ -1252,6 +1252,7 @@
     "progress": {
       "prepare": "Preparing the audio…",
       "upload": "Sending the audio to <model>{{model}}</model> (key {{key}})…",
+      "reuse": "Using the audio already sent to <model>{{model}}</model> (key {{key}}), no new upload…",
       "transcribe": "<model>{{model}}</model> is writing the transcript…",
       "part": "<model>{{model}}</model>: part {{part}} of {{parts}}…",
       "retry": "<model>{{model}}</model> is busy; attempt {{n}}…",

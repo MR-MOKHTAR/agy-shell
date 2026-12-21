@@ -165,9 +165,50 @@ export function releaseAudio(prepared: Prepared | null | undefined): void {
   if (paths.length) void invoke("stt_release_audio", { paths }).catch(() => {});
 }
 
-/** Uploads audio for Gemini; `geminiStreamCancel(uploadId)` stops it, also mid-file. */
-export function geminiUpload(keyId: string, path: string, mime: string, uploadId?: string): Promise<UploadedFile> {
-  return invoke<UploadedFile>("stt_gemini_upload", { keyId, path, mime, uploadId: uploadId ?? null });
+/**
+ * Uploads audio for Gemini; `geminiStreamCancel(uploadId)` stops it, also mid-file. With the
+ * audio's `fingerprint` (from `geminiCachedFile`) the upload is kept for later runs with
+ * this key.
+ */
+export function geminiUpload(
+  keyId: string,
+  path: string,
+  mime: string,
+  uploadId?: string,
+  fingerprint?: string,
+): Promise<UploadedFile> {
+  return invoke<UploadedFile>("stt_gemini_upload", {
+    keyId,
+    path,
+    mime,
+    uploadId: uploadId ?? null,
+    fingerprint: fingerprint ?? null,
+  });
+}
+
+export interface CachedFile {
+  /** SHA-256 of the audio. */
+  fingerprint: string;
+  /** The file this key already uploaded for this audio, still on the service; null when it must be uploaded. */
+  file: UploadedFile | null;
+}
+
+/**
+ * The file this key already uploaded for this audio (files belong to the key's project, so
+ * each key has its own). Pass the `fingerprint` once known, so the audio is not read again.
+ */
+export function geminiCachedFile(keyId: string, path: string, fingerprint?: string, uploadId?: string): Promise<CachedFile> {
+  return invoke<CachedFile>("stt_gemini_cached_file", {
+    keyId,
+    path,
+    fingerprint: fingerprint ?? null,
+    uploadId: uploadId ?? null,
+  });
+}
+
+/** Deletes every uploaded copy of this audio, of every key (after it was transcribed). */
+export function geminiReleaseAudio(fingerprint: string): Promise<void> {
+  return invoke("stt_gemini_release_audio", { fingerprint });
 }
 
 export function geminiRequest(

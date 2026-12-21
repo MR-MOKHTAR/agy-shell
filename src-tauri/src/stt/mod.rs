@@ -4,6 +4,7 @@
 //! live under `~/.agyshell/stt/` and only appear after the user asks for them.
 
 pub mod audio;
+pub mod files;
 pub mod keys;
 pub mod live;
 pub mod live_core;
@@ -35,6 +36,8 @@ pub(crate) fn tmp_dir() -> Option<PathBuf> {
 
 pub struct SttState {
     pub(crate) keys: KeyStore,
+    /// Audio already uploaded to the Gemini Files API, by key (see `files.rs`).
+    pub(crate) files: files::FileCache,
     /// Cancel flag of the running engine/model download.
     pub(crate) download: Mutex<Option<Arc<AtomicBool>>>,
     /// Cancel flags of running local transcriptions, by run id.
@@ -51,6 +54,9 @@ impl Default for SttState {
         let path = KeyStore::default_path().unwrap_or_else(|| PathBuf::from("stt-keys.json"));
         Self {
             keys: KeyStore::new(path),
+            files: files::FileCache::new(
+                files::FileCache::default_path().unwrap_or_else(|| PathBuf::from("stt-gemini-files.json")),
+            ),
             download: Mutex::new(None),
             runs: Mutex::new(Vec::new()),
             recording: Mutex::new(None),
@@ -105,6 +111,13 @@ pub fn stt_key_add(
 
 #[tauri::command]
 pub fn stt_key_remove(state: State<'_, SttState>, provider: Provider, id: String) -> Result<(), String> {
+    // The key's uploads can only be deleted while its secret is still known.
+    if provider == Provider::Gemini
+        && let Ok(secret) = state.keys.secret(Provider::Gemini, &id)
+    {
+        let gone = state.files.take_key(&id, files::now_ms());
+        files::delete_later(gone.into_iter().map(|e| (secret.clone(), e.name)).collect());
+    }
     state.keys.remove(provider, &id)
 }
 
@@ -161,38 +174,140 @@ pub fn stt_release_audio(paths: Vec<String>) {
 
 // ---- remote ----------------------------------------------------------------------------------
 
+/// Registers a cancel flag under `id`, so `local_stt_cancel(id)` can stop the work.
+fn register_cancel(state: &SttState, id: &Option<String>) -> Arc<AtomicBool> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    if let Some(id) = id
+        && let Ok(mut g) = state.runs.lock()
+    {
+        g.push((id.clone(), cancel.clone()));
+    }
+    cancel
+}
+
+fn unregister_cancel(state: &SttState, id: &Option<String>) {
+    if let Some(id) = id
+        && let Ok(mut g) = state.runs.lock()
+    {
+        g.retain(|(run, _)| run != id);
+    }
+}
+
 #[tauri::command]
 /// Uploads an audio file for Gemini. With `upload_id`, `local_stt_cancel(upload_id)` stops it,
-/// also in the middle of sending the file.
+/// also in the middle of sending the file. With `fingerprint` (from
+/// [`stt_gemini_cached_file`]), the upload is kept so a later run with this key can use it
+/// again instead of uploading once more.
 pub async fn stt_gemini_upload(
     state: State<'_, SttState>,
     key_id: String,
     path: String,
     mime: String,
     upload_id: Option<String>,
+    fingerprint: Option<String>,
 ) -> Result<remote::UploadedFile, remote::RemoteError> {
     let key = state
         .keys
         .secret(Provider::Gemini, &key_id)
         .map_err(remote::RemoteError::invalid)?;
-    let cancel = Arc::new(AtomicBool::new(false));
-    if let Some(id) = &upload_id
-        && let Ok(mut g) = state.runs.lock()
-    {
-        g.push((id.clone(), cancel.clone()));
-    }
+    let cancel = register_cancel(&state, &upload_id);
     let flag = cancel.clone();
+    let file_path = path.clone();
+    let secret = key.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        remote::gemini_upload(&key, &path, &mime, &flag)
+        remote::gemini_upload(&secret, &file_path, &mime, &flag)
     })
     .await
     .map_err(|e| remote::RemoteError::invalid(e.to_string()));
-    if let Some(id) = &upload_id
-        && let Ok(mut g) = state.runs.lock()
-    {
-        g.retain(|(run, _)| run != id);
+    unregister_cancel(&state, &upload_id);
+    let file = result??;
+    if let Some(fp) = fingerprint.filter(|f| files::valid_fingerprint(f)) {
+        let now = files::now_ms();
+        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        let out = state.files.remember(
+            files::Entry {
+                key_id,
+                fingerprint: fp.to_ascii_lowercase(),
+                name: file.name.clone(),
+                uri: file.uri.clone(),
+                mime_type: file.mime_type.clone(),
+                size,
+                uploaded_ms: now,
+            },
+            now,
+        );
+        files::delete_later(out.into_iter().map(|e| (key.clone(), e.name)).collect());
     }
-    result?
+    Ok(file)
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CachedFile {
+    /// SHA-256 of the audio: pass it to `stt_gemini_upload` and `stt_gemini_release_audio`.
+    pub fingerprint: String,
+    /// The file this key already uploaded for this audio, checked with the service; `None`
+    /// when it has to be uploaded.
+    pub file: Option<remote::UploadedFile>,
+}
+
+#[tauri::command]
+/// Finds the file this key already uploaded for this audio, so a retry need not upload it
+/// again. Without `fingerprint` the audio is read once to compute it. A file the service no
+/// longer has is forgotten and `file` is `None`.
+pub async fn stt_gemini_cached_file(
+    state: State<'_, SttState>,
+    key_id: String,
+    path: String,
+    fingerprint: Option<String>,
+    upload_id: Option<String>,
+) -> Result<CachedFile, remote::RemoteError> {
+    let key = state
+        .keys
+        .secret(Provider::Gemini, &key_id)
+        .map_err(remote::RemoteError::invalid)?;
+    let fp = match fingerprint.filter(|f| files::valid_fingerprint(f)) {
+        Some(f) => f.to_ascii_lowercase(),
+        None => tauri::async_runtime::spawn_blocking(move || files::fingerprint(&path))
+            .await
+            .map_err(|e| remote::RemoteError::invalid(e.to_string()))??,
+    };
+    let Some(entry) = state.files.find(&key_id, &fp, files::now_ms()) else {
+        return Ok(CachedFile { fingerprint: fp, file: None });
+    };
+    let cancel = register_cancel(&state, &upload_id);
+    let flag = cancel.clone();
+    let kept = entry.clone();
+    let checked = tauri::async_runtime::spawn_blocking(move || files::check(&key, &kept, &flag))
+        .await
+        .map_err(|e| remote::RemoteError::invalid(e.to_string()));
+    unregister_cancel(&state, &upload_id);
+    let file = checked??;
+    if file.is_none() {
+        state.files.forget(&key_id, &entry.name, files::now_ms());
+    }
+    Ok(CachedFile { fingerprint: fp, file })
+}
+
+#[tauri::command]
+/// Deletes every uploaded copy of this audio (all keys), after it was transcribed. Runs in the
+/// background; the service deletes what is left after 48 hours anyway.
+pub fn stt_gemini_release_audio(state: State<'_, SttState>, fingerprint: String) {
+    if !files::valid_fingerprint(&fingerprint) {
+        return;
+    }
+    let gone = state.files.take_audio(&fingerprint.to_ascii_lowercase(), files::now_ms());
+    let jobs = gone
+        .into_iter()
+        .filter_map(|e| {
+            state
+                .keys
+                .secret(Provider::Gemini, &e.key_id)
+                .ok()
+                .map(|k| (k, e.name))
+        })
+        .collect();
+    files::delete_later(jobs);
 }
 
 #[tauri::command]
