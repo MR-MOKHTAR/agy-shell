@@ -31,6 +31,7 @@ import {
   type SttSettings,
 } from "./catalog";
 import { classifyGeminiReply, errorMessage, type GeminiFailure } from "./geminiErrors";
+import { getPermanentGeminiKeyFailure } from "./geminiKeyErrors";
 import {
   addSttCompletionInstruction,
   assessSttCompletion,
@@ -59,13 +60,17 @@ import {
 } from "./api";
 import {
   availability,
+  clearInvalid,
   coolDown,
   markInvalid,
   markRetired,
   markSpent,
   recordRequest,
   refundRequest,
+  usableKeys,
+  useSttUsage,
 } from "./usage";
+import { rejectedKeysText } from "./keyRejection";
 import { useRecorder } from "./recorder";
 import { type LiveStage, SttError, type SttProgress, type SttResult, type SttRunControl } from "./types";
 
@@ -355,6 +360,12 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
   let sawQuota = false;
   let lastFatal = "";
   let streams = 0;
+  // Keys rejected before this run that are asked once more, because no other key is left.
+  const recheck = new Set(
+    usableKeys(keys, model.id, model.dailyLimit, model.perMinute)
+      .map((k) => k.id)
+      .filter((id) => useSttUsage.getState().invalid[id]),
+  );
 
   /** This key's file for the audio: the one it uploaded before, or a new upload. */
   const fileFor = async (key: KeyMeta, uploadId: string): Promise<UploadedFile> => {
@@ -387,7 +398,7 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
       for (const key of keys) {
         if (control.cancelled) throw new SttError("cancelled");
         const avail = availability(key.id, model.id, model.dailyLimit, model.perMinute);
-        if (!avail.ok) {
+        if (!avail.ok && !(avail.why === "invalid" && recheck.has(key.id))) {
           if (avail.why === "spent" || avail.why === "limit" || avail.why === "minute" || avail.why === "cooldown") {
             sawQuota = true;
           }
@@ -412,8 +423,10 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
               : isRemoteError(e) && e.kind === "invalid"
                 ? { kind: "fatal", message: e.message }
                 : { kind: "overload" };
-            if (failure.kind === "invalid_key") markInvalid(key.id, failure.reason);
-            else if (failure.kind === "location") throw new SttError("location_blocked");
+            if (failure.kind === "invalid_key") {
+              recheck.delete(key.id);
+              markInvalid(key.id, failure.reason);
+            } else if (failure.kind === "location") throw new SttError("location_blocked");
             else if (failure.kind === "overload") {
               sawOverload = true;
               mayRecover = true;
@@ -457,6 +470,7 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
           if (!result.ok) onText("");
           if (result.ok) {
             finished = true;
+            clearInvalid(key.id);
             return { text: result.text, engine: "gemini", model: model.id, modelLabel: model.label, keyLabel: key.label };
           }
           if ("incomplete" in result) {
@@ -488,6 +502,7 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
               coolDown(key.id, model.id, f.retryMs);
               break;
             case "invalid_key":
+              recheck.delete(key.id);
               markInvalid(key.id, f.reason);
               break;
             case "retired":
@@ -536,7 +551,13 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
   if (lastFatal) throw new SttError("api_error", lastFatal);
   if (sawQuota) throw new SttError("quota_exhausted");
   if (sawOverload) throw new SttError("overloaded");
-  throw new SttError("no_usable_keys");
+  throw noUsableKeys(keys);
+}
+
+/** No key could be used: says why Google refused each one, when that is the reason. */
+function noUsableKeys(keys: KeyMeta[]): SttError {
+  const refused = rejectedKeysText(keys, useSttUsage.getState().invalid);
+  return refused ? new SttError("keys_rejected", refused) : new SttError("no_usable_keys");
 }
 
 interface LiveArgs {
@@ -558,7 +579,7 @@ export async function liveRecordingReady(settings: SttSettings): Promise<boolean
   const model = geminiModel(settings.geminiModel);
   if (model?.api !== "live") return false;
   const keys = (await listKeys()).gemini;
-  return keys.some((k) => availability(k.id, model.id, model.dailyLimit, model.perMinute).ok);
+  return usableKeys(keys, model.id, model.dailyLimit, model.perMinute).length > 0;
 }
 
 /**
@@ -588,7 +609,7 @@ async function runLive(
   keys: KeyMeta[],
 ): Promise<SttResult> {
   const mic = path === null;
-  const usable = keys.filter((k) => availability(k.id, model.id, model.dailyLimit, model.perMinute).ok);
+  const usable = usableKeys(keys, model.id, model.dailyLimit, model.perMinute);
   if (!usable.length) throw new SttError("quota_exhausted");
   const label = (id?: string | null) => keys.find((k) => k.id === id)?.label;
 
@@ -664,15 +685,19 @@ async function runLive(
             if (percent >= 100 && state === "listening") state = "finishing";
             report();
             return;
-          case "keyProblem":
-            if (ev.kind === "invalid") markInvalid(ev.keyId, ev.detail);
+          case "keyProblem": {
+            // A refusal that does not name the key itself (a bare 403) rests it for this model only.
+            const refused = ev.kind === "invalid" ? getPermanentGeminiKeyFailure(ev.detail) : null;
+            if (refused) markInvalid(ev.keyId, refused);
             else coolDown(ev.keyId, model.id, 10 * 60_000);
             return;
+          }
           case "state":
             if (state === "stopped") return;
             if (ev.state === "open") {
               if (ev.keyId) {
                 recordRequest(ev.keyId, model.id);
+                clearInvalid(ev.keyId);
                 keyLabel = label(ev.keyId) ?? keyLabel;
               }
               attempt = 0;
@@ -698,7 +723,7 @@ async function runLive(
     );
   } catch (e) {
     if (control.cancelled || String(e) === "cancelled") throw new SttError("cancelled");
-    if (String(e) === "no_keys") throw new SttError("no_usable_keys");
+    if (String(e) === "no_keys") throw noUsableKeys(keys);
     if (String(e) === "not_recording") throw new SttError("not_recording");
     // Rust marks a file it could not decode; anything else is not about the audio.
     const raw = String(e);
@@ -713,6 +738,7 @@ async function runLive(
   const text = (result.text || finals).trim();
   const reason = result.failure ? liveFailureText(result) : undefined;
   if (!text) {
+    if (result.failureCode === "invalid_key") throw noUsableKeys(keys);
     if (reason) throw new SttError("live_failed", reason);
     // Nothing failed and nothing was said: a silent recording, not an error.
     throw new SttError("no_speech");

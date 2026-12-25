@@ -75,7 +75,9 @@ import {
   listInputDevices,
   type RecordingsUsage,
 } from "@/lib/stt/recorder";
-import { clearKey, markInvalid, resetUsage, useSttUsage } from "@/lib/stt/usage";
+import { classifyGeminiReply, errorMessage } from "@/lib/stt/geminiErrors";
+import { keyRejectionText } from "@/lib/stt/keyRejection";
+import { clearInvalid, clearKey, markInvalid, resetUsage, useSttUsage } from "@/lib/stt/usage";
 import { cn } from "@/lib/utils";
 
 /** Keys are shared by every part of the tab, so one hook loads them and hands out a reload. */
@@ -151,10 +153,23 @@ function KeysCard({
         clearKey(k.id);
         toast.success(t("stt.keys.works", { label: k.label }));
       } else {
+        const failed = t("stt.keys.failed", { label: k.label, status: r.status });
+        if (provider === "gemini") {
+          // Only a refusal of the key itself marks it; a blocked location or a busy service does not.
+          const failure = classifyGeminiReply(r.status, r.body, null);
+          if (failure.kind === "invalid_key") {
+            markInvalid(k.id, failure.reason);
+            toast.error(failed, { description: keyRejectionText(failure.reason) });
+          } else {
+            clearInvalid(k.id);
+            toast.error(t("stt.keys.testFailed", { label: k.label, status: r.status }), {
+              description: failure.kind === "location" ? t("stt.errors.location_blocked") : errorMessage(r.body).slice(0, 300),
+            });
+          }
+          return;
+        }
         if (r.status === 400 || r.status === 401 || r.status === 403) markInvalid(k.id, `HTTP ${r.status}`);
-        toast.error(t("stt.keys.failed", { label: k.label, status: r.status }), {
-          description: r.body.slice(0, 300),
-        });
+        toast.error(failed, { description: r.body.slice(0, 300) });
       }
     } catch (e) {
       toast.error(t("stt.keys.unreachable"), { description: String((e as { message?: string })?.message ?? e) });
@@ -202,6 +217,9 @@ function KeysCard({
             <span className="inline-flex h-5 items-center rounded-md bg-destructive/10 px-2 text-xs text-destructive">
               {t("stt.keys.rejected")}
             </span>
+          )}
+          {provider === "gemini" && invalid[k.id] && (
+            <p className="order-last basis-full text-xs text-muted-foreground">{keyRejectionText(invalid[k.id])}</p>
           )}
           <Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={() => void test(k)}>
             {busy === k.id ? <Loader2 className="animate-spin" /> : <CircleCheck />}
