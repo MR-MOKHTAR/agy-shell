@@ -159,7 +159,13 @@ impl KeyStore {
         if let Some(existing) = list.iter().find(|k| k.key == key) {
             return Err(format!("duplicate:{}", existing.id));
         }
-        let n = list.len() + 1;
+        // One past the highest number in use: counting the keys would give a new key the name of
+        // one that is still listed once an earlier key was removed.
+        let n = list
+            .iter()
+            .filter_map(|k| k.label.strip_prefix('#')?.parse::<usize>().ok())
+            .fold(list.len(), usize::max)
+            .saturating_add(1);
         let label = label.trim();
         let entry = StoredKey {
             id: format!("{}-{:x}", match provider {
@@ -280,6 +286,29 @@ mod tests {
         s.add(Provider::Groq, "a", "gsk_abcdefghijklmnopqrstuvwxyz").unwrap();
         let dup = s.add(Provider::Groq, "b", " gsk_abcdefghijklmnopqrstuvwxyz ");
         assert!(dup.unwrap_err().starts_with("duplicate:"));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_new_key_never_takes_a_listed_name() {
+        let (s, dir) = store();
+        let a = s.add(Provider::Gemini, "", "AIzaSyAAAAAAAAAAAAAAAAAAAAAAAA").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(3));
+        let b = s.add(Provider::Gemini, "", "AIzaSyBBBBBBBBBBBBBBBBBBBBBBBB").unwrap();
+        s.remove(Provider::Gemini, &a.id).unwrap();
+        let c = s.add(Provider::Gemini, "", "AIzaSyCCCCCCCCCCCCCCCCCCCCCCCC").unwrap();
+        assert_eq!((b.label.as_str(), c.label.as_str()), ("#2", "#3"));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn auth_keys_are_kept_exactly() {
+        let (s, dir) = store();
+        let key = "AQ.Ab8RN6TEST-KEY_abcdefghijklmnopqrstuvwxyz0123456789";
+        let m = s.add(Provider::Gemini, "", &format!(" {key}\r\n")).unwrap();
+        assert_eq!(s.secret(Provider::Gemini, &m.id).unwrap(), key);
+        // An invisible direction mark is refused, never stored or silently dropped.
+        assert!(s.add(Provider::Gemini, "", &format!("\u{200f}{key}")).is_err());
         let _ = fs::remove_dir_all(dir);
     }
 

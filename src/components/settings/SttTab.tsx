@@ -146,14 +146,16 @@ function KeysCard({
   };
 
   const test = async (k: KeyMeta) => {
+    // The last characters tell which key was tested when names look alike.
+    const label = `${k.label} ${k.hint}`;
     setBusy(k.id);
     try {
       const r = await testKey(provider, k.id);
       if (r.ok) {
         clearKey(k.id);
-        toast.success(t("stt.keys.works", { label: k.label }));
+        toast.success(t("stt.keys.works", { label }));
       } else {
-        const failed = t("stt.keys.failed", { label: k.label, status: r.status });
+        const failed = t("stt.keys.failed", { label, status: r.status });
         if (provider === "gemini") {
           // Only a refusal of the key itself marks it; a blocked location or a busy service does not.
           const failure = classifyGeminiReply(r.status, r.body, null);
@@ -162,7 +164,7 @@ function KeysCard({
             toast.error(failed, { description: keyRejectionText(failure.reason) });
           } else {
             clearInvalid(k.id);
-            toast.error(t("stt.keys.testFailed", { label: k.label, status: r.status }), {
+            toast.error(t("stt.keys.testFailed", { label, status: r.status }), {
               description: failure.kind === "location" ? t("stt.errors.location_blocked") : errorMessage(r.body).slice(0, 300),
             });
           }
