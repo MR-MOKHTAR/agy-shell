@@ -1129,7 +1129,8 @@
       "add": "Add",
       "whereFrom": "Get a key at:",
       "storedLocally": "Keys are kept only on this computer.",
-      "testFailed": "Key “{{label}}” could not be tested (code {{status}}); the key itself was not rejected."
+      "testFailed": "Key “{{label}}” could not be tested (code {{status}}); the key itself was not rejected.",
+      "notGeminiKey": "This isn't a Gemini key. Keys start with AQ. or AIza; you may have copied the project ID. In AI Studio, use the copy button next to the key itself."
     },
     "gemini": {
       "title": "Gemini — Google AI Studio keys",

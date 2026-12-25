@@ -107,6 +107,13 @@ pub(crate) fn validate_key(key: &str) -> Result<String, String> {
     Ok(key.to_string())
 }
 
+/// Google AI Studio keys start with `AQ.` (since May 2026) or `AIza` (before). Anything else,
+/// such as the project id shown beside the key, is refused before it is saved. If Google adds
+/// another kind of key, its prefix belongs here.
+fn looks_like_gemini_key(key: &str) -> bool {
+    key.starts_with("AQ.") || key.starts_with("AIza")
+}
+
 pub struct KeyStore {
     path: PathBuf,
     lock: Mutex<()>,
@@ -153,6 +160,9 @@ impl KeyStore {
 
     pub fn add(&self, provider: Provider, label: &str, key: &str) -> Result<KeyMeta, String> {
         let key = validate_key(key)?;
+        if provider == Provider::Gemini && !looks_like_gemini_key(&key) {
+            return Err("not_gemini_key".into());
+        }
         let _g = self.lock.lock();
         let mut f = self.read();
         let list = f.list_mut(provider);
@@ -298,6 +308,17 @@ mod tests {
         s.remove(Provider::Gemini, &a.id).unwrap();
         let c = s.add(Provider::Gemini, "", "AIzaSyCCCCCCCCCCCCCCCCCCCCCCCC").unwrap();
         assert_eq!((b.label.as_str(), c.label.as_str()), ("#2", "#3"));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn refuses_a_project_id_as_a_gemini_key() {
+        let (s, dir) = store();
+        for text in ["gen-lang-client-0123456789", "projects-123456789012", "gsk_abcdefghijklmnopqrstuvwxyz"] {
+            assert_eq!(s.add(Provider::Gemini, "", text).unwrap_err(), "not_gemini_key");
+        }
+        assert!(s.list().gemini.is_empty());
+        s.add(Provider::Groq, "", "gsk_abcdefghijklmnopqrstuvwxyz").unwrap();
         let _ = fs::remove_dir_all(dir);
     }
 

@@ -138,7 +138,13 @@ function KeysCard({
     } catch (e) {
       const msg = String(e);
       toast.error(
-        msg.startsWith("duplicate") ? t("stt.keys.duplicate") : msg.includes("invalid") ? t("stt.keys.badFormat") : msg,
+        msg.startsWith("duplicate")
+          ? t("stt.keys.duplicate")
+          : msg === "not_gemini_key"
+            ? t("stt.keys.notGeminiKey")
+            : msg.includes("invalid")
+              ? t("stt.keys.badFormat")
+              : msg,
       );
     } finally {
       setBusy(null);
