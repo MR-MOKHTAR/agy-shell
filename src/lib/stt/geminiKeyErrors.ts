@@ -71,6 +71,15 @@ export function getPermanentGeminiKeyFailure(
     return "CONSUMER_SUSPENDED";
   }
   if (
+    // 401 UNAUTHENTICATED: Google does not accept this credential as an API key. Seen for
+    // cut-off "AQ." auth keys, but also for new, complete ones that are not active yet or that
+    // Google set up wrongly. Matched on the reason code, and before API_KEY_INVALID, because
+    // its message is now the same "API key not valid" text.
+    lower.includes("access_token_type_unsupported")
+  ) {
+    return "UNSUPPORTED_CREDENTIAL";
+  }
+  if (
     lower.includes("api_key_invalid") ||
     lower.includes("api key not valid") ||
     lower.includes("api key not found")
@@ -110,16 +119,5 @@ export function getPermanentGeminiKeyFailure(
   ) {
     return "PROJECT_DENIED";
   }
-  if (
-    // 401 UNAUTHENTICATED "Request had invalid authentication credentials.
-    // Expected OAuth 2 access token..." — Google no longer accepts this
-    // credential as an API key. Matched on the reason code only: the message
-    // wording is shared with other 401s. Every key seen with it failed on every
-    // model from the first occurrence on and never recovered.
-    lower.includes("access_token_type_unsupported")
-  ) {
-    return "UNSUPPORTED_CREDENTIAL";
-  }
-
   return null;
 }

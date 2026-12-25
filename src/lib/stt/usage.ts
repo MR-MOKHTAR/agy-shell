@@ -92,6 +92,17 @@ export function availability(keyId: string, model: string, dailyLimit: number, p
   return { ok: true };
 }
 
+/**
+ * The keys a run may use now. A rejection can be out of date (a new key takes a moment to
+ * become active, a restriction gets fixed), so when no other key is left the rejected ones
+ * are asked again instead of failing without a call.
+ */
+export function usableKeys<K extends { id: string }>(keys: K[], model: string, dailyLimit: number, perMinute: number): K[] {
+  const checked = keys.map((key) => ({ key, a: availability(key.id, model, dailyLimit, perMinute) }));
+  const ok = checked.filter((c) => c.a.ok);
+  return (ok.length ? ok : checked.filter((c) => !c.a.ok && c.a.why === "invalid")).map((c) => c.key);
+}
+
 export function recordRequest(keyId: string, model: string) {
   const s = rolled();
   const p = pair(keyId, model);
@@ -129,6 +140,13 @@ export function markRetired(keyId: string, model: string) {
 export function markInvalid(keyId: string, reason: string) {
   const s = rolled();
   useSttUsage.setState({ invalid: { ...s.invalid, [keyId]: reason } });
+}
+
+/** Takes back a rejection: Google accepted the key after all, or never refused the key itself. */
+export function clearInvalid(keyId: string) {
+  const { invalid } = useSttUsage.getState();
+  if (!(keyId in invalid)) return;
+  useSttUsage.setState({ invalid: Object.fromEntries(Object.entries(invalid).filter(([k]) => k !== keyId)) });
 }
 
 /** Called when the user tests a key and it works again, or removes it. */

@@ -1128,7 +1128,9 @@
       "keyPlaceholder": "API key",
       "add": "Add",
       "whereFrom": "Get a key at:",
-      "storedLocally": "Keys are kept only on this computer."
+      "storedLocally": "Keys are kept only on this computer.",
+      "testFailed": "Key “{{label}}” could not be tested (code {{status}}); the key itself was not rejected.",
+      "notGeminiKey": "This isn't a Gemini key. Keys start with AQ. or AIza; you may have copied the project ID. In AI Studio, use the copy button next to the key itself."
     },
     "gemini": {
       "title": "Gemini — Google AI Studio keys",
@@ -1312,7 +1314,8 @@
       "engine_start_failed": "The local engine couldn't start.",
       "engine_failed": "The local engine stopped with an error.",
       "no_speech": "No speech was heard in this audio.",
-      "live_failed": "Gemini Transcribe Live stopped before writing anything."
+      "live_failed": "Gemini Transcribe Live stopped before writing anything.",
+      "keys_rejected": "Google refused every Gemini key:"
     },
     "record": {
       "hint": "The microphone button in the message box records audio and saves it in the folder below. When you stop, the file is attached to the message like an uploaded one, and Send transcribes it with the engine and model you picked.",
@@ -1413,6 +1416,16 @@
       "network": "The connection to Google kept failing.",
       "model_unavailable": "Google didn't accept the live model or its settings.",
       "unanswered_audio": "{{n}} seconds of audio got no answer."
+    },
+    "keyReasons": {
+      "UNSUPPORTED_CREDENTIAL": "Google doesn't recognise this key. If it is new, try again in a few minutes; otherwise copy the whole key again, or create one in a new AI Studio project.",
+      "API_KEY_INVALID": "The key isn't valid; it may have been cut off when copied, or deleted.",
+      "API_KEY_EXPIRED": "The key has expired; create a new one.",
+      "API_KEY_BLOCKED": "Google has blocked this key (a key restriction or a leak report). Check it in AI Studio or create a new one.",
+      "CONSUMER_SUSPENDED": "Google has suspended this key's project.",
+      "SERVICE_ACCOUNT_DISABLED": "The service account behind this key was deleted or disabled; create a new key.",
+      "PROJECT_DENIED": "Google has denied access to this key's project; create a key in another project or account.",
+      "other": "Google refused this key; test it again."
     }
   },
   "states": {
