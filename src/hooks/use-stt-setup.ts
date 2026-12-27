@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/lib/store";
 import { listKeys, sttAvailable, type KeyList } from "@/lib/stt/api";
 import type { SttEngine } from "@/lib/stt/catalog";
+import { needsLocalEngine, pickLocalModel } from "@/lib/stt/local";
 import { useLocalStt } from "@/lib/stt/localStore";
 
 export type SttMissing = "no_keys" | "engine_missing" | "model_missing" | "unsupported";
@@ -18,6 +19,7 @@ export function useSttSetup(refresh: unknown = null): {
 } {
   const catalog = useLocalStt((s) => s.catalog);
   const settingsOpen = useApp((s) => s.settingsOpen);
+  const stt = useApp((s) => s.settings.stt);
   const [keys, setKeys] = useState<KeyList | null>(null);
   useEffect(() => {
     if (!sttAvailable) return;
@@ -26,13 +28,14 @@ export function useSttSetup(refresh: unknown = null): {
       .catch(() => setKeys(null));
     void useLocalStt.getState().refresh();
   }, [refresh, settingsOpen]);
+  const localModel = catalog && pickLocalModel(catalog, stt);
   const local: SttMissing | null = !catalog
     ? null
     : !catalog.supported
       ? "unsupported"
-      : !catalog.engines.some((e) => e.installed)
+      : !catalog.engines.some((e) => e.installed) && (!localModel || needsLocalEngine(localModel))
         ? "engine_missing"
-        : !catalog.models.some((m) => m.installed)
+        : !localModel
           ? "model_missing"
           : null;
   return {

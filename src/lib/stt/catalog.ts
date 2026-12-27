@@ -100,6 +100,9 @@ export const LOCAL_MODEL_LABELS: Record<string, string> = {
   "whisper-turbo-q5": "Whisper Large v3 Turbo (Q5)",
   "whisper-large-v3-q5": "Whisper Large v3 (Q5)",
   "whisper-turbo-fa": "Whisper Large v3 Turbo Persian (givia)",
+  "tinyasr-fa": "TinyASR Persian",
+  "tinyasr-ar": "TinyASR Arabic",
+  "tinyasr-en-fa": "TinyASR English + Persian",
 };
 
 export const LOCAL_ENGINE_LABELS: Record<string, string> = {

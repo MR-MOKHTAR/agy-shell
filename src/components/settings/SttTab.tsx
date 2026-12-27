@@ -67,6 +67,7 @@ import {
   type SttEngine,
   STT_ENGINES,
 } from "@/lib/stt/catalog";
+import { needsLocalEngine, pickLocalModel } from "@/lib/stt/local";
 import { useLocalStt } from "@/lib/stt/localStore";
 import {
   cleanRecordings,
@@ -767,6 +768,14 @@ function LocalOptions() {
   const suggestVulkan = !!cuda && cuda.kind !== "noNvidia";
   const installedModels = catalog.models.filter((m) => m.installed);
   const chosenModel = catalog.models.find((m) => m.id === stt.localModel);
+  // TinyASR runs inside the app on the CPU, so the engine and processor choices don't apply to it.
+  const usedModel = pickLocalModel(catalog, stt);
+  const noEngine = !!usedModel && !needsLocalEngine(usedModel);
+  // Languages the model can be told to use; Cohere's and TinyASR's lists are short.
+  const languageKnown = (code: string) =>
+    chosenModel?.family === "cohere"
+      ? COHERE_LANGUAGES.includes(code)
+      : chosenModel?.family !== "tinyasr" || chosenModel.languages.includes(code);
 
   return (
     <>
@@ -812,9 +821,11 @@ function LocalOptions() {
                 {formatSize(m.sizeBytes)} ·{" "}
                 {m.family === "cohere"
                   ? t("stt.local.cohereLanguages")
-                  : m.languages.length === 1 && m.languages[0] === "fa"
-                    ? t("stt.local.persianOnly")
-                    : t("stt.local.whisperLanguages")}
+                  : m.family === "tinyasr"
+                    ? t(`stt.local.tinyasr.${m.id}` as "stt.local.tinyasr.tinyasr-fa")
+                    : m.languages.length === 1 && m.languages[0] === "fa"
+                      ? t("stt.local.persianOnly")
+                      : t("stt.local.whisperLanguages")}
               </span>
             </span>
             <DownloadButton kind="model" id={m.id} installed={m.installed} />
@@ -848,13 +859,13 @@ function LocalOptions() {
       <SettingsRow
         flush
         label={t("stt.local.useEngine")}
-        description={t("stt.local.useEngineHint")}
+        description={noEngine ? t("stt.local.tinyasr.noEngine") : t("stt.local.useEngineHint")}
         control={
           <>
             <Select
               value={installedEngines.some((e) => e.id === stt.localEngine) ? stt.localEngine : "__auto__"}
               onValueChange={(v) => updateSttSettings({ localEngine: v === "__auto__" ? "" : v })}
-              disabled={!installedEngines.length}
+              disabled={noEngine || !installedEngines.length}
             >
               <SelectTrigger className="min-w-48">
                 <SelectValue />
@@ -880,6 +891,7 @@ function LocalOptions() {
             <Select
               value={stt.localDevice}
               onValueChange={(v) => updateSttSettings({ localDevice: v as "auto" | "cpu" | "gpu" })}
+              disabled={noEngine}
             >
               <SelectTrigger className="min-w-40">
                 <SelectValue />
@@ -909,7 +921,7 @@ function LocalOptions() {
                   <SelectItem
                     key={code}
                     value={code}
-                    disabled={chosenModel?.family === "cohere" && !COHERE_LANGUAGES.includes(code)}
+                    disabled={!languageKnown(code)}
                   >
                     {t(`stt.language.${code}` as "stt.language.fa")}
                   </SelectItem>

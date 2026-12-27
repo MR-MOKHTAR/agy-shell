@@ -38,7 +38,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "license": "GPL-3.0-or-later",
+    "copyright": "Copyright (C) 2026 Mokhtar Mohammadi",
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    }
   },
   "mainBinaryName": "agyshell",
   "plugins": {

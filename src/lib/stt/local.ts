@@ -1,11 +1,23 @@
 /**
- * Transcription on this computer with a downloaded engine (CrispASR) and model.
- * Nothing leaves the machine. The engine and the model are downloaded from the
- * settings page, never bundled with the app.
+ * Transcription on this computer with a downloaded model, run by a downloaded
+ * engine (CrispASR) or, for TinyASR models, by the app itself. Nothing leaves the
+ * machine. The engine and the models are downloaded from the settings page, never
+ * bundled with the app.
  */
 import { LOCAL_MODEL_LABELS, type SttSettings } from "./catalog";
-import { localCancel, localCatalog, localRun, type LocalCatalog, type Prepared } from "./api";
+import { localCancel, localCatalog, localRun, type LocalCatalog, type LocalModelInfo, type Prepared } from "./api";
 import { SttError, type SttProgress, type SttResult, type SttRunControl } from "./types";
+
+/** The model to run: the chosen one if installed, otherwise the first installed one. */
+export function pickLocalModel(catalog: LocalCatalog, settings: SttSettings): LocalModelInfo | null {
+  const installed = catalog.models.filter((m) => m.installed);
+  return installed.find((m) => m.id === settings.localModel) ?? installed[0] ?? null;
+}
+
+/** TinyASR models run inside the app; every other model needs a CrispASR build. */
+export function needsLocalEngine(model: Pick<LocalModelInfo, "family">): boolean {
+  return model.family !== "tinyasr";
+}
 
 /** The engine to run: the chosen one if installed, otherwise the best installed build for the device setting. */
 export function pickLocalEngine(catalog: LocalCatalog, settings: SttSettings): string | null {
@@ -29,10 +41,9 @@ export interface LocalRunArgs {
 export async function runLocal({ prepared, settings, control, runId, onProgress }: LocalRunArgs): Promise<SttResult> {
   const catalog = await localCatalog();
   if (!catalog?.supported) throw new SttError("local_unsupported");
+  const model = pickLocalModel(catalog, settings);
   const engine = pickLocalEngine(catalog, settings);
-  if (!engine) throw new SttError("engine_missing");
-  const model = catalog.models.find((m) => m.id === settings.localModel && m.installed)
-    ?? catalog.models.find((m) => m.installed);
+  if (!engine && (!model || needsLocalEngine(model))) throw new SttError("engine_missing");
   if (!model) throw new SttError("model_missing");
   const label = LOCAL_MODEL_LABELS[model.id] ?? model.id;
 
@@ -46,7 +57,7 @@ export async function runLocal({ prepared, settings, control, runId, onProgress 
     try {
       const result = await localRun({
         runId: partRunId,
-        engine,
+        engine: engine ?? "",
         model: model.id,
         path: part.path,
         language: settings.localLanguage === "auto" ? undefined : settings.localLanguage,
@@ -63,12 +74,13 @@ export async function runLocal({ prepared, settings, control, runId, onProgress 
     } catch (e) {
       const code = String(e);
       if (control.cancelled || code === "cancelled") throw new SttError("cancelled");
-      const known = ["engine_unknown", "engine_missing", "model_unknown", "model_missing", "audio_missing", "engine_start_failed"];
+      const known = ["engine_unknown", "engine_missing", "model_unknown", "model_missing", "audio_missing", "audio_unreadable", "engine_start_failed"];
       const base = code.split(":")[0].trim();
       const detail = code.slice(base.length).replace(/^:\s*/, "") || undefined;
       if (known.includes(base)) throw new SttError(base, detail);
       throw new SttError("engine_failed", base === "engine_failed" ? detail : code);
     }
   }
+  if (!needsLocalEngine(model) && !texts.some(Boolean)) throw new SttError("no_speech");
   return { text: texts.filter(Boolean).join("\n\n"), engine: "local", model: model.id, modelLabel: label };
 }

@@ -25,7 +25,7 @@ import {
   type SttEngine,
   type SttSettings,
 } from "@/lib/stt/catalog";
-import { pickLocalEngine } from "@/lib/stt/local";
+import { needsLocalEngine, pickLocalEngine, pickLocalModel } from "@/lib/stt/local";
 import { useLocalStt } from "@/lib/stt/localStore";
 import { pacificDay, useSttUsage } from "@/lib/stt/usage";
 import { taskUsesAgy } from "@/lib/tasks";
@@ -99,7 +99,13 @@ const SttEngineChip = memo(function SttEngineChip({ engine }: { engine: SttEngin
   const gemini = useGeminiToday(engine === "gemini" ? keys : null, stt.geminiModel);
   const tone = gemini ? quotaTone(gemini.remaining) : "normal";
   const keyCount = engine === "gemini" || engine === "groq" || engine === "cohere" ? keys?.[engine].length : undefined;
-  const localEngine = engine === "local" && catalog ? pickLocalEngine(catalog, stt) : null;
+  const localModel = engine === "local" && catalog ? pickLocalModel(catalog, stt) : null;
+  const localEngine =
+    localModel && !needsLocalEngine(localModel)
+      ? "cpu"
+      : engine === "local" && catalog
+        ? pickLocalEngine(catalog, stt)
+        : null;
   const autoCorrect = !!task?.autoCorrect && taskUsesAgy(task, stt.engine);
 
   const missingText = missing

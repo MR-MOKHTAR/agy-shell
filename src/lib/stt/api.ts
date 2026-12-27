@@ -72,7 +72,8 @@ export interface LocalEngineInfo {
 
 export interface LocalModelInfo {
   id: string;
-  family: "cohere" | "whisper" | string;
+  /** `tinyasr` models run inside the app on the CPU; the others need the CrispASR engine. */
+  family: "cohere" | "whisper" | "tinyasr" | string;
   file: string;
   sizeBytes: number;
   installed: boolean;
