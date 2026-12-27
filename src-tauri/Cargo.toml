@@ -1,6 +1,6 @@
 [package]
 name = "agyshell"
-version = "0.6.8"
+version = "0.7.0"
 description = "Scribely Studio — speech to text, correction and translation for Persian, Arabic and English"
 license = "GPL-3.0-or-later"
 authors = ["mtr"]
