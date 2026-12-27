@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { fa } from "@/lib/rtl";
 import { focusInput, updateSttSettings, useApp, activeRun } from "@/lib/store";
-import { pickLocalEngine } from "@/lib/stt/local";
+import { needsLocalEngine, pickLocalEngine, pickLocalModel } from "@/lib/stt/local";
 import { COHERE_MODELS, GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
 import { useLocalStt } from "@/lib/stt/localStore";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,8 @@ export const SttModelPicker = memo(function SttModelPicker() {
   const geminiChoice = GEMINI_MODELS.find((m) => m.id === stt.geminiModel);
   const installedModels = catalog?.models.filter((m) => m.installed) ?? [];
   const installedEngines = catalog?.engines.filter((e) => e.installed) ?? [];
-  const localModel = (installedModels.find((m) => m.id === stt.localModel) ?? installedModels[0])?.id;
+  const pickedModel = catalog ? pickLocalModel(catalog, stt) : null;
+  const localModel = pickedModel?.id;
   const localEngine = catalog ? pickLocalEngine(catalog, stt) : null;
 
   const label =
@@ -141,7 +142,7 @@ export const SttModelPicker = memo(function SttModelPicker() {
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
-              {installedEngines.length > 1 && (
+              {installedEngines.length > 1 && !!pickedModel && needsLocalEngine(pickedModel) && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>{t("stt.modelPicker.runsOn")}</DropdownMenuLabel>

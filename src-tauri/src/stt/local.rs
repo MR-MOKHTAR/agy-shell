@@ -1,7 +1,8 @@
 //! The local speech-to-text engine: CrispASR (C++/ggml, no Python) and its models, downloaded
 //! into `~/.agyshell/stt/` when the user asks and removed the same way. The engine comes in a
 //! CPU build and GPU builds (Vulkan for any vendor, CUDA for NVIDIA, Metal on Apple); every
-//! GPU build can still run on the CPU.
+//! GPU build can still run on the CPU. TinyASR models are listed, downloaded and run from here
+//! too, but need no engine download (see `tinyasr.rs`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,7 +18,7 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 
 use crate::install::{self, FailCode, InstallEvent, InstallFailure};
 
-use super::SttState;
+use super::{SttState, tinyasr};
 
 pub const ENGINE_VERSION: &str = "0.8.59";
 const ENGINE_BASE: &str = "https://github.com/CrispStrobe/crispasr/releases/download";
@@ -417,6 +418,15 @@ fn build_catalog() -> Catalog {
                 Vec::new()
             },
         })
+        .chain(tinyasr::PACKS.iter().map(|p| ModelInfo {
+            id: p.id.into(),
+            family: tinyasr::FAMILY.into(),
+            file: p.file_name().into(),
+            size_bytes: p.download_size(),
+            installed: models_dir().is_some_and(|d| p.installed(&d)),
+            recommended: false,
+            languages: p.languages.iter().map(|s| s.to_string()).collect(),
+        }))
         .collect();
     Catalog {
         supported: !ENGINES.is_empty(),
@@ -552,6 +562,12 @@ fn download_item(kind: &str, id: &str, emit: install::Emit, cancel: &AtomicBool)
             let _ = fs::remove_dir_all(&target);
             fs::rename(&staging, &target).map_err(|e| InstallFailure::new(FailCode::Write, e.to_string()))?;
         }
+        "model" if tinyasr::pack(id).is_some() => {
+            let models = models_dir().ok_or_else(|| InstallFailure::new(FailCode::Write, "no home folder"))?;
+            if let Some(pack) = tinyasr::pack(id) {
+                pack.download(&models, &downloads, emit, cancel)?;
+            }
+        }
         "model" => {
             let def = model_def(id).ok_or_else(|| InstallFailure::new(FailCode::Unsupported, format!("unknown model {id}")))?;
             let url = format!("https://huggingface.co/{}/resolve/main/{}", def.repo, def.file);
@@ -633,6 +649,12 @@ pub fn local_stt_remove(kind: String, id: String) -> Result<(), String> {
             let dir = engines_dir().ok_or("no home folder")?.join(&id);
             if dir.exists() {
                 fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+            }
+        }
+        "model" if tinyasr::pack(&id).is_some() => {
+            let (models, downloads) = (models_dir().ok_or("no home folder")?, downloads_dir().ok_or("no home folder")?);
+            if let Some(pack) = tinyasr::pack(&id) {
+                pack.remove(&models, &downloads).map_err(|e| e.to_string())?;
             }
         }
         "model" => {
@@ -737,6 +759,9 @@ pub async fn local_stt_run(
     threads: Option<u32>,
     on_event: Channel<LocalEvent>,
 ) -> Result<LocalResult, String> {
+    if let Some(pack) = tinyasr::pack(&model) {
+        return run_tinyasr(state, run_id, pack, PathBuf::from(path), language, threads, on_event).await;
+    }
     let def = engine_def(&engine).ok_or("engine_unknown")?;
     let bin = engine_binary(&engine).ok_or("engine_missing")?;
     let mdef = model_def(&model).ok_or("model_unknown")?;
@@ -852,6 +877,38 @@ pub async fn local_stt_run(
     })
 }
 
+/// Runs a TinyASR model on a worker thread of the app itself.
+async fn run_tinyasr(
+    state: State<'_, SttState>,
+    run_id: String,
+    pack: &'static tinyasr::Pack,
+    audio: PathBuf,
+    language: Option<String>,
+    threads: Option<u32>,
+    on_event: Channel<LocalEvent>,
+) -> Result<LocalResult, String> {
+    let models = models_dir().ok_or("no home folder")?;
+    if !pack.installed(&models) {
+        return Err("model_missing".into());
+    }
+    if !audio.is_file() {
+        return Err(format!("audio_missing: {}", audio.display()));
+    }
+    let id = Some(run_id);
+    let cancel = super::register_cancel(&state, &id);
+    let started = std::time::Instant::now();
+    let done = tauri::async_runtime::spawn_blocking(move || {
+        let progress = |percent| {
+            let _ = on_event.send(LocalEvent::Progress { percent });
+        };
+        pack.transcribe(&models, &audio, language.as_deref(), threads, &cancel, &progress)
+    })
+    .await;
+    super::unregister_cancel(&state, &id);
+    let text = done.map_err(|e| format!("engine_failed: {e}"))??;
+    Ok(LocalResult { text, elapsed_ms: started.elapsed().as_millis() as u64 })
+}
+
 #[tauri::command]
 pub fn local_stt_cancel(state: State<'_, SttState>, run_id: String) {
     if let Ok(g) = state.runs.lock() {
@@ -911,10 +968,10 @@ mod tests {
 
     #[test]
     fn catalog_has_unique_ids() {
-        let mut ids: Vec<&str> = MODELS.iter().map(|m| m.id).collect();
+        let mut ids: Vec<&str> = MODELS.iter().map(|m| m.id).chain(tinyasr::PACKS.iter().map(|p| p.id)).collect();
         ids.sort();
         ids.dedup();
-        assert_eq!(ids.len(), MODELS.len());
+        assert_eq!(ids.len(), MODELS.len() + tinyasr::PACKS.len());
         assert!(MODELS.iter().filter(|m| m.recommended).count() == 1);
     }
 

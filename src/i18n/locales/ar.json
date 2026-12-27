@@ -880,7 +880,13 @@
       "agyMissing": "لم يتم العثور على <agy>agy</agy> بعد.",
       "openAgy": "إعدادات الاتصال بـ <agy>agy</agy>",
       "footerCheck": "التحقق من التحديثات",
-      "footerAvailable": "الإصدار <ver>{{version}}</ver> جاهز"
+      "footerAvailable": "الإصدار <ver>{{version}}</ver> جاهز",
+      "license": {
+        "title": "الترخيص",
+        "text": "AgyShell برنامج حر بترخيص <gpl>GPL-3.0-or-later</gpl> ودون أي ضمان. يمكنك مشاركته وتعديله بالترخيص نفسه.",
+        "source": "الشفرة المصدرية",
+        "notices": "تراخيص النماذج والمكتبات"
+      }
     }
   },
   "setup": {
@@ -1155,7 +1161,7 @@
         "gemini": "بمفاتيح Google AI Studio والنموذج الذي تختاره",
         "groq": "نماذج Whisper Large v3 وTurbo",
         "cohere": "Cohere Transcribe 2، دون الفارسية",
-        "local": "دون إنترنت، بـ Cohere Transcribe أو Whisper"
+        "local": "دون إنترنت، عبر TinyASR أو Cohere Transcribe أو Whisper"
       }
     },
     "modelPicker": {
@@ -1307,11 +1313,17 @@
         "downloadAnyway": "التنزيل على أي حال؟"
       },
       "models": "النماذج",
-      "modelsHint": "Cohere Transcribe لا يدعم الفارسية؛ للصوت الفارسي نزّل أحد نماذج Whisper.",
+      "modelsHint": "TinyASR أصغر النماذج حجمًا للبدء ولا يحتاج إلى محرك منفصل؛ أما بقية النماذج فتعمل على المحرك أعلاه. Cohere Transcribe لا يدعم الفارسية؛ للصوت الفارسي نزّل TinyASR أو أحد نماذج Whisper.",
       "recommended": "مقترح",
       "cohereLanguages": "14 لغة منها العربية، دون الفارسية",
       "whisperLanguages": "نحو 100 لغة منها الفارسية",
       "persianOnly": "الفارسية فقط، مدرَّب للفارسية",
+      "tinyasr": {
+        "tinyasr-fa": "الفارسية فقط، خفيف جدًا، دون محرك",
+        "tinyasr-ar": "العربية فقط، خفيف جدًا، دون محرك",
+        "tinyasr-en-fa": "الإنجليزية والفارسية، خفيف جدًا، دون محرك",
+        "noEngine": "نموذج TinyASR لا يحتاج إلى هذا المحرك، فهو يعمل داخل التطبيق على CPU."
+      },
       "useModel": "النموذج المستخدم",
       "nothingInstalled": "لم يُنزَّل شيء بعد",
       "useEngine": "إصدار المحرك",
@@ -1383,6 +1395,7 @@
       "engine_unknown": "إصدار المحرك المختار غير معروف.",
       "model_unknown": "النموذج المختار غير معروف.",
       "engine_start_failed": "تعذّر تشغيل المحرك المحلي.",
+      "audio_unreadable": "لم يتمكن TinyASR من فتح هذا الملف الصوتي. فهو لا يقرأ ملفات Opus (مثل رسائل تيليجرام الصوتية) ولا WebM؛ حوّل الملف إلى MP3 أو اختر نموذجًا آخر.",
       "engine_failed": "توقف المحرك المحلي بخطأ.",
       "no_speech": "لم يُسمع كلام في هذا الصوت.",
       "live_failed": "توقف Gemini Transcribe Live قبل أن يكتب شيئًا.",

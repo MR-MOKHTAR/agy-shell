@@ -5,7 +5,7 @@ AgyShell یک برنامهٔ دسکتاپ (Tauri 2 + React 19 + Tailwind v4 + sh
 ## کارهایی که می‌کند
 
 - **تصحیح متن** گفتار به نوشتار (از جمله تصحیح کتابی درس‌های حوزوی)، با نمای مقایسهٔ واژه به واژه.
-- **رونویسی صوت** از فایل یا میکروفون، با `agy`، کلیدهای Gemini (از جمله Gemini Transcribe Live 1 برای نوشتن همزمان)، Whisper روی Groq یا موتور محلی بدون اینترنت.
+- **رونویسی صوت** از فایل یا میکروفون، با `agy`، کلیدهای Gemini (از جمله Gemini Transcribe Live 1 برای نوشتن همزمان)، Whisper روی Groq یا مدل محلی بدون اینترنت (Whisper، Cohere Transcribe یا مدل‌های سبک TinyASR برای فارسی، عربی و انگلیسی).
 - **ترجمه** و **خلاصه‌سازی**، پرسش آزاد دربارهٔ پاسخ‌ها و وظیفه‌های سفارشی با پرامپت دلخواه.
 - **خروجی** پاسخ‌ها به Word (`.docx`)، PDF، متن و Markdown با پشتیبانی کامل راست‌به‌چپ.
 
@@ -46,3 +46,11 @@ cd src-tauri && cargo test
 - [`AGENTS.md`](AGENTS.md): ساختار پروژه، فرمان‌های Tauri و قراردادها (فارسی).
 - [`docs/design-system.md`](docs/design-system.md): سیستم طراحی و قواعد رابط کاربری.
 - پرامپت‌های پیش‌فرض: [`src/lib/tasks.ts`](src/lib/tasks.ts) و [`src/lib/prompts/`](src/lib/prompts/).
+
+## مجوز
+
+Copyright (C) 2026 Mokhtar Mohammadi
+
+AgyShell نرم‌افزار آزاد است و با مجوز [GNU General Public License نسخهٔ ۳ یا جدیدتر](LICENSE) (`GPL-3.0-or-later`) منتشر می‌شود؛ می‌توانید آن را با همین مجوز پخش کنید یا تغییر دهید. برنامه **بدون هیچ ضمانتی** عرضه می‌شود. تا نسخهٔ 0.6.7 مجوز برنامه MIT بود و آن نسخه‌ها همچنان با MIT در دسترس‌اند؛ دلیل تغییر، کتابخانهٔ [TinyASR](https://github.com/dkaraush/tinyasr) است که با GPL-3.0-or-later منتشر شده.
+
+مجوز مدل‌های دانلودی، موتورها، فونت‌ها و کتابخانه‌ها در [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) آمده است.

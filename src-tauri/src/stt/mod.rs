@@ -1,5 +1,5 @@
 //! Speech-to-text outside `agy`: Groq Whisper and Google AI Studio over HTTPS with the user's
-//! own keys, and a local engine (CrispASR) with models that the user downloads and removes
+//! own keys, and local engines (CrispASR, TinyASR) with models that the user downloads and removes
 //! from inside the app. Nothing here is bundled with the base build: the engine and models
 //! live under `~/.agyshell/stt/` and only appear after the user asks for them.
 
@@ -12,6 +12,7 @@ pub mod local;
 pub mod record;
 pub mod recordings;
 pub mod remote;
+pub mod tinyasr;
 
 use std::path::PathBuf;
 use std::sync::{Mutex, mpsc};

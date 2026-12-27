@@ -1,5 +1,6 @@
 import { SettingsRow } from "@/components/app/Settings";
-import { ArrowUpCircle, CheckCircle2, RefreshCw } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { ArrowUpCircle, CheckCircle2, ExternalLink, RefreshCw, Scale } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { PageHeader } from "@/components/settings/shared";
@@ -15,7 +16,9 @@ import { useApp } from "@/lib/store";
 import { CHECK_APP_UPDATE_EVENT } from "@/lib/tray";
 import { cn } from "@/lib/utils";
 
-/** One place for both updates: the AgyShell app itself and the agy command-line tool. */
+const REPO_URL = "https://github.com/MR-MOKHTAR/agy-shell";
+
+/** One place for both updates: the AgyShell app itself and the agy command-line tool. The license is at the end. */
 export function UpdatesTab() {
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
@@ -198,6 +201,36 @@ export function UpdatesTab() {
               {t("settings.advanced.appUpdates.checkNow")}
             </Button>
           )}
+        </div>
+      </div>
+
+      {/* License: the GPL asks for the notice and a way to the source code */}
+      <div className="panel flex flex-wrap items-center justify-between gap-3 p-card">
+        <div className="flex min-w-0 flex-1 basis-80 items-center gap-3">
+          <div className="grid size-control shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+            <Scale className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold">{t("settings.updates.license.title")}</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              <Trans i18nKey="settings.updates.license.text" components={{ gpl: <bdi dir="ltr" /> }} />
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => void openUrl(REPO_URL)}>
+            <ExternalLink data-icon="inline-start" />
+            {t("settings.updates.license.source")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void openUrl(`${REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md`)}
+          >
+            <ExternalLink data-icon="inline-start" />
+            {t("settings.updates.license.notices")}
+          </Button>
         </div>
       </div>
     </div>
