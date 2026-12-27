@@ -2,7 +2,7 @@
   "common": {
     "cancel": "انصراف",
     "default": "پیش‌فرض",
-    "loadingApp": "AgyShell در حال باز شدن است",
+    "loadingApp": "Scribely Studio در حال باز شدن است",
     "percent": "{{value}}٪",
     "listSeparator": "، ",
     "copy": "کپی",
@@ -109,8 +109,8 @@
     },
     "mock": {
       "translate": "این یک **ترجمهٔ نمایشی** ({{language}}) است که پیش‌نمایش مرورگر ساخته است.\n\nبرای اجرای `agy` واقعی، برنامهٔ دسکتاپ را با `pnpm tauri dev` اجرا کنید.",
-      "transcribe": "**گوینده ۱:** سلام و وقت بخیر. امروز درباره‌ی رابط کاربری جدید AgyShell و هماهنگی آن با Antigravity CLI صحبت می‌کنیم.\n\n**گوینده ۲:** بسیار عالی؛ در حالت واقعی، فایل صوتی از طریق `agy` خوانده و رونویسی می‌شود.",
-      "correct": "سلام! امروز درباره‌ی برنامه‌ی جدید **AgyShell** صحبت می‌کنیم.\n\nاین خروجی نمایشی در حالت پیش‌نمایش مرورگر تولید شده است؛ برای اجرای واقعی از دستور `pnpm tauri dev` استفاده کنید.",
+      "transcribe": "**گوینده ۱:** سلام و وقت بخیر. امروز درباره‌ی رابط کاربری جدید Scribely Studio و هماهنگی آن با Antigravity CLI صحبت می‌کنیم.\n\n**گوینده ۲:** بسیار عالی؛ در حالت واقعی، فایل صوتی از طریق `agy` خوانده و رونویسی می‌شود.",
+      "correct": "سلام! امروز درباره‌ی برنامه‌ی جدید **Scribely Studio** صحبت می‌کنیم.\n\nاین خروجی نمایشی در حالت پیش‌نمایش مرورگر تولید شده است؛ برای اجرای واقعی از دستور `pnpm tauri dev` استفاده کنید.",
       "default": "این یک **پاسخ نمایشی** در حالت پیش‌نمایش مرورگر است.\n\n- خروجی به‌صورت زنده و تدریجی از `agy` دریافت می‌شود.\n- برای اتصال واقعی، برنامه‌ی دسکتاپ را با `pnpm tauri dev` اجرا کنید."
     }
   },
@@ -514,7 +514,7 @@
       },
       "updates": {
         "label": "به‌روزرسانی",
-        "hint": "بررسی و نصب نسخه‌های جدید AgyShell و agy"
+        "hint": "بررسی و نصب نسخه‌های جدید Scribely Studio و agy"
       },
       "advanced": {
         "label": "پیشرفته",
@@ -777,7 +777,7 @@
         "resetToast": "پیش‌متن به حالت پیش‌فرض برگشت"
       },
       "appUpdates": {
-        "title": "به‌روزرسانی‌های <brand>AgyShell</brand>",
+        "title": "به‌روزرسانی‌های <brand>Scribely Studio</brand>",
         "currentVersion": "نسخه‌ی فعلی: <ver>{{version}}</ver>",
         "checkNow": "بررسی اکنون",
         "updateTo": "به‌روزرسانی به <ver>{{version}}</ver>",
@@ -796,7 +796,7 @@
         "quit": {
           "label": "خروج کامل از برنامه",
           "hint": "برنامه و همهٔ پردازه‌های پس‌زمینه را به‌طور کامل می‌بندد.",
-          "button": "خروج از <brand>AgyShell</brand>"
+          "button": "خروج از <brand>Scribely Studio</brand>"
         }
       },
       "skipPermissions": {
@@ -815,7 +815,7 @@
       "footerAvailable": "نسخه‌ی <ver>{{version}}</ver> آماده است",
       "license": {
         "title": "مجوز",
-        "text": "AgyShell نرم‌افزار آزاد با مجوز <gpl>GPL-3.0-or-later</gpl> است و هیچ ضمانتی ندارد. می‌توانید آن را با همین مجوز پخش کنید یا تغییر دهید.",
+        "text": "Scribely Studio نرم‌افزار آزاد با مجوز <gpl>GPL-3.0-or-later</gpl> است و هیچ ضمانتی ندارد. می‌توانید آن را با همین مجوز پخش کنید یا تغییر دهید.",
         "source": "کد منبع",
         "notices": "مجوز مدل‌ها و کتابخانه‌ها"
       }
@@ -1003,24 +1003,24 @@
     }
   },
   "tray": {
-    "tooltip": "AgyShell",
-    "showHide": "نمایش / پنهان کردن AgyShell",
+    "tooltip": "Scribely Studio",
+    "showHide": "نمایش / پنهان کردن Scribely Studio",
     "newChat": "گفتگوی تازه",
     "settings": "تنظیمات",
     "checkUpdate": "بررسی به‌روزرسانی",
-    "quit": "خروج از AgyShell",
-    "hiddenHint": "AgyShell همچنان در سینی سیستم در حال اجراست؛ برای خروج کامل، از منوی سینی سیستم گزینه‌ی خروج را بزنید."
+    "quit": "خروج از Scribely Studio",
+    "hiddenHint": "Scribely Studio همچنان در سینی سیستم در حال اجراست؛ برای خروج کامل، از منوی سینی سیستم گزینه‌ی خروج را بزنید."
   },
   "appUpdate": {
     "headerButton": "به‌روزرسانی برنامه",
-    "headerTooltip": "نسخه‌ی <ver>{{version}}</ver> از <brand>AgyShell</brand> منتشر شده است",
-    "toastAvailable": "نسخه‌ی {{version}} از AgyShell آماده است",
+    "headerTooltip": "نسخه‌ی <ver>{{version}}</ver> از <brand>Scribely Studio</brand> منتشر شده است",
+    "toastAvailable": "نسخه‌ی {{version}} از Scribely Studio آماده است",
     "toastAction": "به‌روزرسانی…",
     "later": "بعداً",
     "upToDate": "برنامه روی آخرین نسخه است",
     "checkFailed": "بررسی به‌روزرسانی ناموفق بود",
     "dialog": {
-      "title": "به‌روزرسانی <brand>AgyShell</brand>",
+      "title": "به‌روزرسانی <brand>Scribely Studio</brand>",
       "releasedOn": "انتشار در {{date}}",
       "releaseNotes": "تغییرات این نسخه",
       "activeRunWarning": "یک درخواست در حال اجراست؛ با شروع به‌روزرسانی، اجرای فعلی متوقف می‌شود.",
@@ -1042,9 +1042,9 @@
     "viewAction": "مشاهده",
     "continueInBackground": "ادامه در پس‌زمینه",
     "continuesToast": "دانلود به‌روزرسانی در پس‌زمینه ادامه دارد",
-    "installedToast": "به‌روزرسانی AgyShell نصب شد. برای اعمال تغییرات برنامه را دوباره راه‌اندازی کنید.",
+    "installedToast": "به‌روزرسانی Scribely Studio نصب شد. برای اعمال تغییرات برنامه را دوباره راه‌اندازی کنید.",
     "headerReady": "راه‌اندازی دوباره",
-    "headerDownloadingTooltip": "نسخه‌ی <ver>{{version}}</ver> از <brand>AgyShell</brand> در حال دانلود است؛ برای دیدن جزئیات کلیک کنید"
+    "headerDownloadingTooltip": "نسخه‌ی <ver>{{version}}</ver> از <brand>Scribely Studio</brand> در حال دانلود است؛ برای دیدن جزئیات کلیک کنید"
   },
   "stt": {
     "title": "تبدیل صوت به متن",
@@ -1445,7 +1445,7 @@
   },
   "errorBoundary": {
     "title": "مشکلی پیش آمد",
-    "description": "AgyShell به مشکل غیرمنتظره‌ای خورد و نتوانست این پنجره را نشان دهد. گفتگوهایتان ذخیره شده‌اند. برای ادامه، دوباره بارگذاری کنید.",
+    "description": "Scribely Studio به مشکل غیرمنتظره‌ای خورد و نتوانست این پنجره را نشان دهد. گفتگوهایتان ذخیره شده‌اند. برای ادامه، دوباره بارگذاری کنید.",
     "reload": "بارگذاری دوباره",
     "copyDetails": "کپی جزئیات",
     "copied": "جزئیات خطا کپی شد",

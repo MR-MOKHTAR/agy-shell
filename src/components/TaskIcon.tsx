@@ -75,7 +75,7 @@ export function Logo({ className = "size-control" }: { className?: string }) {
         className,
       )}
     >
-      <img src="/icon.svg" alt="AgyShell" draggable={false} className="size-full scale-115" />
+      <img src="/icon.svg" alt="Scribely Studio" draggable={false} className="size-full scale-115" />
     </div>
   )
 }

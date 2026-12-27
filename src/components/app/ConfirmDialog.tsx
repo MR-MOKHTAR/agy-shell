@@ -64,7 +64,7 @@ export function ConfirmDialog({
       await fn();
       onOpenChange(false);
     } catch (err) {
-      console.error("[AgyShell] confirm action failed", err);
+      console.error("[Scribely Studio] confirm action failed", err);
     } finally {
       setPending(null);
     }

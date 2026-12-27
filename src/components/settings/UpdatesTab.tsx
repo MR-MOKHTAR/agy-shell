@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 const REPO_URL = "https://github.com/MR-MOKHTAR/agy-shell";
 
-/** One place for both updates: the AgyShell app itself and the agy command-line tool. The license is at the end. */
+/** One place for both updates: the Scribely Studio app itself and the agy command-line tool. The license is at the end. */
 export function UpdatesTab() {
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
@@ -47,7 +47,7 @@ export function UpdatesTab() {
     <div className="flex flex-col gap-section">
       <PageHeader title={t("settings.updates.title")} hint={t("settings.updates.hint")} />
 
-      {/* AgyShell itself */}
+      {/* Scribely Studio itself */}
       <div className={cn("panel px-card pt-card pb-1", availableAppVersion && "border-primary/30")}>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
           <div className="flex min-w-0 items-center gap-3">

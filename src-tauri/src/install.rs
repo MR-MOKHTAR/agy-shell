@@ -243,7 +243,7 @@ pub(crate) fn agent() -> ureq::Agent {
         .timeout_read(STALL_TIMEOUT)
         .timeout_write(Duration::from_secs(30))
         .try_proxy_from_env(true)
-        .user_agent(concat!("AgyShell/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("ScribelyStudio/", env!("CARGO_PKG_VERSION")))
         .build()
 }
 

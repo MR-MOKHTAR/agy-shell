@@ -6,10 +6,22 @@
 //! of days ago, so a recording in progress is never old.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use serde::Serialize;
+
+const DIR_NAME: &str = "Scribely Studio Recordings";
+/// The folder's name up to 0.6.8, when the app was called AgyShell.
+const LEGACY_DIR_NAME: &str = "AgyShell Recordings";
+
+/// The default recordings folder in the person's music folder. Whoever already has the folder
+/// from before the app's new name keeps it: saved chats point at the files in it, and one folder
+/// is easier to find and to clean up than two.
+pub fn default_dir_in(audio_dir: &Path) -> PathBuf {
+    let legacy = audio_dir.join(LEGACY_DIR_NAME);
+    if legacy.is_dir() { legacy } else { audio_dir.join(DIR_NAME) }
+}
 
 /// What the recordings folder holds after a clean-up.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -66,6 +78,17 @@ mod tests {
         assert!(is_recording("Recording 2026-12-11 21-40-05 (2).WAV"));
         assert!(!is_recording("lesson.wav"));
         assert!(!is_recording("Recording 2026-12-11.mp3"));
+    }
+
+    #[test]
+    fn an_existing_recordings_folder_keeps_its_old_name() {
+        let music = std::env::temp_dir().join(format!("agy-rec-dir-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&music);
+        fs::create_dir_all(&music).unwrap();
+        assert_eq!(default_dir_in(&music), music.join("Scribely Studio Recordings"));
+        fs::create_dir_all(music.join("AgyShell Recordings")).unwrap();
+        assert_eq!(default_dir_in(&music), music.join("AgyShell Recordings"));
+        let _ = fs::remove_dir_all(&music);
     }
 
     #[test]

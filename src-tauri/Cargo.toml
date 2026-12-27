@@ -1,7 +1,7 @@
 [package]
 name = "agyshell"
 version = "0.6.8"
-description = "AgyShell — a desktop front-end for the Antigravity CLI (agy)"
+description = "Scribely Studio — speech to text, correction and translation for Persian, Arabic and English"
 license = "GPL-3.0-or-later"
 authors = ["mtr"]
 edition = "2024"
@@ -38,7 +38,7 @@ nnnoiseless = { version = "0.5", default-features = false }
 tungstenite = { version = "0.24", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 webpki-roots = "0.26"
-# GPL-3.0-or-later, which is why AgyShell is too. The exact version goes with the model files that
+# GPL-3.0-or-later, which is why Scribely Studio is too. The exact version goes with the model files that
 # src/stt/tinyasr.rs downloads.
 tinyasr = "=0.1.0"
 

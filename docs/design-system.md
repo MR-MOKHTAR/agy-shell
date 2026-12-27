@@ -1,6 +1,6 @@
-# AgyShell design system
+# Scribely Studio design system
 
-The single source of truth for how AgyShell looks. Read this before you change any UI.
+The single source of truth for how Scribely Studio looks. Read this before you change any UI.
 
 - Tokens live in `src/styles/tokens.css` (CSS variables + Tailwind `@theme inline`).
 - Primitives live in `src/components/ui` (shadcn/ui, style `radix-nova`, `rtl: true`).

@@ -151,7 +151,7 @@ function sanitizeFileName(name: string): string {
     .replace(/[. ]+$/g, "")
     .trim();
   if (!cleaned || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(cleaned)) {
-    return "agyshell";
+    return "scribely-studio";
   }
   return cleaned;
 }

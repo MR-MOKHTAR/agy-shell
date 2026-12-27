@@ -36,7 +36,7 @@ export function AppSidebar() {
         <div className="flex h-8 items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
           <div className="flex min-w-0 items-center gap-2 ps-1 group-data-[collapsible=icon]:hidden">
             <Logo className="size-6 rounded-md" />
-            <bdi dir="ltr" className="font-semibold">AgyShell</bdi>
+            <bdi dir="ltr" className="font-semibold">Scribely Studio</bdi>
           </div>
           <Tooltip>
             <TooltipTrigger asChild>

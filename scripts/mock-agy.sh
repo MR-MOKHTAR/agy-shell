@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mock of the Antigravity CLI (`agy`) headless mode, for testing AgyShell
+# Mock of the Antigravity CLI (`agy`) headless mode, for testing Scribely Studio
 # without a real install. Use it from the app by setting the agy path in
 # Settings to the absolute path of this file, or via `cargo test`.
 #

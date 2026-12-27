@@ -2,7 +2,7 @@
 //!
 //! Ships the `bookish-correction` skill (SKILL.md + 9 reference modules)
 //! compiled into the binary and installs/updates it into
-//! `~/.agents/skills/bookish-correction/` when managed by AgyShell.
+//! `~/.agents/skills/bookish-correction/` when managed by Scribely Studio.
 
 use std::fs;
 use std::path::Path;

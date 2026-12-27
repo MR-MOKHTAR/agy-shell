@@ -1,4 +1,4 @@
-/* AgyShell styles. Tokens live in styles/tokens.css — see docs/design-system.md */
+/* Scribely Studio styles. Tokens live in styles/tokens.css — see docs/design-system.md */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

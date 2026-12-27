@@ -26,7 +26,7 @@ export function BackupTab() {
   const exportPresets = async () => {
     try {
       const data = JSON.stringify({ app: "agyshell", version: 1, preamble, tasks }, null, 2);
-      const path = await saveTextAs(data, "agyshell-prompts.json");
+      const path = await saveTextAs(data, "scribely-studio-prompts.json");
       if (path) toast.success(t("settings.backup.toasts.exported"), { description: path });
     } catch (e) {
       toast.error(t("settings.backup.toasts.exportFailed"), { description: String(e) });
