@@ -2,7 +2,7 @@
   "common": {
     "cancel": "Cancel",
     "default": "Default",
-    "loadingApp": "Opening AgyShell",
+    "loadingApp": "Opening Scribely Studio",
     "percent": "{{value}}%",
     "listSeparator": ", ",
     "copy": "Copy",
@@ -109,8 +109,8 @@
     },
     "mock": {
       "translate": "This is a **demo translation** ({{language}}) produced by the browser preview.\n\nRun the desktop app with `pnpm tauri dev` to execute the real `agy` CLI.",
-      "transcribe": "**Speaker 1:** Hello and welcome. Today we're talking about the new AgyShell interface and how it works with Antigravity CLI.\n\n**Speaker 2:** Sounds great—in the desktop app, the audio file is read and transcribed via `agy`.",
-      "correct": "Hello! Today we're talking about the new **AgyShell** app.\n\nThis demo output was generated in browser preview mode; run `pnpm tauri dev` to execute the real CLI.",
+      "transcribe": "**Speaker 1:** Hello and welcome. Today we're talking about the new Scribely Studio interface and how it works with Antigravity CLI.\n\n**Speaker 2:** Sounds great—in the desktop app, the audio file is read and transcribed via `agy`.",
+      "correct": "Hello! Today we're talking about the new **Scribely Studio** app.\n\nThis demo output was generated in browser preview mode; run `pnpm tauri dev` to execute the real CLI.",
       "default": "This is a **demo response** in browser preview mode.\n\n- Output streams live from `agy`.\n- Launch the desktop app with `pnpm tauri dev` for real execution."
     }
   },
@@ -514,7 +514,7 @@
       },
       "updates": {
         "label": "Updates",
-        "hint": "Check for and install new AgyShell and agy versions"
+        "hint": "Check for and install new Scribely Studio and agy versions"
       },
       "advanced": {
         "label": "Advanced",
@@ -777,7 +777,7 @@
         "resetToast": "Preamble restored to default"
       },
       "appUpdates": {
-        "title": "<brand>AgyShell</brand> updates",
+        "title": "<brand>Scribely Studio</brand> updates",
         "currentVersion": "Current version: <ver>{{version}}</ver>",
         "checkNow": "Check now",
         "updateTo": "Update to <ver>{{version}}</ver>",
@@ -796,7 +796,7 @@
         "quit": {
           "label": "Exit completely",
           "hint": "Closes the app and terminates all background processes.",
-          "button": "Quit <brand>AgyShell</brand>"
+          "button": "Quit <brand>Scribely Studio</brand>"
         }
       },
       "skipPermissions": {
@@ -815,7 +815,7 @@
       "footerAvailable": "Version <ver>{{version}}</ver> is ready",
       "license": {
         "title": "License",
-        "text": "AgyShell is free software under <gpl>GPL-3.0-or-later</gpl>, with no warranty. You may share it and change it under the same license.",
+        "text": "Scribely Studio is free software under <gpl>GPL-3.0-or-later</gpl>, with no warranty. You may share it and change it under the same license.",
         "source": "Source code",
         "notices": "Licenses of models and libraries"
       }
@@ -824,7 +824,7 @@
   "setup": {
     "cards": {
       "notInstalledTitle": "<agy>agy</agy> is not installed on this computer",
-      "notInstalledHint": "AgyShell needs <agy>agy</agy> to run AI tasks. You can install it right here with one click.",
+      "notInstalledHint": "Scribely Studio needs <agy>agy</agy> to run AI tasks. You can install it right here with one click.",
       "notSignedInTitle": "Not connected to a <google>Google</google> account",
       "notSignedInHint": "Sign in to your <google>Google</google> account so <agy>agy</agy> can answer your requests."
     },
@@ -844,7 +844,7 @@
     },
     "install": {
       "title": "Install <agy>agy</agy>",
-      "description": "AgyShell downloads <agy>agy</agy> directly from the official source, verifies the file and installs it on your computer. The download is about 100–250 MB and can take a few minutes on a slow connection.",
+      "description": "Scribely Studio downloads <agy>agy</agy> directly from the official source, verifies the file and installs it on your computer. The download is about 100–250 MB and can take a few minutes on a slow connection.",
       "running": "Downloading and installing <agy>agy</agy>…",
       "success": "<agy>agy</agy> installed",
       "failed": "Installing <agy>agy</agy> failed. Please try again.",
@@ -1003,24 +1003,24 @@
     }
   },
   "tray": {
-    "tooltip": "AgyShell",
-    "showHide": "Show / Hide AgyShell",
+    "tooltip": "Scribely Studio",
+    "showHide": "Show / Hide Scribely Studio",
     "newChat": "New conversation",
     "settings": "Settings",
     "checkUpdate": "Check for updates",
-    "quit": "Quit AgyShell",
-    "hiddenHint": "AgyShell is still running in the system tray; use Quit from the tray menu to exit."
+    "quit": "Quit Scribely Studio",
+    "hiddenHint": "Scribely Studio is still running in the system tray; use Quit from the tray menu to exit."
   },
   "appUpdate": {
     "headerButton": "Update app",
-    "headerTooltip": "<brand>AgyShell</brand> <ver>{{version}}</ver> is available",
-    "toastAvailable": "AgyShell {{version}} is available",
+    "headerTooltip": "<brand>Scribely Studio</brand> <ver>{{version}}</ver> is available",
+    "toastAvailable": "Scribely Studio {{version}} is available",
     "toastAction": "Update…",
     "later": "Later",
     "upToDate": "You are on the latest version",
     "checkFailed": "Failed to check for updates",
     "dialog": {
-      "title": "Update <brand>AgyShell</brand>",
+      "title": "Update <brand>Scribely Studio</brand>",
       "releasedOn": "Released {{date}}",
       "releaseNotes": "Release notes",
       "activeRunWarning": "A task is currently running; starting the update will stop it.",
@@ -1042,9 +1042,9 @@
     "viewAction": "View",
     "continueInBackground": "Continue in background",
     "continuesToast": "The update keeps downloading in the background",
-    "installedToast": "The AgyShell update is installed. Restart the app to apply it.",
+    "installedToast": "The Scribely Studio update is installed. Restart the app to apply it.",
     "headerReady": "Restart",
-    "headerDownloadingTooltip": "<brand>AgyShell</brand> <ver>{{version}}</ver> is downloading; click to see the details"
+    "headerDownloadingTooltip": "<brand>Scribely Studio</brand> <ver>{{version}}</ver> is downloading; click to see the details"
   },
   "stt": {
     "title": "Speech to text",
@@ -1446,7 +1446,7 @@
   },
   "errorBoundary": {
     "title": "Something went wrong",
-    "description": "AgyShell ran into an unexpected problem and couldn't show this window. Your chats are saved. Reload to carry on.",
+    "description": "Scribely Studio ran into an unexpected problem and couldn't show this window. Your chats are saved. Reload to carry on.",
     "reload": "Reload",
     "copyDetails": "Copy details",
     "copied": "Error details copied",

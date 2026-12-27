@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 /**
- * Shared pieces of the update cards (AgyShell itself and the agy CLI), so both cards and
+ * Shared pieces of the update cards (Scribely Studio itself and the agy CLI), so both cards and
  * their download progress look and read the same.
  */
 

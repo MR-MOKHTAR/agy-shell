@@ -1,4 +1,4 @@
-# AgyShell
+# Scribely Studio
 
 The full project guide (structure, Tauri commands, conventions, commands) is in @AGENTS.md (Persian).
 Backend logic and Tauri commands are not part of UI work: do not change them when you change the UI.

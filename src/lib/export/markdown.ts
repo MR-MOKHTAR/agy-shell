@@ -59,7 +59,7 @@ function isTableSeparator(line: string): boolean {
   return /^\|?(\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?$/.test(trimmed);
 }
 
-/** Convert Markdown text into AgyShell's neutral `Block[]` model for `.docx` and `.txt` export. */
+/** Convert Markdown text into Scribely Studio's neutral `Block[]` model for `.docx` and `.txt` export. */
 export function markdownToBlocks(markdown: string): Block[] {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
   const blocks: Block[] = [];

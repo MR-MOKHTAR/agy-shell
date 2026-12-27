@@ -614,7 +614,7 @@ export function AgySetupDialog() {
   }, [codeInput, flowPhase]);
 
   const handleStartError = useCallback((err: string) => {
-    console.error("[AgyShell] setup step failed to start", err);
+    console.error("[Scribely Studio] setup step failed to start", err);
     setFlowErrorDetail(agyErrorMessage(err));
     setTerminalExpanded(true);
     setPhase("failed");

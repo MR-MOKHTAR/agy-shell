@@ -134,7 +134,7 @@ export function SettingsPage() {
           onClick={() => setSettingsTab("updates")}
           className="mt-auto h-auto w-full flex-col items-start gap-1 rounded-md px-2 py-2 text-start text-xs font-normal whitespace-normal text-muted-foreground"
         >
-          <bdi dir="ltr">AgyShell {appVersion}</bdi>
+          <bdi dir="ltr">Scribely Studio {appVersion}</bdi>
           <span className="font-medium text-primary">
             {availableAppVersion ? (
               <Trans

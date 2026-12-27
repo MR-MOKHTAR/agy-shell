@@ -1,6 +1,6 @@
 # Third-party notices
 
-AgyShell is free software under the GNU General Public License, version 3 or later (see
+Scribely Studio is free software under the GNU General Public License, version 3 or later (see
 [`LICENSE`](LICENSE)). It uses, bundles or downloads the works below. Each keeps its own license,
 and each of those licenses can be combined with, or used next to, GPL-3.0-or-later software.
 
@@ -9,7 +9,7 @@ license fields on crates.io and npm.
 
 ## Speech models (downloaded only when you ask for them)
 
-None of these files is in the AgyShell installers.
+None of these files is in the Scribely Studio installers.
 
 | Model in the app | Source | License |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Credits the models ask for:
 | Program | How it is used | License |
 | --- | --- | --- |
 | [CrispASR](https://github.com/CrispStrobe/crispasr) | Downloaded on request from its own releases and run as a separate program | MIT; its parts are listed in its `THIRD_PARTY_NOTICES.txt` |
-| Antigravity CLI (`agy`) | Installed on request from Google's servers and run as a separate program; not part of AgyShell | Google's own terms |
+| Antigravity CLI (`agy`) | Installed on request from Google's servers and run as a separate program; not part of Scribely Studio | Google's own terms |
 
 ## In the installers
 

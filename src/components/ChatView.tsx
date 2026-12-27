@@ -477,7 +477,7 @@ export function ChatView() {
             <Logo className="size-12 rounded-lg" />
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl font-semibold text-foreground" dir="ltr">
-                AgyShell
+                Scribely Studio
               </h1>
               <p className="max-w-md text-sm text-muted-foreground">
                 <Trans i18nKey="chat.welcomeSubtitle" components={{ cli: <bdi dir="ltr" /> }} />

@@ -54,7 +54,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
-    console.error("[AgyShell] render error", error, info.componentStack);
+    console.error("[Scribely Studio] render error", error, info.componentStack);
     this.setState({ caught: { error: toError(error), componentStack: info.componentStack ?? undefined } });
   }
 

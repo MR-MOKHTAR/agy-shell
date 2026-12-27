@@ -41,12 +41,12 @@ pub struct TrayLabels {
 impl Default for TrayLabels {
     fn default() -> Self {
         Self {
-            show_hide: "نمایش / پنهان کردن AgyShell".to_string(),
+            show_hide: "نمایش / پنهان کردن Scribely Studio".to_string(),
             new_chat: "گفتگوی تازه".to_string(),
             settings: "تنظیمات".to_string(),
             check_update: "بررسی به‌روزرسانی".to_string(),
-            quit: "خروج از AgyShell".to_string(),
-            tooltip: "AgyShell".to_string(),
+            quit: "خروج از Scribely Studio".to_string(),
+            tooltip: "Scribely Studio".to_string(),
         }
     }
 }
@@ -262,35 +262,35 @@ mod tests {
     #[test]
     fn default_tray_labels_are_persian() {
         let labels = TrayLabels::default();
-        assert_eq!(labels.show_hide, "نمایش / پنهان کردن AgyShell");
+        assert_eq!(labels.show_hide, "نمایش / پنهان کردن Scribely Studio");
         assert_eq!(labels.new_chat, "گفتگوی تازه");
         assert_eq!(labels.settings, "تنظیمات");
         assert_eq!(labels.check_update, "بررسی به‌روزرسانی");
-        assert_eq!(labels.quit, "خروج از AgyShell");
-        assert_eq!(labels.tooltip, "AgyShell");
+        assert_eq!(labels.quit, "خروج از Scribely Studio");
+        assert_eq!(labels.tooltip, "Scribely Studio");
     }
 
     #[test]
     fn tray_labels_deserialize_camel_and_snake_case() {
         let camel: TrayLabels = serde_json::from_str(
             r#"{
-                "showHide": "Show / Hide AgyShell",
+                "showHide": "Show / Hide Scribely Studio",
                 "newChat": "New conversation",
                 "settings": "Settings",
                 "checkUpdate": "Check for updates",
-                "quit": "Quit AgyShell",
-                "tooltip": "AgyShell"
+                "quit": "Quit Scribely Studio",
+                "tooltip": "Scribely Studio"
             }"#,
         )
         .expect("camelCase labels should deserialize");
         let snake: TrayLabels = serde_json::from_str(
             r#"{
-                "show_hide": "Show / Hide AgyShell",
+                "show_hide": "Show / Hide Scribely Studio",
                 "new_chat": "New conversation",
                 "settings": "Settings",
                 "check_update": "Check for updates",
-                "quit": "Quit AgyShell",
-                "tooltip": "AgyShell"
+                "quit": "Quit Scribely Studio",
+                "tooltip": "Scribely Studio"
             }"#,
         )
         .expect("snake_case labels should deserialize");

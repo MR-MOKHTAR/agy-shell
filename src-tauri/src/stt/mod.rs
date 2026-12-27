@@ -516,7 +516,7 @@ fn default_recordings_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
     app.path()
         .audio_dir()
         .ok()
-        .map(|d| d.join("AgyShell Recordings"))
+        .map(|d| recordings::default_dir_in(&d))
         .or_else(|| crate::agy::home_dir().map(|h| h.join(".agyshell").join("recordings")))
 }
 

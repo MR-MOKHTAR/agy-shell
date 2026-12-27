@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Upgrade from AgyShell, the app's name up to 0.6.8, for the .msi installer.
+
+  The fixed upgradeCode in tauri.conf.json is the one Tauri had derived from the old name, so Windows
+  removes AgyShell when this installer runs. What it leaves behind is handled here: an upgrade does not
+  delete the old version's shortcuts, and the new version looks for the install folder and the desktop
+  shortcut under the new name only. A computer without AgyShell is not affected.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <!-- Install into AgyShell's folder, so that pinned shortcuts keep working -->
+    <Property Id="AGYSHELLDIR" Secure="yes">
+      <RegistrySearch Id="AgyShellDirSearch" Root="HKCU" Key="Software\mtr\AgyShell" Name="InstallDir" Type="raw" />
+    </Property>
+    <SetProperty Action="UseAgyShellDir" Id="INSTALLDIR" Value="[AGYSHELLDIR]" After="AppSearch" Sequence="both">AGYSHELLDIR AND NOT INSTALLDIR AND NOT Installed</SetProperty>
+
+    <!-- Make a desktop shortcut with the new name only if AgyShell still had one -->
+    <Property Id="AGYSHELLDESKTOPSHORTCUT" Secure="yes">
+      <DirectorySearch Id="AgyShellDesktopSearch" Path="[DesktopFolder]" Depth="0">
+        <FileSearch Id="AgyShellDesktopFile" Name="AgyShell.lnk" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Action="KeepDesktopShortcut" Id="DESKTOPSHORTCUTEXISTS" Value="1" After="AppSearch" Sequence="both">AGYSHELLDESKTOPSHORTCUT</SetProperty>
+
+    <DirectoryRef Id="ProgramMenuFolder">
+      <Directory Id="AgyShellProgramsFolder" Name="AgyShell" />
+    </DirectoryRef>
+
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="AgyShellLeftovers" Guid="4165c542-03a0-4349-b833-ca989133d31b">
+        <RemoveFile Id="AgyShellDesktopShortcut" Directory="DesktopFolder" Name="AgyShell.lnk" On="install" />
+        <RemoveFile Id="AgyShellStartMenuShortcut" Directory="AgyShellProgramsFolder" Name="AgyShell.lnk" On="install" />
+        <RemoveFolder Id="AgyShellProgramsFolder" Directory="AgyShellProgramsFolder" On="both" />
+        <RemoveFile Id="AgyShellUninstallShortcut" Directory="INSTALLDIR" Name="Uninstall AgyShell.lnk" On="install" />
+        <RegistryValue Root="HKCU" Key="Software\mtr\Scribely Studio" Name="AgyShell Leftovers" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

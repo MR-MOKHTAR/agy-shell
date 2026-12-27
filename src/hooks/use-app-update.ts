@@ -316,7 +316,7 @@ export const useAppUpdate = create<AppUpdateState>((set, get) => ({
 }));
 
 /**
- * Schedules background AgyShell update checks (15 s after launch, then every 6 hours while no
+ * Schedules background Scribely Studio update checks (15 s after launch, then every 6 hours while no
  * update has been announced; see `noticeMutedToday` for the once-a-day rule) and wires up manual checks from the tray menu / settings button.
  * Does nothing in browser preview mode.
  */

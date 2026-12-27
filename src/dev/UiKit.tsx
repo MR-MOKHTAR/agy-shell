@@ -172,7 +172,7 @@ const COPY = {
     retry: "Try again",
     settings: "Settings layout",
     appearance: "Appearance",
-    appearanceDesc: "How AgyShell looks on this computer.",
+    appearanceDesc: "How Scribely Studio looks on this computer.",
     theme: "Theme",
     themeDesc: "System follows your computer's setting.",
     system: "System",
@@ -188,7 +188,7 @@ const COPY = {
     emptyTitle: "No chats yet",
     emptyDesc: "Start a chat to transcribe, translate or summarize your text.",
     newChat: "New chat",
-    errorDesc: "AgyShell could not read the file. Make sure it is an audio file, then try again.",
+    errorDesc: "Scribely Studio could not read the file. Make sure it is an audio file, then try again.",
     overlays: "Overlays",
     openDialog: "Open dialog",
     dialogTitle: "Rename chat",
@@ -298,7 +298,7 @@ const COPY = {
     retry: "دوباره امتحان کنید",
     settings: "چیدمان تنظیمات",
     appearance: "ظاهر",
-    appearanceDesc: "ظاهر AgyShell روی این رایانه.",
+    appearanceDesc: "ظاهر Scribely Studio روی این رایانه.",
     theme: "پوسته",
     themeDesc: "«سیستم» از تنظیم رایانهٔ شما پیروی می‌کند.",
     system: "سیستم",
@@ -314,7 +314,7 @@ const COPY = {
     emptyTitle: "هنوز گفتگویی ندارید",
     emptyDesc: "یک گفتگو شروع کنید تا متن خود را رونویسی، ترجمه یا خلاصه کنید.",
     newChat: "گفتگوی تازه",
-    errorDesc: "AgyShell نتوانست فایل را بخواند. مطمئن شوید فایل صوتی است و دوباره امتحان کنید.",
+    errorDesc: "Scribely Studio نتوانست فایل را بخواند. مطمئن شوید فایل صوتی است و دوباره امتحان کنید.",
     overlays: "لایه‌های شناور",
     openDialog: "باز کردن پنجره",
     dialogTitle: "تغییر نام گفتگو",
@@ -424,7 +424,7 @@ const COPY = {
     retry: "حاول مرة أخرى",
     settings: "تخطيط الإعدادات",
     appearance: "المظهر",
-    appearanceDesc: "مظهر AgyShell على هذا الحاسوب.",
+    appearanceDesc: "مظهر Scribely Studio على هذا الحاسوب.",
     theme: "السمة",
     themeDesc: "«النظام» يتبع إعداد حاسوبك.",
     system: "النظام",
@@ -440,7 +440,7 @@ const COPY = {
     emptyTitle: "لا توجد محادثات بعد",
     emptyDesc: "ابدأ محادثة لنسخ نصك أو ترجمته أو تلخيصه.",
     newChat: "محادثة جديدة",
-    errorDesc: "تعذّر على AgyShell قراءة الملف. تأكد أنه ملف صوتي ثم حاول مرة أخرى.",
+    errorDesc: "تعذّر على Scribely Studio قراءة الملف. تأكد أنه ملف صوتي ثم حاول مرة أخرى.",
     overlays: "الطبقات العائمة",
     openDialog: "فتح نافذة",
     dialogTitle: "إعادة تسمية المحادثة",
@@ -1295,7 +1295,7 @@ export default function UiKit() {
       <TooltipProvider>
         <div className="flex h-full flex-col bg-background text-foreground">
           <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-page py-3">
-            <span className="text-sm font-semibold">AgyShell · {c.title}</span>
+            <span className="text-sm font-semibold">Scribely Studio · {c.title}</span>
             <div className="flex items-center gap-2">
               <ToggleGroup
                 type="single"

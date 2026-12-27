@@ -1,5 +1,5 @@
 /**
- * Default task presets and prompt template engine for AgyShell.
+ * Default task presets and prompt template engine for Scribely Studio.
  *
  * ✏️  این فایل محل پرامپت‌های پیش‌فرض است. کاربر می‌تواند داخل برنامه
  *     (بخش تنظیمات → وظیفه‌ها) همه را ویرایش، بازگردانی یا جایگزین کند.
