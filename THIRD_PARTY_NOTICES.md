@@ -46,4 +46,18 @@ Credits the models ask for:
 | [Symphonia](https://github.com/pdeljanov/Symphonia) audio decoders | MPL-2.0 |
 | [Tauri](https://github.com/tauri-apps/tauri) and its plugins | MIT or Apache-2.0 |
 
+## Libraries
 
+Every library in `src-tauri/Cargo.lock` (628 crates from crates.io) and `pnpm-lock.yaml` (549 npm
+packages, build tools included) was checked by its license field. No package is without a license, and
+none has one that conflicts with GPL-3.0-or-later. The licenses found, or offered as a choice, are:
+
+- MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Zlib, BSL-1.0, BlueOak-1.0.0, Unlicense, CC0-1.0
+- Apache-2.0, also with the LLVM exception
+- MPL-2.0 (among them Symphonia)
+- Unicode-3.0 (Unicode data) and CDLA-Permissive-2.0 (the list of web certificate authorities)
+- GPL-3.0-or-later (TinyASR)
+- SIL Open Font License 1.1 (the fonts above)
+- CC BY 4.0 (`caniuse-lite`, a build tool that is not in the app)
+
+The full text of each license is in the package itself, on crates.io or npm.
