@@ -18,11 +18,38 @@
 ; AgyShell's folder, empty if it is not installed
 Var LegacyInstallDir
 
+; The Windows Installer product code and folder of an AgyShell that came from the .msi
+Var LegacyMsiProduct
+Var LegacyMsiDir
+
 !macro FindLegacyInstall
   ReadRegStr $LegacyInstallDir SHCTX "${LEGACYKEY}" ""
   ${If} $LegacyInstallDir != ""
   ${AndIfNot} ${FileExists} "$LegacyInstallDir\${LEGACYBINARY}"
     StrCpy $LegacyInstallDir ""
+  ${EndIf}
+!macroend
+
+; Someone who had AgyShell from the .msi and now runs the .exe: remove the .msi version. Tauri does
+; this itself only when the names match. Not while updating: an update has the same type as the app
+; it replaces. The code is the upgradeCode in tauri.conf.json.
+!macro RemoveLegacyMsi
+  ${If} $UpdateMode <> 1
+    System::Call 'msi::MsiEnumRelatedProducts(t "{6FCD0E90-7AC0-5568-A812-E4166D1AF49E}", i 0, i 0, t .s) i .r0'
+    Pop $LegacyMsiProduct
+    ${If} $0 = 0
+      System::Call 'msi::MsiGetProductInfo(t "$LegacyMsiProduct", t "InstalledProductName", t .r1, *i ${NSIS_MAX_STRLEN})'
+      System::Call 'msi::MsiGetProductInfo(t "$LegacyMsiProduct", t "InstallLocation", t .s, *i ${NSIS_MAX_STRLEN})'
+      Pop $LegacyMsiDir
+      ${If} $1 == "${LEGACYNAME}"
+        !insertmacro CheckIfAppIsRunning "$LegacyMsiDir${LEGACYBINARY}" "${LEGACYNAME}"
+        ${If} ${Silent}
+          ExecWait '"$SYSDIR\msiexec.exe" /x $LegacyMsiProduct /quiet /norestart'
+        ${Else}
+          ExecWait '"$SYSDIR\msiexec.exe" /x $LegacyMsiProduct /passive /norestart'
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
   ${EndIf}
 !macroend
 
@@ -37,6 +64,7 @@ Function UseLegacyInstallDir
 FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro RemoveLegacyMsi
   !insertmacro FindLegacyInstall
   ${If} $LegacyInstallDir != ""
     ${If} $INSTDIR == "${DEFAULTINSTALLDIR}"
