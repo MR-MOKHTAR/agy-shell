@@ -1,0 +1,47 @@
+# Only on this test branch: AgyShell 0.6.8 as released, updated to the installers of an earlier build run.
+name: Upgrade test
+on:
+  push:
+    branches: [claude/scribely-studio-upgrade-test]
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  BUILD_RUN: "52163244076"
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh run download "$BUILD_RUN" -n scribely-studio-linux -D dist-new
+      - run: gh release download v0.6.8 -D old -p '*.deb'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb x11-utils imagemagick openbox dbus-x11 desktop-file-utils fonts-noto-core libfuse2t64
+      - run: xvfb-run -s '-screen 0 1280x860x24' dbus-run-session -- bash -c '(openbox &) ; sleep 1; bash .github/upgrade-test/linux.sh'
+  rpm:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['fedora:41', 'fedora:latest']
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh run download "$BUILD_RUN" -n scribely-studio-linux -D dist-new
+      - run: gh release download v0.6.8 -D old -p '*.rpm'
+      - run: docker run --rm -v "$PWD:/w" -w /w ${{ matrix.image }} bash .github/upgrade-test/rpm.sh
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [exe, msi]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          gh run download "$BUILD_RUN" -n scribely-studio-windows -D dist-new
+          gh release download v0.6.8 -D old -p '*-setup.exe' -p '*.msi'
+      - shell: pwsh
+        run: .github/upgrade-test/windows.ps1 -Part ${{ matrix.part }}

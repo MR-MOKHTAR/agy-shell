@@ -1,4 +1,5 @@
 # AgyShell 0.6.8 -> Scribely Studio on Windows, with the arguments the updater passes.
+param([string]$Part = 'exe')
 $ErrorActionPreference = 'Stop'
 $oldExe = (Get-Item old\*-setup.exe).FullName; $oldMsi = (Get-Item old\*.msi).FullName
 $newExe = (Get-Item dist-new\nsis\*-setup.exe).FullName; $newMsi = (Get-Item dist-new\msi\*.msi).FullName
@@ -26,6 +27,7 @@ function One($dir, $linksWanted) {
 function None { Check (@(Entries).Count -eq 0) 'nothing installed'; Check (@(Links).Count -eq 0) 'no shortcuts left' }
 $la = "$env:LOCALAPPDATA\AgyShell"; $pf = "$env:ProgramFiles\AgyShell"
 
+if ($Part -eq 'exe') {
 Write-Host '=== A. setup.exe, update from inside the app'
 Run $oldExe '/S'; Start-Process "$la\agyshell.exe"; $null = Running; StopApp
 Check (Test-Path $data) 'AgyShell made its data folder'; Set-Content "$data\marker.txt" 'kept'
@@ -49,8 +51,10 @@ Write-Host '=== D. the same, into another folder'
 Run $oldExe '/S'; Run $newExe '/S /D=C:\Picked Folder'; Show 'after'; One 'C:\Picked Folder' 2; Check (-not (Test-Path "$la\agyshell.exe")) 'old copy gone'; Run 'C:\Picked Folder\uninstall.exe' '/S'; Start-Sleep 8; None
 
 Write-Host '=== E. setup.exe on a clean computer'
+Remove-Item 'HKCU:\Software\mtr' -Recurse # the installer remembers the last folder, also after an uninstall
 Run $newExe '/S'; Show 'after'; One "$env:LOCALAPPDATA\Scribely Studio" 2; Run "$env:LOCALAPPDATA\Scribely Studio\uninstall.exe" '/S'; Start-Sleep 8; None
 
+} else {
 $msi = "$env:SystemRoot\System32\msiexec.exe"
 $upd = "/i `"$newMsi`" /passive /promptrestart AUTOLAUNCHAPP=True LAUNCHAPPARGS=`"`" /l*v msi.log"
 Write-Host '=== F. .msi, update from inside the app'
@@ -67,6 +71,7 @@ Run $msi $upd; $null = Running; StopApp; Show 'after'; One $pf 1; Run $msi "/x `
 
 Write-Host '=== H. .msi on a clean computer'
 Run $msi "/i `"$newMsi`" /quiet"; Show 'after'; One "$env:ProgramFiles\Scribely Studio" 2; Run $msi "/x `"$newMsi`" /quiet"; None
+}
 
 if ($failed) { Get-Content msi.log -ErrorAction SilentlyContinue | Select-String 'INSTALLDIR|AGYSHELL|DESKTOPSHORTCUT|UseAgyShellDir|KeepDesktop|RemoveFile' | Select-Object -First 60; exit 1 }
 Write-Host 'WINDOWS OK'
