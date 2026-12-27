@@ -3,6 +3,7 @@ param([string]$Part = 'exe')
 $ErrorActionPreference = 'Stop'
 $oldExe = (Get-Item old\*-setup.exe).FullName; $oldMsi = (Get-Item old\*.msi).FullName
 $newExe = (Get-Item dist-new\nsis\*-setup.exe).FullName; $newMsi = (Get-Item dist-new\msi\*.msi).FullName
+$ver = [regex]::Match($newExe, '_(\d+\.\d+\.\d+)_').Groups[1].Value
 $data = "$env:LOCALAPPDATA\com.mtr.agyshell"
 $places = @{ userMenu = [Environment]::GetFolderPath('Programs'); allMenu = [Environment]::GetFolderPath('CommonPrograms'); userDesk = [Environment]::GetFolderPath('Desktop'); allDesk = [Environment]::GetFolderPath('CommonDesktopDirectory') }
 $sh = New-Object -ComObject WScript.Shell
@@ -17,7 +18,7 @@ function StopApp { Get-Process agyshell -ErrorAction SilentlyContinue | Stop-Pro
 function Running { Start-Sleep 12; $p = Get-Process agyshell -ErrorAction SilentlyContinue; foreach ($x in $p) { Write-Host "  running: $($x.Path) title '$($x.MainWindowTitle)'" }; $p }
 function One($dir, $linksWanted) {
   $e = @(Entries); $l = @(Links)
-  Check ($e.Count -eq 1 -and $e[0].DisplayName -eq 'Scribely Studio' -and $e[0].DisplayVersion -eq '0.6.9') 'one installed app, with the new name'
+  Check ($e.Count -eq 1 -and $e[0].DisplayName -eq 'Scribely Studio' -and $e[0].DisplayVersion -eq $ver) 'one installed app, with the new name'
   Check (Test-Path "$dir\agyshell.exe") "installed in $dir"
   Check ((Get-Item "$dir\agyshell.exe").VersionInfo.ProductName -eq 'Scribely Studio') 'program file has the new name in its details'
   Check (@($l | Where-Object { $_.Name -match 'AgyShell' }).Count -eq 0) 'no shortcut with the old name'
@@ -54,6 +55,12 @@ Write-Host '=== E. setup.exe on a clean computer'
 Remove-Item 'HKCU:\Software\mtr' -Recurse # the installer remembers the last folder, also after an uninstall
 Run $newExe '/S'; Show 'after'; One "$env:LOCALAPPDATA\Scribely Studio" 2; Run "$env:LOCALAPPDATA\Scribely Studio\uninstall.exe" '/S'; Start-Sleep 8; None
 
+
+Write-Host '=== I. new setup.exe run by hand over an AgyShell from the .msi, which is still open'
+Remove-Item 'HKCU:\Software\mtr' -Recurse
+Run "$env:SystemRoot\System32\msiexec.exe" "/i `"$oldMsi`" /quiet"; Start-Process "$pf\agyshell.exe"; $null = Running; Show 'before'
+Run $newExe '/S'; Show 'after'; One "$env:LOCALAPPDATA\Scribely Studio" 2; Check (-not (Test-Path "$pf\agyshell.exe")) 'old copy gone'; Check (-not (Get-Process agyshell -ErrorAction SilentlyContinue)) 'old app closed'
+Run "$env:LOCALAPPDATA\Scribely Studio\uninstall.exe" '/S'; Start-Sleep 8; None
 } else {
 $msi = "$env:SystemRoot\System32\msiexec.exe"
 $upd = "/i `"$newMsi`" /passive /promptrestart AUTOLAUNCHAPP=True LAUNCHAPPARGS=`"`" /l*v msi.log"

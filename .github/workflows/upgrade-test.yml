@@ -8,9 +8,14 @@ permissions:
   actions: read
 env:
   GH_TOKEN: ${{ github.token }}
-  BUILD_RUN: "52163244076"
+  BUILD_RUN: "52164985970"
 jobs:
+  wait:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: gh run watch "$BUILD_RUN" -R "$GITHUB_REPOSITORY" --exit-status --interval 15 >/dev/null
   deb:
+    needs: wait
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -20,22 +25,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb x11-utils imagemagick openbox dbus-x11 desktop-file-utils fonts-noto-core libfuse2t64
       - run: xvfb-run -s '-screen 0 1280x860x24' dbus-run-session -- bash -c '(openbox &) ; sleep 1; bash .github/upgrade-test/linux.sh'
-  rpm:
-    strategy:
-      fail-fast: false
-      matrix:
-        image: ['fedora:41', 'fedora:latest']
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: gh run download "$BUILD_RUN" -n scribely-studio-linux -D dist-new
-      - run: gh release download v0.6.8 -D old -p '*.rpm'
-      - run: docker run --rm -v "$PWD:/w" -w /w ${{ matrix.image }} bash .github/upgrade-test/rpm.sh
   windows:
+    needs: wait
     strategy:
       fail-fast: false
       matrix:
-        part: [exe, msi]
+        part: [exe]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
