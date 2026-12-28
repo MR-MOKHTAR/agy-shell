@@ -28,7 +28,8 @@ describe("Settings sections", () => {
     fireEvent.change(screen.getByLabelText("Enter a model ID"), { target: { value: "custom-text-model" } });
     expect(useApp.getState().settings.model).toBe("custom-text-model");
     fireEvent.click(screen.getByRole("button", { name: "Recording" }));
-    expect(screen.getByRole("heading", { name: "Recording" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recording" }).classList.contains("sr-only")).toBe(true);
+    expect(screen.queryByText("Microphone and save folder")).toBeNull();
     expect(screen.queryByRole("radiogroup")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Models & providers" }));
     expect(screen.getByDisplayValue("custom-text-model")).toBeTruthy();

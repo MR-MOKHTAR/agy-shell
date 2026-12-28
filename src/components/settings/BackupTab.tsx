@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { SettingsRow, SettingsSection } from "@/components/app/Settings";
-import { PageHeader } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
 import { openJsonFile, saveTextAs } from "@/lib/io";
 import { fa } from "@/lib/rtl";
@@ -66,8 +65,6 @@ export function BackupTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t("settings.backup.title")} hint={t("settings.backup.hint")} />
-
       <SettingsSection>
         <SettingsRow
           label={t("settings.backup.export.title")}

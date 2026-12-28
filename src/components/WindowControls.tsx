@@ -51,7 +51,8 @@ export function WindowControls() {
   return (
     // physical order like Windows: minimise, maximise, close (close in the top-right corner)
     // window chrome sized and coloured like the OS caption buttons, so it does not use the kit
-    <div dir="ltr" className="flex h-full shrink-0">
+    <div dir="ltr" data-tauri-drag-region className="flex h-full shrink-0">
+      <span aria-hidden className="pointer-events-none ms-1 me-3 h-5 w-px self-center bg-foreground/20" />
       <button // ui-lint-allow: window caption button
         type="button"
         className={BUTTON}

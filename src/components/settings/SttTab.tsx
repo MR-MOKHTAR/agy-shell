@@ -24,7 +24,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { PageHeader } from "@/components/settings/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -88,14 +87,10 @@ async function reloadKeys() {
   await refreshKeys();
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
-      <div>
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-        {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
-      </div>
-      <div className="panel divide-y divide-border px-card">{children}</div>
+    <section aria-label={title} className="panel divide-y divide-border px-card">
+      {children}
     </section>
   );
 }
@@ -1183,12 +1178,10 @@ function DesktopNotice() {
 }
 
 export function RecordingTab() {
-  const { t } = useTranslation();
   return (
     <div className="@container flex flex-col gap-4">
-      <PageHeader title={t("settings.tabs.record.label")} hint={t("settings.tabs.record.hint")} />
-      <DesktopNotice />
       <RecordingOptions />
+      <DesktopNotice />
     </div>
   );
 }
@@ -1210,17 +1203,16 @@ function ProviderOptions({ provider, keys, reload }: {
 
   if (provider === "agy") {
     return (
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-40 flex-1 text-sm text-muted-foreground">{t("stt.picker.about.agy")}</p>
+      <div className="panel flex flex-wrap items-center gap-2 p-card">
         <Button size="sm" variant="outline" onClick={() => setSettingsTab("model")}>{t("settings.panels.model")}</Button>
         <Button size="sm" variant="outline" onClick={() => setSettingsTab("agy")}>{t("settings.panels.agy")}</Button>
       </div>
     );
   }
   if (provider === "local") {
-    if (!sttAvailable) return <p className="text-sm text-muted-foreground">{t("stt.picker.about.local")}</p>;
+    if (!sttAvailable) return null;
     return (
-      <Section title={t("stt.local.title")} hint={t("stt.local.hint")}>
+      <Section title={t("stt.local.title")}>
         <LocalOptions />
       </Section>
     );
@@ -1238,7 +1230,7 @@ function ProviderOptions({ provider, keys, reload }: {
           <GeminiLiveOptions />
         </Section>
       )}
-      <Section title={t(`stt.${provider}.title`)} hint={t(`stt.${provider}.hint`)}>
+      <Section title={t(`stt.${provider}.title`)}>
         <KeysCard provider={provider} keys={keys[provider]} reload={reload} dashboardUrl={KEY_URLS[provider]} />
         {provider !== "groq" && (
           <p className="py-3 text-xs text-muted-foreground">
@@ -1298,12 +1290,8 @@ export function SttTab() {
 
   return (
     <div className="@container flex flex-col gap-3">
-      <div>
-        <h2 id="stt-provider" className="text-sm font-medium">{t("stt.engine.label")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t("stt.engine.hint")}</p>
-      </div>
       <RadioGroup
-        aria-labelledby="stt-provider"
+        aria-label={t("stt.engine.label")}
         className="panel gap-0 divide-y divide-border"
         value={stt.engine}
         onValueChange={(value) => {
@@ -1348,10 +1336,12 @@ export function SttTab() {
       </RadioGroup>
       <div id="provider-options" hidden={!expanded}>
         {expanded && (
-          <section className="flex flex-col gap-3">
-            <h2 id="stt-options" tabIndex={-1} className="text-sm font-semibold">
-              {t("stt.configure", { name: t(`stt.picker.title.${expanded}`) })}
-            </h2>
+          <section
+            id="stt-options"
+            tabIndex={-1}
+            aria-label={t("stt.configure", { name: t(`stt.picker.title.${expanded}`) })}
+            className="flex flex-col gap-3"
+          >
             {expanded === "agy" && <AgyNotice inSettings />}
             {issue && <SttNotice provider={expanded} issue={issue} />}
             <ProviderOptions key={expanded} provider={expanded} keys={keys ?? EMPTY_KEYS} reload={reloadKeys} />

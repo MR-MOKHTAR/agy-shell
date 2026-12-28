@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { SettingsDetails } from "@/components/app/Settings";
 import { VariableChip } from "@/components/app/VariableChip";
 import { setLeaveGuard } from "@/lib/leaveGuard";
-import { NONE, PageHeader } from "@/components/settings/shared";
+import { NONE } from "@/components/settings/shared";
 import { TASK_ICON_LIST, TaskIcon } from "@/components/TaskIcon";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -239,8 +239,6 @@ export function PromptsTab() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex-1 overflow-y-auto scroll-gutter-stable p-page">
         <div className="@container mx-auto flex w-full max-w-3xl flex-col gap-4">
-          <PageHeader title={t("settings.prompts.title")} hint={t("settings.prompts.hint")} />
-
           {/* Task selector chips + new custom task */}
           <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={t("settings.prompts.listAria")}>
             {tasks.map((item) => {

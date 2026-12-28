@@ -212,7 +212,7 @@ export function AppearanceTab() {
         />
       </SettingsSection>
 
-      <SettingsSection title={t("settings.appearance.windowBehavior.title")}>
+      <SettingsSection>
         <SettingsRow
           label={t("settings.appearance.windowBehavior.closeToTray.label")}
           htmlFor="settings-close-to-tray"
@@ -246,7 +246,7 @@ export function ExportTab() {
   const updateSettings = useApp((s) => s.updateSettings);
 
   return (
-    <SettingsSection title={t("settings.appearance.export.title")} description={t("settings.appearance.export.hint")}>
+    <SettingsSection>
       <div className="divide-y divide-border px-card">
         <SettingsRow
           flush

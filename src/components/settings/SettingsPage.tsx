@@ -16,7 +16,6 @@ import {
 import { useEffect, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
-import { PageHeader } from "@/components/app/PageHeader";
 import { NavItem } from "@/components/app/NavItem";
 import { AdvancedTab } from "@/components/settings/AdvancedTab";
 import { AgyTab } from "@/components/settings/AgyTab";
@@ -63,7 +62,7 @@ export function SettingsPage() {
   const updateAvailable = useAgyStatus((s) => !!s.info?.version && !s.info.error && !!s.update?.available);
   const currentAppVersion = useAppUpdate((s) => s.currentVersion);
   const availableAppVersion = useAppUpdate((s) => s.availableVersion);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -79,7 +78,7 @@ export function SettingsPage() {
   // Move focus to the page heading when it opens, so the keyboard and screen readers start
   // here. (Focusing the Back button opened its tooltip over the heading.)
   useEffect(() => {
-    rootRef.current?.querySelector<HTMLElement>('[data-slot="page-header"] h1')?.focus();
+    headingRef.current?.focus({ preventScroll: true });
   }, []);
 
   // Esc closes the page, unless a menu, list or dialog above it takes the key first.
@@ -98,7 +97,10 @@ export function SettingsPage() {
   const appVersion = currentAppVersion || __APP_VERSION__;
 
   return (
-    <div ref={rootRef} className="flex min-h-0 flex-1" aria-label={t("settings.title")} role="region">
+    <div className="flex min-h-0 flex-1" aria-label={t("settings.title")} role="region">
+      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+        {t(`settings.tabs.${section?.id ?? "updates"}.label`)}
+      </h1>
       <nav
         aria-label={t("settings.navAria")}
         className="flex w-52 shrink-0 flex-col gap-1 overflow-y-auto border-e border-border bg-sidebar/40 p-3"
@@ -161,7 +163,6 @@ export function SettingsPage() {
           <div className="mx-auto w-full max-w-3xl p-page">
             {group && (
               <Tabs value={activeTab} onValueChange={(value) => setSettingsTab(value as SettingsTab)}>
-                <PageHeader title={t(`settings.tabs.${group.id}.label`)} />
                 <TabsList
                   variant="line"
                   aria-label={t(`settings.tabs.${group.id}.label`)}

@@ -3,7 +3,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ArrowUpCircle, CheckCircle2, ExternalLink, RefreshCw, Scale } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
-import { PageHeader } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -45,8 +44,6 @@ export function UpdatesTab() {
 
   return (
     <div className="flex flex-col gap-section">
-      <PageHeader title={t("settings.updates.title")} hint={t("settings.updates.hint")} />
-
       {/* Scribely Studio itself */}
       <div className={cn("panel px-card pt-card pb-1", availableAppVersion && "border-primary/30")}>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
