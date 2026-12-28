@@ -47,7 +47,7 @@ import { MessageAction, SplitAction, SplitActionDivider, SplitActionPart } from 
 import { NavItem } from "@/components/app/NavItem";
 import { OptionRow } from "@/components/app/OptionRow";
 import { PageBody, PageHeader } from "@/components/app/PageHeader";
-import { SettingsRow, SettingsSection } from "@/components/app/Settings";
+import { SettingsDetails, SettingsRow, SettingsSection } from "@/components/app/Settings";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { SwatchPicker } from "@/components/app/SwatchPicker";
 import { TaskCard } from "@/components/app/TaskCard";
@@ -940,27 +940,32 @@ function ProgressKit({ c }: { c: Copy }) {
 
 function SettingsKit({ c }: { c: Copy }) {
   return (
-    <SettingsSection title={c.appearance} description={c.appearanceDesc}>
-      <SettingsRow
-        label={c.theme}
-        description={c.themeDesc}
-        control={
-          <ToggleGroup type="single" variant="outline" size="sm" defaultValue="system">
-            <ToggleGroupItem value="system">{c.system}</ToggleGroupItem>
-            <ToggleGroupItem value="light">{c.light}</ToggleGroupItem>
-            <ToggleGroupItem value="dark">{c.dark}</ToggleGroupItem>
-          </ToggleGroup>
-        }
-      />
-      <SettingsRow
-        label={c.closeToTray}
-        description={c.closeToTrayDesc}
-        htmlFor="kit-tray"
-        control={<Switch id="kit-tray" defaultChecked />}
-      />
-      <SettingsRow label={c.name} htmlFor="kit-name-2" stacked control={<Input id="kit-name-2" placeholder={c.namePh} />} />
-      <SettingsRow label={c.disabled} description={c.closeToTrayDesc} disabled control={<Switch disabled />} />
-    </SettingsSection>
+    <div className="flex flex-col gap-3">
+      <SettingsSection title={c.appearance} description={c.appearanceDesc}>
+        <SettingsRow
+          label={c.theme}
+          description={c.themeDesc}
+          control={
+            <ToggleGroup type="single" variant="outline" size="sm" defaultValue="system">
+              <ToggleGroupItem value="system">{c.system}</ToggleGroupItem>
+              <ToggleGroupItem value="light">{c.light}</ToggleGroupItem>
+              <ToggleGroupItem value="dark">{c.dark}</ToggleGroupItem>
+            </ToggleGroup>
+          }
+        />
+        <SettingsRow
+          label={c.closeToTray}
+          description={c.closeToTrayDesc}
+          htmlFor="kit-tray"
+          control={<Switch id="kit-tray" defaultChecked />}
+        />
+        <SettingsRow label={c.name} htmlFor="kit-name-2" stacked control={<Input id="kit-name-2" placeholder={c.namePh} />} />
+        <SettingsRow label={c.disabled} description={c.closeToTrayDesc} disabled control={<Switch disabled />} />
+      </SettingsSection>
+      <SettingsDetails title={c.closeToTray}>
+        <SettingsRow flush label={c.closeToTray} description={c.closeToTrayDesc} control={<Switch aria-label={c.closeToTray} />} />
+      </SettingsDetails>
+    </div>
   );
 }
 

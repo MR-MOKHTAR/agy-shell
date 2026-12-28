@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalCatalog, LocalModelInfo } from "./api";
 import { DEFAULT_STT_SETTINGS, LOCAL_MODEL_LABELS } from "./catalog";
 import { needsLocalEngine, pickLocalModel } from "./local";
+import { localIssue } from "./setup";
 
 const model = (id: string, family: string, installed: boolean): LocalModelInfo => ({
   id,
@@ -42,5 +43,18 @@ describe("local model choice", () => {
 
   it("names the TinyASR models", () => {
     for (const id of ["tinyasr-fa", "tinyasr-ar", "tinyasr-en-fa"]) expect(LOCAL_MODEL_LABELS[id]).toContain("TinyASR");
+  });
+});
+
+describe("offline setup guidance", () => {
+  it("asks for the selected download before any engine and never silently changes a pinned choice", () => {
+    const settings = { ...DEFAULT_STT_SETTINGS, localModel: "tinyasr-fa", localModelPinned: true };
+    const data = catalog([model("whisper", "whisper", true), model("tinyasr-fa", "tinyasr", false)]);
+    expect(pickLocalModel(data, settings)).toBeNull();
+    expect(localIssue(data, settings)).toBe("model_missing");
+    data.models[1].installed = true;
+    expect(localIssue(data, settings)).toBeNull();
+    expect(localIssue(data, { ...settings, localModel: "whisper" })).toBe("engine_missing");
+    expect(localIssue({ ...data, supported: false }, settings)).toBe("unsupported");
   });
 });

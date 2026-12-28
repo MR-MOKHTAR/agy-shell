@@ -28,6 +28,8 @@ interface LocalSttState {
   remove: (kind: "engine" | "model", id: string) => Promise<void>;
 }
 
+let catalogRequest = 0;
+
 export const useLocalStt = create<LocalSttState>((set, get) => ({
   catalog: null,
   loading: false,
@@ -35,11 +37,13 @@ export const useLocalStt = create<LocalSttState>((set, get) => ({
   download: null,
 
   refresh: async () => {
+    const request = ++catalogRequest;
     set({ loading: true, error: null });
     try {
-      set({ catalog: await localCatalog(), loading: false });
+      const catalog = await localCatalog();
+      if (request === catalogRequest) set({ catalog, loading: false });
     } catch (e) {
-      set({ loading: false, error: String(e) });
+      if (request === catalogRequest) set({ loading: false, error: String(e) });
     }
   },
 

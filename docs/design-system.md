@@ -89,7 +89,7 @@ Avoid half steps (`gap-1.5`, `py-2.5`) in feature code.
 
 ## Theme
 
-- System / Light / Dark, chosen in Settings → Appearance and saved between launches (`settings.theme` in the store).
+- System / Light / Dark, chosen in Settings → General → Appearance and saved between launches (`settings.theme` in the store).
 - `src/lib/theme.ts` sets the `.dark` class on `<html>` and calls `getCurrentWindow().setTheme()` so the native window follows.
 - Dark mode uses the `.dark` class (`@custom-variant dark`), never `prefers-color-scheme` in components.
 
@@ -114,6 +114,7 @@ App components (`src/components/app`):
 | `PageHeader`, `PageBody` | Page title, description, actions; padded page body |
 | `EmptyState`, `ErrorState`, `LoadingState` | The three non-data states of any data view |
 | `SettingsSection`, `SettingsRow` | Settings layout: label + description + control. The row is container-aware: side by side when the section is wide, stacked when it is narrow. `stacked` always stacks (wide controls such as a textarea), `flush` drops the row padding inside a card that already has it |
+| `SettingsDetails` | Expandable group for secondary settings. Set `defaultOpen` to show existing overrides. |
 | `StatusBadge` | success / warning / info / error / neutral pill with icon |
 | `TaskCard` | A long-running task with progress, status and actions |
 | `IconButton` | Icon-only button that always has a tooltip and aria-label |
@@ -128,7 +129,9 @@ App components (`src/components/app`):
 | `VariableChip` | A `{{variable}}` button with a tooltip that inserts it into a prompt |
 | `SwatchPicker` | A radio group of colour swatches (group colours) |
 
-Settings is a page inside the shell, not a modal: `settings/SettingsPage.tsx` replaces the chat while `settingsOpen` is true, with its own section list. Esc or Back returns to the chat; picking a chat or starting a new one closes it.
+Settings replaces the chat while `settingsOpen` is true. Esc or Back returns to the chat. Selecting a chat or starting one also closes Settings.
+
+The sidebar groups related destinations. Models & providers contains Text & chat, Transcription and the agy connection. Selecting a transcription provider sets the default. Its arrow opens the provider’s settings independently. Recording has its own page. General contains Appearance, Documents and Advanced. The Updates link sits next to the version in the sidebar footer. Use `openSettings(tab)` for direct links to a specific panel.
 
 Utilities in `styles/base.css` and `styles/motion.css`: `no-scrollbar`, `scrollbar-thin`, `scroll-gutter-stable`, `bidi-isolate`, `expand-rows` (open and close a block by its grid row; set `data-open`), `quota-ring-arc`.
 

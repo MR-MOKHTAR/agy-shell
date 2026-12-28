@@ -8,6 +8,7 @@ import { createDebouncedStorage } from "./persistStorage";
 import { isLongText, joinComposerText, type TextPaste } from "./pastes";
 import { evictSessions, slimSessionsForStorage } from "./sessions";
 import { DEFAULT_STT_SETTINGS, normalizeSttSettings, type SttSettings } from "./stt/catalog";
+import type { SetupTarget } from "./stt/setup";
 import type { SttProgress } from "./stt/types";
 import {
   DEFAULT_PREAMBLE,
@@ -24,6 +25,8 @@ export type GroupColor = "indigo" | "emerald" | "amber" | "rose" | "sky" | "viol
 export type SettingsTab =
   | "model"
   | "stt"
+  | "record"
+  | "export"
   | "agy"
   | "appearance"
   | "prompts"
@@ -146,6 +149,7 @@ export interface ChatMessage {
   sttEngine?: "gemini" | "groq" | "cohere" | "local";
   /** What that engine is doing now, while the answer runs. */
   sttProgress?: SttProgress;
+  sttErrorCode?: string;
   /** A caution shown under a finished answer (e.g. a transcript that may be incomplete). */
   notice?: string;
   /** "info" draws the notice as a quiet note instead of a warning. */
@@ -249,6 +253,7 @@ interface AppState {
   settingsRailOpen: boolean;
   settingsOpen: boolean;
   settingsTab: SettingsTab;
+  setupTarget: SetupTarget | null;
   editingTaskId: string | null;
   dragging: boolean;
   /** Answers being written, by chat id (see {@link runIn}, {@link activeRun}, {@link anyRun}). */
@@ -280,7 +285,7 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   /** Opens Settings on `tab`, or on the section used last when no tab is given. */
-  openSettings: (tab?: SettingsTab, taskId?: string | null) => void;
+  openSettings: (tab?: SettingsTab, taskId?: string | null, target?: SetupTarget) => void;
   /** Closes Settings, after asking about unsaved changes. */
   closeSettings: () => void;
   /** Switches the Settings section, after asking about unsaved changes. */
@@ -388,6 +393,7 @@ export const useApp = create<AppState>()(
       settingsRailOpen: false,
       settingsOpen: false,
       settingsTab: "model",
+      setupTarget: null,
       editingTaskId: null,
       dragging: false,
       runs: {},
@@ -477,13 +483,14 @@ export const useApp = create<AppState>()(
       setSidebarOpen: (open) => set(isSettingsRail(get()) ? { settingsRailOpen: open } : { sidebarOpen: open }),
       toggleSidebar: () =>
         set((s) => (isSettingsRail(s) ? { settingsRailOpen: !s.settingsRailOpen } : { sidebarOpen: !s.sidebarOpen })),
-      openSettings: (tab, taskId = null) => {
+      openSettings: (tab, taskId = null, target) => {
         const s = get();
         const next = tab ?? s.settingsTab;
         const apply = () =>
           set({
             settingsOpen: true,
             settingsTab: next,
+            setupTarget: target ?? null,
             editingTaskId: taskId,
             ...(s.settingsOpen ? {} : { settingsRailOpen: false }),
           });
@@ -498,7 +505,7 @@ export const useApp = create<AppState>()(
 
       setSettingsTab: (tab) => {
         if (get().settingsTab === tab) return;
-        runGuarded(() => set({ settingsTab: tab }));
+        runGuarded(() => set({ settingsTab: tab, setupTarget: null }));
       },
 
       newChat: () =>

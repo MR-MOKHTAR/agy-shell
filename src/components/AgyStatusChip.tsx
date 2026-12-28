@@ -99,7 +99,7 @@ function useQuotaData(now: number) {
   const requestLogout = useAgyStatus((s) => s.requestLogout);
   const probeAccountPlan = useAgyStatus((s) => s.probeAccountPlan);
   const models = useAgyStatus((s) => s.models);
-  const quota = useAgyStatus((s) => s.quota);
+  const quota = useAgyStatus((s) => s.apiKeyMode ? null : s.quota);
   const quotaLoading = useAgyStatus((s) => s.quotaLoading);
   const quotaError = useAgyStatus((s) => s.quotaError);
   const quotaUpdatedAt = useAgyStatus((s) => s.quotaUpdatedAt);
@@ -118,7 +118,7 @@ function useQuotaData(now: number) {
     );
   }, [quota, resolved.displayFamily, resolved.cliModel]);
 
-  const activeGroup = matchedGroup ?? quota?.groups[0];
+  const activeGroup = matchedGroup ?? (quota?.groups.length === 1 ? quota.groups[0] : undefined);
   const activeSummary = useMemo(
     () => (activeGroup ? groupRemaining(activeGroup) : null),
     [activeGroup],

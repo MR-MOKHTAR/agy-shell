@@ -15,8 +15,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { fa } from "@/lib/rtl";
 import { focusInput, updateSttSettings, useApp, activeRun } from "@/lib/store";
-import { needsLocalEngine, pickLocalEngine, pickLocalModel } from "@/lib/stt/local";
+import { needsLocalEngine, pickLocalEngine, selectedLocalModel } from "@/lib/stt/local";
 import { COHERE_MODELS, GEMINI_MODELS, GROQ_MODELS, LOCAL_ENGINE_LABELS, LOCAL_MODEL_LABELS } from "@/lib/stt/catalog";
+import { sttAvailable } from "@/lib/stt/api";
+import { setupAction } from "@/lib/stt/setup";
 import { useLocalStt } from "@/lib/stt/localStore";
 import { cn } from "@/lib/utils";
 
@@ -31,23 +33,23 @@ export const SttModelPicker = memo(function SttModelPicker() {
   const stt = useApp((s) => s.settings.stt);
   const busy = useApp((s) => !!activeRun(s));
   const openSettings = useApp((s) => s.openSettings);
-  const settingsOpen = useApp((s) => s.settingsOpen);
+  const error = useLocalStt((s) => s.error);
   const catalog = useLocalStt((s) => s.catalog);
   const [open, setOpen] = useState(false);
   const engine = stt.engine;
 
   // The local list needs the catalog; settings may have just downloaded a model.
   useEffect(() => {
-    if (engine === "local") void useLocalStt.getState().refresh();
-  }, [engine, open, settingsOpen]);
+    if (open && engine === "local" && sttAvailable) void useLocalStt.getState().refresh();
+  }, [engine, open]);
 
   if (engine === "agy") return null;
 
   const geminiChoice = GEMINI_MODELS.find((m) => m.id === stt.geminiModel);
-  const installedModels = catalog?.models.filter((m) => m.installed) ?? [];
   const installedEngines = catalog?.engines.filter((e) => e.installed) ?? [];
-  const pickedModel = catalog ? pickLocalModel(catalog, stt) : null;
-  const localModel = pickedModel?.id;
+  const selected = catalog && selectedLocalModel(catalog, stt);
+  const pickedModel = selected?.installed ? selected : null;
+  const localModel = selected?.id;
   const localEngine = catalog ? pickLocalEngine(catalog, stt) : null;
 
   const label =
@@ -60,7 +62,7 @@ export const SttModelPicker = memo(function SttModelPicker() {
           : localModel
             ? (LOCAL_MODEL_LABELS[localModel] ?? localModel)
             : t("stt.modelPicker.noModel");
-  const ready = engine === "groq" || engine === "cohere" || (engine === "gemini" ? !!geminiChoice : !!localModel);
+  const ready = engine === "groq" || engine === "cohere" || (engine === "gemini" ? !!geminiChoice : !!pickedModel);
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -126,19 +128,18 @@ export const SttModelPicker = memo(function SttModelPicker() {
         )}
 
         {engine === "local" &&
-          (!catalog ? (
-            <p className="px-2 py-2 text-xs text-muted-foreground">{t("stt.local.loading")}</p>
-          ) : !installedModels.length ? (
-            <DropdownMenuItem onSelect={() => openSettings("stt")}>
-              <Download />
-              {t("stt.modelPicker.downloadModel")}
-            </DropdownMenuItem>
+          (!catalog?.supported ? (
+            <p className="px-2 py-2 text-xs text-muted-foreground">
+              {!sttAvailable ? t("stt.desktopOnly") : error ? t("stt.picker.missing.unavailable") :
+                catalog ? t("stt.local.unsupported") : t("stt.local.loading")}
+            </p>
           ) : (
             <>
-              <DropdownMenuRadioGroup value={localModel ?? ""} onValueChange={(v) => updateSttSettings({ localModel: v })}>
-                {installedModels.map((m) => (
+              <DropdownMenuRadioGroup value={localModel ?? ""} onValueChange={(v) => updateSttSettings({ localModel: v, localModelPinned: true })}>
+                {catalog.models.map((m) => (
                   <DropdownMenuRadioItem key={m.id} value={m.id}>
                     <bdi dir="ltr">{LOCAL_MODEL_LABELS[m.id] ?? m.id}</bdi>
+                    {!m.installed && <Download className="ms-auto size-4" aria-label={t("stt.local.download")} />}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -167,9 +168,9 @@ export const SttModelPicker = memo(function SttModelPicker() {
                 </>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => openSettings("stt")}>
+              <DropdownMenuItem onSelect={setupAction("local", "model_missing").onClick}>
                 <Download />
-                {t("stt.modelPicker.moreModels")}
+                {pickedModel ? t("stt.modelPicker.moreModels") : t("stt.modelPicker.downloadModel")}
               </DropdownMenuItem>
             </>
           ))}

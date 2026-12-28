@@ -12,7 +12,6 @@ import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { AgySetupCard } from "@/components/AgySetupCard";
-import { PageHeader } from "@/components/settings/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,7 +47,8 @@ function MaybeDisabledTooltip({
   );
 }
 
-export function AgyTab({ open }: { open: boolean }) {
+export function AgyTab() {
+  const open = useApp((s) => s.settingsOpen);
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
   const running = useApp(anyRun);
@@ -112,13 +112,8 @@ export function AgyTab({ open }: { open: boolean }) {
 
   return (
     <div className="flex flex-col gap-section">
-      <PageHeader
-        title={<Trans i18nKey="settings.agy.title" components={{ agy: <bdi dir="ltr" /> }} />}
-        hint={<Trans i18nKey="settings.agy.hint" components={{ agy: <bdi dir="ltr" /> }} />}
-      />
-
       {/* Setup / Sign-in action card */}
-      {inTauri && !checking && info && !ok && <AgySetupCard mode="install" variant="settings" />}
+      {inTauri && !checking && info && !info.path && !ok && <AgySetupCard mode="install" variant="settings" />}
       {!checking && notSignedIn && <AgySetupCard mode="login" variant="settings" />}
 
       {/* Live detection status card */}

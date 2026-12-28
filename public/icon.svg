@@ -1,13 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
-  <!-- Brand teal tile: the primary token, oklch(0.52 0.1 182), flat because the design system has no gradients -->
-  <rect x="64" y="64" width="896" height="896" rx="224" fill="#007A6D" />
-
-  <!-- Speech turning into text: the bars of a sound wave, then lines of writing. White is primary-foreground;
-       the tall bar is the dark theme's primary token, oklch(0.75 0.12 180) -->
-  <rect x="201" y="392" width="76" height="240" rx="38" fill="#FFFFFF" />
-  <rect x="317" y="242" width="76" height="540" rx="38" fill="#3DC6B1" />
-  <rect x="433" y="342" width="76" height="340" rx="38" fill="#FFFFFF" />
-  <rect x="573" y="354" width="250" height="76" rx="38" fill="#FFFFFF" />
-  <rect x="573" y="474" width="250" height="76" rx="38" fill="#FFFFFF" />
-  <rect x="573" y="594" width="150" height="76" rx="38" fill="#FFFFFF" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+  <title>Scribely Studio</title>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#007A6D"/>
+  <path id="arc" fill="#fff" d="M48 68C36 65 29 57 29 46C29 32 40 24 54 24H90a7 7 0 0 1 0 14H54C47 38 43 41 43 47Q43 52 48 54Z"/>
+  <use href="#arc" transform="rotate(180 64 64)"/>
+  <path d="M54 60v8m10-16v24m10-16v8" fill="none" stroke="#73F2D6" stroke-width="6.5" stroke-linecap="round"/>
 </svg>

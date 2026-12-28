@@ -8,10 +8,17 @@ import { LOCAL_MODEL_LABELS, type SttSettings } from "./catalog";
 import { localCancel, localCatalog, localRun, type LocalCatalog, type LocalModelInfo, type Prepared } from "./api";
 import { SttError, type SttProgress, type SttResult, type SttRunControl } from "./types";
 
-/** The model to run: the chosen one if installed, otherwise the first installed one. */
+/** Include a pending download in pickers, but keep the legacy automatic choice for older settings. */
+export function selectedLocalModel(catalog: LocalCatalog, settings: SttSettings): LocalModelInfo | null {
+  const chosen = catalog.models.find((m) => m.id === settings.localModel);
+  if (settings.localModelPinned || chosen?.installed) return chosen ?? null;
+  return catalog.models.find((m) => m.installed) ?? null;
+}
+
+/** Never run a different model while the explicitly selected one awaits download. */
 export function pickLocalModel(catalog: LocalCatalog, settings: SttSettings): LocalModelInfo | null {
-  const installed = catalog.models.filter((m) => m.installed);
-  return installed.find((m) => m.id === settings.localModel) ?? installed[0] ?? null;
+  const model = selectedLocalModel(catalog, settings);
+  return model?.installed ? model : null;
 }
 
 /** TinyASR models run inside the app; every other model needs a CrispASR build. */
@@ -43,8 +50,8 @@ export async function runLocal({ prepared, settings, control, runId, onProgress 
   if (!catalog?.supported) throw new SttError("local_unsupported");
   const model = pickLocalModel(catalog, settings);
   const engine = pickLocalEngine(catalog, settings);
-  if (!engine && (!model || needsLocalEngine(model))) throw new SttError("engine_missing");
   if (!model) throw new SttError("model_missing");
+  if (!engine && needsLocalEngine(model)) throw new SttError("engine_missing");
   const label = LOCAL_MODEL_LABELS[model.id] ?? model.id;
 
   const texts: string[] = [];

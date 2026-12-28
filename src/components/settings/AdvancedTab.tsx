@@ -1,42 +1,33 @@
-import { SettingsRow } from "@/components/app/Settings";
-import { FolderOpen, Info, Power, RotateCcw, TriangleAlert } from "lucide-react";
+import { SettingsDetails, SettingsRow } from "@/components/app/Settings";
+import { FolderOpen, Info, RotateCcw, TriangleAlert } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { MODES, NONE, PageHeader } from "@/components/settings/shared";
+import { MODES, NONE } from "@/components/settings/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { isRtlLang } from "@/i18n";
-import { inTauri } from "@/lib/agy";
 import { pickDirectory } from "@/lib/io";
 import { useApp } from "@/lib/store";
 import { DEFAULT_PREAMBLE } from "@/lib/tasks";
-import { quitApp } from "@/lib/tray";
 
 export function AdvancedTab() {
-  const { t, i18n } = useTranslation();
-  const isRtl = isRtlLang(i18n.language);
+  const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
   const updateSettings = useApp((s) => s.updateSettings);
 
   return (
-    <div className="flex flex-col gap-section">
-      <PageHeader
-        title={t("settings.advanced.title")}
-        hint={<Trans i18nKey="settings.advanced.hint" components={{ agy: <bdi dir="ltr" /> }} />}
-      />
-
+    <div className="flex flex-col gap-4">
       {/* Notice for non-programmers */}
       <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-2 text-sm text-muted-foreground">
         <Info className="size-4 shrink-0 text-primary" />
         <span>{t("settings.advanced.notice")}</span>
       </div>
 
-      {/* Execution & custom model settings */}
+      {/* Execution settings */}
       <div className="panel divide-y divide-border px-card">
         <SettingsRow
           flush
@@ -139,127 +130,55 @@ export function AdvancedTab() {
             </>
           }
         />
-
-        <SettingsRow
-          flush
-          stacked
-          label={t("settings.advanced.customModel.label")}
-          htmlFor="settings-custom-model"
-          description={t("settings.advanced.customModel.hint")}
-          control={
-            <>
-              <Input
-                id="settings-custom-model"
-                dir={settings.model ? "ltr" : isRtl ? "rtl" : "ltr"}
-                className="w-full max-w-xl font-mono text-xs placeholder:font-sans"
-                placeholder={t("settings.advanced.customModel.placeholder")}
-                value={settings.model}
-                onChange={(e) => updateSettings({ model: e.target.value.trim() })}
-              />
-            </>
-          }
-        />
       </div>
 
-      {/* Extra CLI arguments card */}
-      <div className="panel flex flex-col gap-2 p-card">
-        <div>
-          <Label htmlFor="settings-extra-args" className="text-sm">
-            {t("settings.advanced.extraArgs.label")}
-          </Label>
-          <p className="mt-1 text-sm text-muted-foreground">
+      <SettingsDetails title={t("settings.advanced.extraArgs.label")} defaultOpen={!!settings.extraArgs}>
+        <div className="flex flex-col gap-2 py-3">
+          <label htmlFor="settings-extra-args" className="text-sm text-muted-foreground">
             <Trans i18nKey="settings.advanced.extraArgs.hint" components={{ agy: <bdi dir="ltr" /> }} />
-          </p>
+          </label>
+          <Textarea
+            id="settings-extra-args"
+            dir="ltr"
+            rows={3}
+            placeholder={"--sandbox\n--agent\nmy-agent"}
+            value={settings.extraArgs}
+            onChange={(e) => updateSettings({ extraArgs: e.target.value })}
+            className="min-h-20 font-mono text-xs"
+          />
         </div>
-        <textarea
-          id="settings-extra-args"
-          dir="ltr"
-          rows={3}
-          placeholder={"--sandbox\n--agent\nmy-agent"}
-          value={settings.extraArgs}
-          onChange={(e) => updateSettings({ extraArgs: e.target.value })}
-          className="min-h-20 w-full resize-y rounded-lg border border-input bg-background p-2 font-mono text-xs leading-6 outline-none placeholder:font-sans placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </div>
+      </SettingsDetails>
 
-      {/* Global preamble card */}
-      <div className="panel flex flex-col gap-2 p-card">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <Label htmlFor="settings-preamble" className="text-sm">
-              {t("settings.advanced.preamble.label")}
-            </Label>
-            <p className="mt-1 text-sm text-muted-foreground">
+      <SettingsDetails title={t("settings.advanced.preamble.label")} defaultOpen={settings.preamble !== DEFAULT_PREAMBLE}>
+        <div className="flex flex-col gap-2 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="settings-preamble" className="text-sm text-muted-foreground">
               {t("settings.advanced.preamble.hint")}
-            </p>
+            </label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={settings.preamble === DEFAULT_PREAMBLE}
+              onClick={() => {
+                updateSettings({ preamble: DEFAULT_PREAMBLE });
+                toast.success(t("settings.advanced.preamble.resetToast"));
+              }}
+            >
+              <RotateCcw data-icon="inline-start" />
+              {t("common.default")}
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={settings.preamble === DEFAULT_PREAMBLE}
-            onClick={() => {
-              updateSettings({ preamble: DEFAULT_PREAMBLE });
-              toast.success(t("settings.advanced.preamble.resetToast"));
-            }}
-          >
-            <RotateCcw data-icon="inline-start" />
-            {t("common.default")}
-          </Button>
-        </div>
-        <textarea
-          id="settings-preamble"
-          dir="auto"
-          rows={4}
-          value={settings.preamble}
-          onChange={(e) => updateSettings({ preamble: e.target.value })}
-          className="min-h-24 w-full resize-y rounded-lg border border-input bg-background p-3 text-xs leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </div>
-
-      {/* Window behavior card */}
-      <div className="panel px-card pt-card pb-1">
-        <div className="pb-2">
-          <div className="text-sm font-medium">{t("settings.advanced.windowBehavior.title")}</div>
-          <div className="mt-1 text-sm text-muted-foreground">{t("settings.advanced.windowBehavior.hint")}</div>
-        </div>
-        <div className="divide-y divide-border border-t border-border">
-          <SettingsRow
-            flush
-            label={t("settings.advanced.windowBehavior.closeToTray.label")}
-            htmlFor="settings-close-to-tray"
-            description={t("settings.advanced.windowBehavior.closeToTray.hint")}
-            control={
-              <>
-                <Switch
-                  id="settings-close-to-tray"
-                  checked={settings.closeToTray}
-                  onCheckedChange={(v) => updateSettings({ closeToTray: v })}
-                />
-              </>
-            }
-          />
-          <SettingsRow
-            flush
-            label={t("settings.advanced.windowBehavior.quit.label")}
-            description={t("settings.advanced.windowBehavior.quit.hint")}
-            control={
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!inTauri}
-                  onClick={() => void quitApp()}
-                >
-                  <Power data-icon="inline-start" />
-                  <Trans i18nKey="settings.advanced.windowBehavior.quit.button" components={{ brand: <bdi dir="ltr" /> }} />
-                </Button>
-              </>
-            }
+          <Textarea
+            id="settings-preamble"
+            dir="auto"
+            rows={4}
+            value={settings.preamble}
+            onChange={(e) => updateSettings({ preamble: e.target.value })}
+            className="min-h-24 text-xs leading-6"
           />
         </div>
-      </div>
+      </SettingsDetails>
 
       {/* LAST: Visually distinct destructive warning card for skipPermissions */}
       <label

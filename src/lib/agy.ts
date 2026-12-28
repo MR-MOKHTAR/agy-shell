@@ -32,6 +32,9 @@ import {
   type SttResult,
   type SttRunControl,
 } from "./stt";
+import { agyConnectionIssue } from "./agyReadiness";
+import { useLocalStt } from "./stt/localStore";
+import { keyIssue, localIssue, refreshKeys, setupAction, setupMessage, type SttMissing } from "./stt/setup";
 import { liveRecordingReady, transcribeRecordingLive } from "./stt/gemini";
 import {
   clock,
@@ -542,10 +545,48 @@ async function executeTurn({
   // (A live recording's turn must start at once; its words never go to agy.)
   // The lock is taken before the first await, so a second send can't start alongside this one.
   // Everything from the end of this block to the run being recorded is synchronous.
+  const before = useApp.getState();
+  const stt = before.settings.stt;
+  const sttEngine = task.input === "audio" && file && !quickAction && stt.engine !== "agy" ? stt.engine : null;
   const needsSkill = !live && usesBookishSkill(task);
   let skillDir: string | null = null;
   startLocks.add(lockKey);
   try {
+    if (!sttEngine) {
+      const status = useAgyStatus.getState();
+      const issue = agyConnectionIssue(status);
+      if (issue) {
+        toast.warning(i18n.t(`readiness.${issue}`), {
+          action: issue === "broken"
+            ? { label: i18n.t("settings.panels.agy"), onClick: () => before.openSettings("agy") }
+            : { label: i18n.t(issue === "install" ? "readiness.installAction" : "setup.actions.connectAccount"),
+                onClick: () => status.openSetupDialog(issue) },
+        });
+        return false;
+      }
+    } else if (!live) {
+      // Check before creating a chat, trimming a retry, clearing the draft or preparing audio.
+      let issue: SttMissing | null;
+      if (sttEngine === "local") {
+        await useLocalStt.getState().refresh();
+        const { catalog, error } = useLocalStt.getState();
+        issue = catalog && !error ? localIssue(catalog, stt) : "unavailable";
+      } else {
+        const keys = await refreshKeys();
+        issue = keys ? keyIssue(sttEngine, keys, stt) : "unavailable";
+      }
+      const current = useApp.getState();
+      if (current.settings.stt !== stt || current.activeSessionId !== before.activeSessionId ||
+          current.taskId !== before.taskId || current.file !== before.file || current.text !== before.text ||
+          current.pastes !== before.pastes || runIn(current, sessionId)) return false;
+      // Gemini deliberately retries previously rejected keys. Daily counts are advisory.
+      if (issue && issue !== "quota" && !(issue === "rejected" && sttEngine === "gemini")) {
+        toast.warning(setupMessage(sttEngine, issue, stt), {
+          action: issue === "unavailable" ? undefined : setupAction(sttEngine, issue),
+        });
+        return false;
+      }
+    }
     if (needsSkill) {
       skillDir = useAgyStatus.getState().skillsDir;
       if (!skillDir) {
@@ -567,9 +608,10 @@ async function executeTurn({
   const existingSession = sessionId ? st.sessions.find((x) => x.id === sessionId) : undefined;
   const targetSessionId = existingSession ? existingSession.id : crypto.randomUUID();
   const existingConvId = fresh ? undefined : existingSession?.conversationId;
-  const earlier = existingSession
-    ? existingSession.messages.filter((m) => m.id !== reuseUserMsgId)
-    : [];
+  const messages = existingSession?.messages ?? [];
+  const retryIndex = reuseUserMsgId ? messages.findIndex((m) => m.id === reuseUserMsgId) : -1;
+  if (reuseUserMsgId && retryIndex < 0) return false;
+  const earlier = retryIndex >= 0 ? messages.slice(0, retryIndex) : messages;
   const turnContext =
     context ?? (!fresh && !existingConvId && earlier.length > 0 ? buildChatContext(earlier) : undefined);
 
@@ -586,9 +628,6 @@ async function executeTurn({
   });
 
   const resolved = resolveTaskModel(task, st.settings, cachedModels);
-  // An audio task can be sent to Gemini, Groq or the local engine instead of agy.
-  const sttEngine =
-    task.input === "audio" && file && !quickAction && st.settings.stt.engine !== "agy" ? st.settings.stt.engine : null;
   const model = sttEngine ? sttModelLabel(sttEngine, st.settings.stt) : resolved.cliModel;
   const effort = sttEngine ? undefined : resolved.cliEffort;
 
@@ -625,12 +664,9 @@ async function executeTurn({
   };
 
   if (existingSession) {
-    const baseMessages = reuseUserMsgId
-      ? existingSession.messages.filter((m) => m.id !== reuseUserMsgId)
-      : existingSession.messages;
     st.patchSession(targetSessionId, () => ({
       updatedAt: now,
-      messages: [...baseMessages, userMsg, assistantMsg],
+      messages: [...earlier, userMsg, assistantMsg],
     }));
   } else {
     const newSession: ChatSession = {
@@ -738,7 +774,7 @@ async function executeTurn({
     sttRuns.set(runId, control);
     try {
       const sttArgs = {
-        settings: useApp.getState().settings.stt,
+        settings: stt,
         runId,
         control,
         onProgress: (p: SttProgress) => {
@@ -784,7 +820,10 @@ async function executeTurn({
             : noSpeech(),
         );
       } else {
-        finish("error", { sttProgress: undefined, error: sttErrorText(e) });
+        finish("error", {
+          sttProgress: undefined, error: sttErrorText(e),
+          sttErrorCode: e instanceof SttError ? e.code : undefined,
+        });
       }
     } finally {
       sttRuns.delete(runId);
@@ -1229,11 +1268,6 @@ export async function retryMessage(sessionId: string, assistantMessageId: string
     toast.info(i18n.t("stt.record.stillRecording"));
     return;
   }
-
-  // Trim from the retried assistant message onwards, keeping the user message via reuseUserMsgId.
-  st.patchSession(sessionId, () => ({
-    messages: sess.messages.slice(0, idx),
-  }));
 
   await executeTurn({
     task,

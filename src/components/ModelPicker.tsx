@@ -14,9 +14,11 @@ export const effortLabel = effortLabelFa;
  * Reads and persists per-task / global defaults in `useApp`.
  */
 export const ModelPicker = memo(function ModelPicker({
-  variant = "chip",
+  variant = "chip", open, onOpenChange,
 }: {
   variant?: "chip" | "plain";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -79,6 +81,8 @@ export const ModelPicker = memo(function ModelPicker({
 
   return (
     <ModelSelect
+      open={open}
+      onOpenChange={onOpenChange}
       taskId={task?.id}
       value={value}
       onChange={handleChange}

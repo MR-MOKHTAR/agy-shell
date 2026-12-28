@@ -1,6 +1,8 @@
-import { OptionRow } from "@/components/app/OptionRow";
+import { AgyNotice, SttNotice } from "@/components/ProviderNotice";
+import { refreshKeys, useSttSetup } from "@/hooks/use-stt-setup";
+import { ENGINE_ICON } from "@/components/sttEngineIcons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { SettingsRow } from "@/components/app/Settings";
+import { SettingsDetails, SettingsRow } from "@/components/app/Settings";
 import {
   AlertTriangle,
   ArrowDown,
@@ -31,7 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { pickDirectory } from "@/lib/io";
 import { fa, formatSize } from "@/lib/rtl";
 import { updateSttSettings, useApp } from "@/lib/store";
@@ -39,7 +41,6 @@ import {
   addKey,
   type CudaProblem,
   cudaProblem,
-  listKeys,
   type KeyList,
   type KeyMeta,
   type KeyProvider,
@@ -67,7 +68,7 @@ import {
   type SttEngine,
   STT_ENGINES,
 } from "@/lib/stt/catalog";
-import { needsLocalEngine, pickLocalModel } from "@/lib/stt/local";
+import { needsLocalEngine, selectedLocalModel } from "@/lib/stt/local";
 import { useLocalStt } from "@/lib/stt/localStore";
 import {
   cleanRecordings,
@@ -81,20 +82,10 @@ import { keyRejectionText } from "@/lib/stt/keyRejection";
 import { clearInvalid, clearKey, markInvalid, resetUsage, useSttUsage } from "@/lib/stt/usage";
 import { cn } from "@/lib/utils";
 
-/** Keys are shared by every part of the tab, so one hook loads them and hands out a reload. */
-function useKeys() {
-  const [keys, setKeys] = useState<KeyList>({ groq: [], gemini: [], cohere: [] });
-  const reload = useCallback(async () => {
-    try {
-      setKeys(await listKeys());
-    } catch (e) {
-      toast.error(String(e));
-    }
-  }, []);
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-  return { keys, reload };
+const EMPTY_KEYS: KeyList = { gemini: [], groq: [], cohere: [] };
+
+async function reloadKeys() {
+  await refreshKeys();
 }
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
@@ -272,11 +263,13 @@ function KeysCard({
             dir="auto"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
+            aria-label={t("stt.keys.labelPlaceholder")}
             placeholder={t("stt.keys.labelPlaceholder")}
             className="w-full @xl:w-40"
             maxLength={40}
           />
           <Input
+            id="stt-key"
             value={secret}
             onChange={(e) => setSecret(e.target.value)}
             onKeyDown={(e) => {
@@ -286,6 +279,7 @@ function KeysCard({
             autoComplete="off"
             spellCheck={false}
             dir="ltr"
+            aria-label={t("stt.keys.keyPlaceholder")}
             placeholder={t("stt.keys.keyPlaceholder")}
             className="min-w-0 flex-1 font-mono placeholder:font-sans"
           />
@@ -319,44 +313,39 @@ function GeminiModels({ keyCount }: { keyCount: number }) {
 
   return (
     <>
-      <div role="radiogroup" aria-label={t("stt.gemini.modelsTitle")} className="flex flex-col py-1">
-        {GEMINI_MODELS.map((def) => {
-          const on = def.id === chosen;
-          const cap = def.dailyLimit * Math.max(keyCount, 1);
-          return (
-            <OptionRow
-              key={def.id}
-              selected={on}
-              onClick={() => updateSttSettings({ geminiModel: def.id })}
-              className="justify-start gap-3 rounded-lg py-2"
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "grid size-4 shrink-0 place-items-center rounded-full border",
-                  on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
-                )}
-              >
-                {on && <Check className="size-3" strokeWidth={3} />}
-              </span>
-              <div className="min-w-0 flex-1">
-                <bdi dir="ltr" className={cn("text-sm", on && "font-medium")}>
-                  {def.label}
-                </bdi>
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {t(`stt.gemini.group.${def.group}`)} ·{" "}
-                  {def.api === "live" ? t("stt.gemini.liveNote") : t("stt.gemini.perDay", { n: fa(def.dailyLimit) })} ·{" "}
-                  <span className="tabular-nums">
-                    {def.api === "live"
-                      ? t("stt.gemini.sessionsToday", { used: fa(usedToday(def.id)) })
-                      : t("stt.gemini.usedToday", { used: fa(usedToday(def.id)), cap: fa(cap) })}
-                  </span>
-                </p>
-              </div>
-            </OptionRow>
-          );
-        })}
-      </div>
+      <SettingsRow
+        flush
+        label={t("stt.gemini.modelsTitle")}
+        htmlFor="gemini-model"
+        control={
+          <Select value={chosen} onValueChange={(id) => updateSttSettings({ geminiModel: id })}>
+            <SelectTrigger id="gemini-model" className="max-w-full">
+              <SelectValue>
+                <bdi dir="ltr">{geminiModel(chosen)?.label ?? t("stt.modelPicker.noneOn")}</bdi>
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent position="popper">
+              {GEMINI_MODELS.map((def) => {
+                const cap = def.dailyLimit * Math.max(keyCount, 1);
+                return (
+                  <SelectItem key={def.id} value={def.id} textValue={def.label}>
+                    <span className="flex flex-col gap-1">
+                      <bdi dir="ltr">{def.label}</bdi>
+                      <span className="text-xs whitespace-normal text-muted-foreground tabular-nums">
+                        {t(`stt.gemini.group.${def.group}`)} ·{" "}
+                        {def.api === "live" ? t("stt.gemini.liveNote") : t("stt.gemini.perDay", { n: fa(def.dailyLimit) })} ·{" "}
+                        {def.api === "live"
+                          ? t("stt.gemini.sessionsToday", { used: fa(usedToday(def.id)) })
+                          : t("stt.gemini.usedToday", { used: fa(usedToday(def.id)), cap: fa(cap) })}
+                      </span>
+                    </span>
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+        }
+      />
       <div className="flex flex-wrap items-center justify-between gap-2 py-3">
         <p className="text-sm text-muted-foreground">
           {t("stt.gemini.resetNote", { day: fa(day) })}
@@ -527,10 +516,11 @@ function GroqOptions() {
       <SettingsRow
         flush
         label={t("stt.groq.model")}
+        htmlFor="groq-model"
         control={
           <>
             <Select value={model} onValueChange={(v) => updateSttSettings({ groqModel: v })}>
-              <SelectTrigger className="min-w-52">
+              <SelectTrigger id="groq-model" className="max-w-full min-w-52">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -576,10 +566,11 @@ function CohereOptions() {
       <SettingsRow
         flush
         label={t("stt.cohere.model")}
+        htmlFor="cohere-model"
         control={
           <>
             <Select value={model} onValueChange={(v) => updateSttSettings({ cohereModel: v })}>
-              <SelectTrigger className="min-w-52">
+              <SelectTrigger id="cohere-model" className="max-w-full min-w-52">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -744,111 +735,52 @@ function CudaNote({ problem, gpus }: { problem: CudaProblem | null; gpus: { name
 function LocalOptions() {
   const { t } = useTranslation();
   const stt = useApp((s) => s.settings.stt);
-  const { catalog, loading, error, refresh } = useLocalStt();
+  const { catalog, error } = useLocalStt();
+  const target = useApp((s) => s.setupTarget);
+  const jump = target?.section === "models" || target?.section === "engines";
+  const [expanded, setExpanded] = useState<boolean | undefined>(undefined);
 
   useEffect(() => {
-    if (!catalog && !loading) void refresh();
-  }, [catalog, loading, refresh]);
+    if (jump) setExpanded(true);
+  }, [jump]);
 
-  if (!catalog) {
-    return (
-      <p className="py-4 text-sm text-muted-foreground">
-        {error ? error : loading ? t("stt.local.loading") : t("stt.desktopOnly")}
-      </p>
-    );
-  }
-  if (!catalog.supported) {
-    return <p className="py-4 text-sm text-muted-foreground">{t("stt.local.unsupported")}</p>;
-  }
+  if (error || (catalog && !catalog.supported)) return null;
+  if (!catalog) return <p className="py-4 text-sm text-muted-foreground">{t("stt.local.loading")}</p>;
 
   const installedEngines = catalog.engines.filter((e) => e.installed);
   const hasCudaEngine = catalog.engines.some((e) => e.gpu === "cuda");
   const cuda = hasCudaEngine ? cudaProblem(catalog) : null;
   // An NVIDIA card that the CUDA build can't use: point to the Vulkan build instead.
   const suggestVulkan = !!cuda && cuda.kind !== "noNvidia";
-  const installedModels = catalog.models.filter((m) => m.installed);
-  const chosenModel = catalog.models.find((m) => m.id === stt.localModel);
   // TinyASR runs inside the app on the CPU, so the engine and processor choices don't apply to it.
-  const usedModel = pickLocalModel(catalog, stt);
+  const usedModel = selectedLocalModel(catalog, stt);
   const noEngine = !!usedModel && !needsLocalEngine(usedModel);
   // Languages the model can be told to use; Cohere's and TinyASR's lists are short.
   const languageKnown = (code: string) =>
-    chosenModel?.family === "cohere"
+    usedModel?.family === "cohere"
       ? COHERE_LANGUAGES.includes(code)
-      : chosenModel?.family !== "tinyasr" || chosenModel.languages.includes(code);
+      : usedModel?.family !== "tinyasr" || usedModel.languages.includes(code);
 
   return (
     <>
-      <div className="flex flex-col gap-1 py-3">
-        <p className="text-sm">{t("stt.local.engines")}</p>
-        <p className="text-sm text-muted-foreground">
-          {t("stt.local.enginesHint", { version: catalog.version })}
-        </p>
-        {catalog.engines.map((e) => (
-          <div key={e.id} className="flex flex-wrap items-center gap-3 py-2">
-            <span className="min-w-0 flex-1 text-sm">
-              <bdi dir="ltr">{LOCAL_ENGINE_LABELS[e.id] ?? e.id}</bdi>
-              <span className="ms-2 text-xs text-muted-foreground">
-                {formatSize(e.installed && e.diskBytes ? e.diskBytes : e.sizeBytes)}
-              </span>
-              {e.gpu === "vulkan" && suggestVulkan && (
-                <span className="ms-2 inline-flex h-5 items-center rounded-md bg-primary/10 px-2 text-xs text-primary">
-                  {t("stt.local.recommended")}
-                </span>
-              )}
-              {e.gpu === "cuda" && cuda?.kind === "noNvidia" && (
-                <span className="ms-2 text-xs text-muted-foreground">· {t("stt.local.noNvidia")}</span>
-              )}
-              {e.gpu === "cuda" && <CudaNote problem={cuda} gpus={catalog.cuda.gpus} />}
-            </span>
-            <DownloadButton kind="engine" id={e.id} installed={e.installed} warn={e.gpu === "cuda" && suggestVulkan} />
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-col gap-1 py-3">
-        <p className="text-sm">{t("stt.local.models")}</p>
-        <p className="text-sm text-muted-foreground">{t("stt.local.modelsHint")}</p>
-        {catalog.models.map((m) => (
-          <div key={m.id} className="flex flex-wrap items-center gap-3 py-2">
-            <span className="min-w-0 flex-1 text-sm">
-              <bdi dir="ltr">{LOCAL_MODEL_LABELS[m.id] ?? m.id}</bdi>
-              {m.recommended && (
-                <span className="ms-2 inline-flex h-5 items-center rounded-md bg-primary/10 px-2 text-xs text-primary">
-                  {t("stt.local.recommended")}
-                </span>
-              )}
-              <span className="ms-2 text-xs text-muted-foreground">
-                {formatSize(m.sizeBytes)} ·{" "}
-                {m.family === "cohere"
-                  ? t("stt.local.cohereLanguages")
-                  : m.family === "tinyasr"
-                    ? t(`stt.local.tinyasr.${m.id}` as "stt.local.tinyasr.tinyasr-fa")
-                    : m.languages.length === 1 && m.languages[0] === "fa"
-                      ? t("stt.local.persianOnly")
-                      : t("stt.local.whisperLanguages")}
-              </span>
-            </span>
-            <DownloadButton kind="model" id={m.id} installed={m.installed} />
-          </div>
-        ))}
-      </div>
       <SettingsRow
         flush
         label={t("stt.local.useModel")}
+        htmlFor="local-model"
         control={
           <>
             <Select
-              value={installedModels.some((m) => m.id === stt.localModel) ? stt.localModel : ""}
-              onValueChange={(v) => updateSttSettings({ localModel: v })}
-              disabled={!installedModels.length}
+              value={usedModel?.id ?? ""}
+              onValueChange={(v) => updateSttSettings({ localModel: v, localModelPinned: true })}
             >
-              <SelectTrigger className="min-w-56">
+              <SelectTrigger id="local-model" className="max-w-full min-w-56">
                 <SelectValue placeholder={t("stt.local.nothingInstalled")} />
               </SelectTrigger>
               <SelectContent position="popper">
-                {installedModels.map((m) => (
+                {catalog.models.map((m) => (
                   <SelectItem key={m.id} value={m.id}>
                     <bdi dir="ltr">{LOCAL_MODEL_LABELS[m.id] ?? m.id}</bdi>
+                    {!m.installed && <Download className="size-4" aria-label={t("stt.local.download")} />}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -856,6 +788,78 @@ function LocalOptions() {
           </>
         }
       />
+      <Collapsible
+        open={jump || (expanded ?? (!usedModel?.installed || (!noEngine && !installedEngines.length)))}
+        onOpenChange={setExpanded}
+      >
+        <CollapsibleTrigger asChild>
+          <Button variant="ghost" className="group my-2 w-full justify-start">
+            <Download />
+            {t("stt.local.downloads")}
+            <ChevronDown className="ms-auto group-aria-expanded:rotate-180" />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="divide-y divide-border">
+          <div className="flex flex-col gap-1 py-3">
+            <h4 id="stt-engines" tabIndex={-1} className="text-sm font-medium">{t("stt.local.engines")}</h4>
+            <p className="text-sm text-muted-foreground">
+              {t("stt.local.enginesHint", { version: catalog.version })}
+            </p>
+            {catalog.engines.map((e) => (
+              <div key={e.id} className="flex flex-wrap items-center gap-3 py-2">
+                <span className="min-w-0 flex-1 text-sm">
+                  <bdi dir="ltr">{LOCAL_ENGINE_LABELS[e.id] ?? e.id}</bdi>
+                  <span className="ms-2 text-xs text-muted-foreground">
+                    {formatSize(e.installed && e.diskBytes ? e.diskBytes : e.sizeBytes)}
+                  </span>
+                  {e.gpu === "vulkan" && suggestVulkan && (
+                    <span className="ms-2 inline-flex h-5 items-center rounded-md bg-primary/10 px-2 text-xs text-primary">
+                      {t("stt.local.recommended")}
+                    </span>
+                  )}
+                  {e.gpu === "cuda" && cuda?.kind === "noNvidia" && (
+                    <span className="ms-2 text-xs text-muted-foreground">· {t("stt.local.noNvidia")}</span>
+                  )}
+                  {e.gpu === "cuda" && <CudaNote problem={cuda} gpus={catalog.cuda.gpus} />}
+                </span>
+                <DownloadButton kind="engine" id={e.id} installed={e.installed} warn={e.gpu === "cuda" && suggestVulkan} />
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1 py-3">
+            <h4 id="stt-models" tabIndex={-1} className="text-sm font-medium">{t("stt.local.models")}</h4>
+            <p className="text-sm text-muted-foreground">{t("stt.local.modelsHint")}</p>
+            {catalog.models.map((m) => (
+              <div
+                key={m.id}
+                id={stt.localModelPinned && usedModel?.id === m.id ? "stt-selected-model" : undefined}
+                tabIndex={-1}
+                className={cn("flex flex-wrap items-center gap-3 rounded-lg py-2", stt.localModelPinned && usedModel?.id === m.id && "bg-primary/5 px-2")}
+              >
+                <span className="min-w-0 flex-1 text-sm">
+                  <bdi dir="ltr">{LOCAL_MODEL_LABELS[m.id] ?? m.id}</bdi>
+                  {m.recommended && (
+                    <span className="ms-2 inline-flex h-5 items-center rounded-md bg-primary/10 px-2 text-xs text-primary">
+                      {t("stt.local.recommended")}
+                    </span>
+                  )}
+                  <span className="ms-2 text-xs text-muted-foreground">
+                    {formatSize(m.sizeBytes)} ·{" "}
+                    {m.family === "cohere"
+                      ? t("stt.local.cohereLanguages")
+                      : m.family === "tinyasr"
+                        ? t(`stt.local.tinyasr.${m.id}` as "stt.local.tinyasr.tinyasr-fa")
+                        : m.languages.length === 1 && m.languages[0] === "fa"
+                          ? t("stt.local.persianOnly")
+                          : t("stt.local.whisperLanguages")}
+                  </span>
+                </span>
+                <DownloadButton kind="model" id={m.id} installed={m.installed} />
+              </div>
+            ))}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
       <SettingsRow
         flush
         label={t("stt.local.useEngine")}
@@ -908,7 +912,7 @@ function LocalOptions() {
       <SettingsRow
         flush
         label={t("stt.local.language.label")}
-        description={chosenModel?.family === "cohere" ? t("stt.local.language.cohereHint") : t("stt.local.language.hint")}
+        description={usedModel?.family === "cohere" ? t("stt.local.language.cohereHint") : t("stt.local.language.hint")}
         control={
           <>
             <Select value={stt.localLanguage} onValueChange={(v) => updateSttSettings({ localLanguage: v })}>
@@ -1021,10 +1025,11 @@ function RecordingOptions() {
 
   return (
     <>
-      <Section title={t("stt.record.groups.input")} hint={t("stt.record.hint")}>
+      <Section title={t("stt.record.groups.input")}>
         <SettingsRow
           flush
           label={t("stt.record.device")}
+          htmlFor="rec-device"
           description={missing ? t("stt.record.deviceMissing") : undefined}
           control={
             <>
@@ -1033,7 +1038,7 @@ function RecordingOptions() {
                 onValueChange={(v) => updateSttSettings({ recordDevice: v === DEFAULT_DEVICE ? "" : v })}
                 onOpenChange={(o) => o && loadDevices()}
               >
-                <SelectTrigger className="max-w-72 min-w-52">
+                <SelectTrigger id="rec-device" className="max-w-72 min-w-52">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -1071,6 +1076,7 @@ function RecordingOptions() {
         <SettingsRow
           flush
           label={t("stt.record.keep")}
+          htmlFor="rec-keep"
           description={
             usage
               ? t("stt.record.keepUsage", { count: usage.count, n: fa(usage.count), size: formatSize(usage.bytes) })
@@ -1082,7 +1088,7 @@ function RecordingOptions() {
                 value={String(stt.recordKeepDays)}
                 onValueChange={(v) => updateSttSettings({ recordKeepDays: Number(v) })}
               >
-                <SelectTrigger className="min-w-40">
+                <SelectTrigger id="rec-keep" className="min-w-40">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -1097,7 +1103,7 @@ function RecordingOptions() {
           }
         />
       </Section>
-      <Section title={t("stt.record.groups.sound")}>
+      <SettingsDetails title={t("stt.record.groups.sound")}>
         <SettingsRow
           flush
           label={t("stt.record.denoise")}
@@ -1128,8 +1134,8 @@ function RecordingOptions() {
             </>
           }
         />
-      </Section>
-      <Section title={t("stt.record.groups.autoStop")}>
+      </SettingsDetails>
+      <SettingsDetails title={t("stt.record.groups.autoStop")}>
         <SettingsRow
           flush
           label={t("stt.record.autoStopSilence")}
@@ -1160,160 +1166,199 @@ function RecordingOptions() {
             </>
           }
         />
-      </Section>
+      </SettingsDetails>
     </>
   );
 }
 
-type Pane = "gemini" | "groq" | "cohere" | "local" | "record";
-const PANES: Pane[] = ["gemini", "groq", "cohere", "local", "record"];
+function DesktopNotice() {
+  const { t } = useTranslation();
+  if (sttAvailable) return null;
+  return (
+    <Alert variant="info">
+      <Info />
+      <AlertDescription>{t("stt.desktopOnly")}</AlertDescription>
+    </Alert>
+  );
+}
 
-/** The engine's own pane opens first; agy has no settings here, so it falls back to Gemini. */
-function paneFor(engine: SttEngine): Pane {
-  return engine === "agy" ? "gemini" : engine;
+export function RecordingTab() {
+  const { t } = useTranslation();
+  return (
+    <div className="@container flex flex-col gap-4">
+      <PageHeader title={t("settings.tabs.record.label")} hint={t("settings.tabs.record.hint")} />
+      <DesktopNotice />
+      <RecordingOptions />
+    </div>
+  );
+}
+
+const KEY_URLS = {
+  gemini: "https://aistudio.google.com/apikey",
+  groq: "https://console.groq.com/keys",
+  cohere: "https://dashboard.cohere.com/api-keys",
+};
+
+function ProviderOptions({ provider, keys, reload }: {
+  provider: SttEngine;
+  keys: KeyList;
+  reload: () => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const setSettingsTab = useApp((s) => s.setSettingsTab);
+  const live = useApp((s) => geminiModel(s.settings.stt.geminiModel)?.api === "live");
+
+  if (provider === "agy") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="min-w-40 flex-1 text-sm text-muted-foreground">{t("stt.picker.about.agy")}</p>
+        <Button size="sm" variant="outline" onClick={() => setSettingsTab("model")}>{t("settings.panels.model")}</Button>
+        <Button size="sm" variant="outline" onClick={() => setSettingsTab("agy")}>{t("settings.panels.agy")}</Button>
+      </div>
+    );
+  }
+  if (provider === "local") {
+    if (!sttAvailable) return <p className="text-sm text-muted-foreground">{t("stt.picker.about.local")}</p>;
+    return (
+      <Section title={t("stt.local.title")} hint={t("stt.local.hint")}>
+        <LocalOptions />
+      </Section>
+    );
+  }
+
+  return (
+    <>
+      <div className="panel divide-y divide-border px-card">
+        {provider === "gemini" && <GeminiModels keyCount={keys.gemini.length} />}
+        {provider === "groq" && <GroqOptions />}
+        {provider === "cohere" && <CohereOptions />}
+      </div>
+      {provider === "gemini" && live && (
+        <Section title={t("stt.gemini.live.title")}>
+          <GeminiLiveOptions />
+        </Section>
+      )}
+      <Section title={t(`stt.${provider}.title`)} hint={t(`stt.${provider}.hint`)}>
+        <KeysCard provider={provider} keys={keys[provider]} reload={reload} dashboardUrl={KEY_URLS[provider]} />
+        {provider !== "groq" && (
+          <p className="py-3 text-xs text-muted-foreground">
+            {provider === "gemini" ? t("stt.gemini.freeTierNote") : t("stt.cohere.trialNote")}
+          </p>
+        )}
+      </Section>
+      {provider === "gemini" && (
+        <SettingsDetails title={t("stt.gemini.promptTitle")}>
+          <GeminiPrompt />
+        </SettingsDetails>
+      )}
+    </>
+  );
 }
 
 export function SttTab() {
   const { t } = useTranslation();
-  const engine = useApp((s) => s.settings.stt.engine);
-  const liveChosen = useApp((s) => geminiModel(s.settings.stt.geminiModel)?.api === "live");
-  const { keys, reload } = useKeys();
-  const [pane, setPane] = useState<Pane>(() => paneFor(engine));
+  const stt = useApp((s) => s.settings.stt);
+  const { keys, missing } = useSttSetup();
+  const target = useApp((s) => s.setupTarget);
+  // Opening a provider for setup must not change the default or carry over another provider's key draft.
+  const [expanded, setExpanded] = useState<SttEngine | null>(target?.provider ?? stt.engine);
+  const catalog = useLocalStt((s) => s.catalog);
+  const local = catalog && selectedLocalModel(catalog, stt);
+  const issue = expanded && missing[expanded];
 
+  // Focus after the page's heading and scroll reset, including when the catalog arrives late.
   useEffect(() => {
-    setPane(paneFor(engine));
-  }, [engine]);
-
-  const count = (p: Pane) =>
-    p === "gemini" ? keys.gemini.length : p === "groq" ? keys.groq.length : p === "cohere" ? keys.cohere.length : null;
+    if (!target) return;
+    if (target.provider !== expanded) {
+      setExpanded(target.provider);
+      return;
+    }
+    const { section } = target;
+    if ((section === "models" || section === "engines") && sttAvailable && !catalog && !issue) return;
+    const frame = requestAnimationFrame(() => {
+      const id = section === "providers" ? "provider-" + stt.engine
+        : section === "keys" ? "stt-key"
+        : section === "options" && expanded === "gemini" ? "gemini-model"
+        : section === "models" && document.getElementById("stt-selected-model") ? "stt-selected-model"
+        : "stt-" + section;
+      const el = document.getElementById(id) ?? document.getElementById("stt-options");
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "center" });
+      useApp.setState({ setupTarget: null });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target, expanded, catalog, issue, stt.engine]);
+  const modelNames = {
+    gemini: geminiModel(stt.geminiModel)?.label,
+    groq: GROQ_MODELS.find((m) => m.id === stt.groqModel)?.label,
+    cohere: COHERE_MODELS.find((m) => m.id === stt.cohereModel)?.label,
+    local: local ? LOCAL_MODEL_LABELS[local.id] ?? local.id : t("stt.local.downloads"),
+    agy: undefined,
+  };
 
   return (
-    <div className="flex flex-col gap-section">
-      <PageHeader title={t("stt.title")} hint={t("stt.hint")} />
-
-      {!sttAvailable && (
-        <Alert variant="info">
-          <Info />
-          <AlertDescription>{t("stt.desktopOnly")}</AlertDescription>
-        </Alert>
-      )}
-
-      <div className="panel divide-y divide-border px-card">
-        <SettingsRow
-          flush
-          label={t("stt.engine.label")}
-          description={t("stt.engine.hint")}
-          control={
-            <>
-              <Select value={engine} onValueChange={(v) => updateSttSettings({ engine: v as SttEngine })}>
-                <SelectTrigger className="min-w-52">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper">
-                  {STT_ENGINES.map((e) => (
-                    <SelectItem key={e} value={e}>
-                      {t(`stt.engine.${e}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </>
-          }
-        />
+    <div className="@container flex flex-col gap-3">
+      <div>
+        <h2 id="stt-provider" className="text-sm font-medium">{t("stt.engine.label")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("stt.engine.hint")}</p>
       </div>
-
-      <Tabs value={pane} onValueChange={(v) => setPane(v as Pane)} className="@container gap-4">
-        <TabsList
-          aria-label={t("stt.panes.aria")}
-          className="w-full flex-wrap group-data-horizontal/tabs:h-auto"
-        >
-          {PANES.map((p) => {
-            const n = count(p);
-            const inUse = p !== "record" && p === engine;
-            return (
-              <TabsTrigger key={p} value={p} className="min-h-control-sm min-w-fit @max-xl:basis-1/4!">
-                <span>{t(`stt.panes.${p}`)}</span>
-                {n !== null && n > 0 && (
-                  <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">{fa(n)}</span>
-                )}
-                {inUse && (
-                  <>
-                    <span className="hidden rounded-full bg-primary/10 px-2 text-xs font-medium text-primary @xl:inline">
-                      {t("stt.panes.inUse")}
-                    </span>
-                    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary @xl:hidden" />
-                    <span className="sr-only @xl:hidden">{t("stt.panes.inUse")}</span>
-                  </>
-                )}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-
-        <TabsContent value={pane} className="flex flex-col gap-4">
-          {pane === "gemini" && (
-            <>
-              <Section title={t("stt.gemini.title")} hint={t("stt.gemini.hint")}>
-                <KeysCard
-                  provider="gemini"
-                  keys={keys.gemini}
-                  reload={reload}
-                  dashboardUrl="https://aistudio.google.com/apikey"
-                />
-                <p className="py-3 text-sm text-muted-foreground">{t("stt.gemini.freeTierNote")}</p>
-              </Section>
-              <Section title={t("stt.gemini.modelsTitle")} hint={t("stt.gemini.modelsHint")}>
-                <GeminiModels keyCount={keys.gemini.length} />
-              </Section>
-              {liveChosen && (
-                <Section title={t("stt.gemini.live.title")}>
-                  <GeminiLiveOptions />
-                </Section>
+      <RadioGroup
+        aria-labelledby="stt-provider"
+        className="panel gap-0 divide-y divide-border"
+        value={stt.engine}
+        onValueChange={(value) => {
+          const engine = value as SttEngine;
+          updateSttSettings({ engine });
+          setExpanded(engine);
+        }}
+      >
+        {STT_ENGINES.map((provider) => {
+          const active = stt.engine === provider;
+          const Icon = ENGINE_ICON[provider];
+          const count = provider === "local" || provider === "agy" ? 0 : keys?.[provider].length ?? 0;
+          const name = t(`stt.picker.title.${provider}`);
+          return (
+            <div key={provider} className={cn("flex items-center gap-3 px-4 py-2", active && "bg-primary/5")}>
+              <RadioGroupItem id={`provider-${provider}`} value={provider} aria-label={name} />
+              <label htmlFor={`provider-${provider}`} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-muted-foreground")} />
+                <span className="text-sm font-medium">{name}</span>
+                {active && <span className="sr-only shrink-0 text-xs text-primary @md:not-sr-only">{t("stt.engine.inUse")}</span>}
+              </label>
+              {count > 0 && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <KeyRound className="size-3" />{fa(count)}
+                </span>
               )}
-              <Section title={t("stt.gemini.promptTitle")}>
-                <GeminiPrompt />
-              </Section>
-            </>
-          )}
-          {pane === "groq" && (
-            <>
-              <Section title={t("stt.groq.title")} hint={t("stt.groq.hint")}>
-                <KeysCard
-                  provider="groq"
-                  keys={keys.groq}
-                  reload={reload}
-                  dashboardUrl="https://console.groq.com/keys"
-                />
-              </Section>
-              <Section title={t("stt.groq.optionsTitle")}>
-                <GroqOptions />
-              </Section>
-            </>
-          )}
-          {pane === "cohere" && (
-            <>
-              <Section title={t("stt.cohere.title")} hint={t("stt.cohere.hint")}>
-                <KeysCard
-                  provider="cohere"
-                  keys={keys.cohere}
-                  reload={reload}
-                  dashboardUrl="https://dashboard.cohere.com/api-keys"
-                />
-                <p className="py-3 text-sm text-muted-foreground">{t("stt.cohere.trialNote")}</p>
-              </Section>
-              <Section title={t("stt.cohere.optionsTitle")}>
-                <CohereOptions />
-              </Section>
-            </>
-          )}
-          {pane === "local" && (
-            <Section title={t("stt.local.title")} hint={t("stt.local.hint")}>
-              <LocalOptions />
-            </Section>
-          )}
-          {pane === "record" && <RecordingOptions />}
-        </TabsContent>
-      </Tabs>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="group min-w-0 max-w-1/2 justify-end px-2 text-muted-foreground aria-expanded:text-foreground"
+                aria-label={t("stt.configure", { name })}
+                aria-expanded={expanded === provider}
+                aria-controls="provider-options"
+                onClick={() => setExpanded(expanded === provider ? null : provider)}
+              >
+                <bdi dir="auto" className="truncate text-xs">{modelNames[provider] ?? t("stt.options")}</bdi>
+                <ChevronDown className="transition-transform group-aria-expanded:rotate-180" />
+              </Button>
+            </div>
+          );
+        })}
+      </RadioGroup>
+      <div id="provider-options" hidden={!expanded}>
+        {expanded && (
+          <section className="flex flex-col gap-3">
+            <h2 id="stt-options" tabIndex={-1} className="text-sm font-semibold">
+              {t("stt.configure", { name: t(`stt.picker.title.${expanded}`) })}
+            </h2>
+            {expanded === "agy" && <AgyNotice inSettings />}
+            {issue && <SttNotice provider={expanded} issue={issue} />}
+            <ProviderOptions key={expanded} provider={expanded} keys={keys ?? EMPTY_KEYS} reload={reloadKeys} />
+          </section>
+        )}
+      </div>
+      <DesktopNotice />
     </div>
   );
 }

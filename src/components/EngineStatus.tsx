@@ -25,7 +25,8 @@ import {
   type SttEngine,
   type SttSettings,
 } from "@/lib/stt/catalog";
-import { needsLocalEngine, pickLocalEngine, pickLocalModel } from "@/lib/stt/local";
+import { needsLocalEngine, pickLocalEngine, selectedLocalModel } from "@/lib/stt/local";
+import { setupAction } from "@/lib/stt/setup";
 import { useLocalStt } from "@/lib/stt/localStore";
 import { pacificDay, useSttUsage } from "@/lib/stt/usage";
 import { taskUsesAgy } from "@/lib/tasks";
@@ -60,7 +61,7 @@ function useGeminiToday(keys: KeyList | null, modelId: string) {
   return { used, limit, remaining };
 }
 
-function modelLabel(engine: SttEngine, stt: SttSettings, installedLocal: string[]): string | null {
+function modelLabel(engine: SttEngine, stt: SttSettings, localId?: string): string | null {
   switch (engine) {
     case "gemini":
       return GEMINI_MODELS.find((m) => m.id === stt.geminiModel)?.label ?? null;
@@ -68,10 +69,8 @@ function modelLabel(engine: SttEngine, stt: SttSettings, installedLocal: string[
       return GROQ_MODELS.find((m) => m.id === stt.groqModel)?.label ?? stt.groqModel;
     case "cohere":
       return COHERE_MODELS.find((m) => m.id === stt.cohereModel)?.label ?? stt.cohereModel;
-    case "local": {
-      const id = installedLocal.includes(stt.localModel) ? stt.localModel : installedLocal[0];
-      return id ? (LOCAL_MODEL_LABELS[id] ?? id) : null;
-    }
+    case "local":
+      return localId ? (LOCAL_MODEL_LABELS[localId] ?? localId) : null;
     default:
       return null;
   }
@@ -85,21 +84,20 @@ const SttEngineChip = memo(function SttEngineChip({ engine }: { engine: SttEngin
   const contentRef = useRef<HTMLDivElement>(null);
 
   const stt = useApp((s) => s.settings.stt);
-  const openSettings = useApp((s) => s.openSettings);
   const task = useActiveTask();
   const catalog = useLocalStt((s) => s.catalog);
   const { keys, missing: allMissing } = useSttSetup(open);
   const agyReady = useAgyStatus((s) => !!s.info?.version && !s.info.error && s.signedIn !== false);
 
   const Icon = ENGINE_ICON[engine];
-  const installedLocal = catalog?.models.filter((m) => m.installed).map((m) => m.id) ?? [];
-  const model = modelLabel(engine, stt, installedLocal);
+  const localModel = engine === "local" && catalog ? selectedLocalModel(catalog, stt) : null;
+  const model = modelLabel(engine, stt, localModel?.id);
   const missing: SttMissing | "no_model" | null =
     allMissing[engine] ?? (engine === "gemini" && !model ? "no_model" : null);
-  const gemini = useGeminiToday(engine === "gemini" ? keys : null, stt.geminiModel);
+  const action = setupAction(engine, missing === "no_model" ? null : missing);
+  const gemini = useGeminiToday(engine === "gemini" && missing !== "rejected" ? keys : null, stt.geminiModel);
   const tone = gemini ? quotaTone(gemini.remaining) : "normal";
   const keyCount = engine === "gemini" || engine === "groq" || engine === "cohere" ? keys?.[engine].length : undefined;
-  const localModel = engine === "local" && catalog ? pickLocalModel(catalog, stt) : null;
   const localEngine =
     localModel && !needsLocalEngine(localModel)
       ? "cpu"
@@ -284,11 +282,11 @@ const SttEngineChip = memo(function SttEngineChip({ engine }: { engine: SttEngin
             size="sm"
             onClick={() => {
               setOpen(false);
-              openSettings("stt");
+              action.onClick();
             }}
           >
             <Settings2 data-icon="inline-start" />
-            {t("stt.picker.settings")}
+            {action.label}
           </Button>
         </div>
       </PopoverContent>

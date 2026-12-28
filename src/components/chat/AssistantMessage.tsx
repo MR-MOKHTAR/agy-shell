@@ -55,6 +55,7 @@ import { copyText } from "@/lib/io";
 import { fa, formatSeconds, formatShortSeconds } from "@/lib/rtl";
 import { diffSourceText } from "@/lib/sessions";
 import { useApp, type ChatMessage, type ExportFormat, type QuickActionKind, activeRun, runIn, runOfMessage } from "@/lib/store";
+import { issueForError, setupAction } from "@/lib/stt/setup";
 import type { SttProgress } from "@/lib/stt/types";
 import { FOLLOW_UP_TASK, LANGUAGE_CODE_BY_VALUE, LANGUAGES, taskText, taskTitleForMessage } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
@@ -321,6 +322,8 @@ function ErrorNote({
 }) {
   const { t } = useTranslation();
   const busy = useApp((s) => !!runIn(s, sessionId));
+  const issue = issueForError(msg.sttErrorCode);
+  const action = msg.sttEngine && issue && setupAction(msg.sttEngine, issue);
   return (
     <div className="flex gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-card text-sm">
       <TriangleAlert className="mt-1 size-4 shrink-0 text-destructive" />
@@ -344,6 +347,9 @@ function ErrorNote({
               <RotateCcw data-icon="inline-start" />
               {t("chat.assistant.tryAgain")}
             </Button>
+            {action && (
+              <Button size="sm" variant="outline" onClick={action.onClick}>{action.label}</Button>
+            )}
           </div>
         )}
       </div>

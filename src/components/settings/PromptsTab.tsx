@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Chip } from "@/components/app/Chip";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { SettingsDetails } from "@/components/app/Settings";
 import { VariableChip } from "@/components/app/VariableChip";
 import { setLeaveGuard } from "@/lib/leaveGuard";
 import { NONE, PageHeader } from "@/components/settings/shared";
@@ -412,16 +413,9 @@ export function PromptsTab() {
                 </div>
               </section>
 
-              {/* c. Behavior (input type, target language, Diff toggle) */}
-              <section className="panel flex flex-col gap-3 p-card">
-                <div>
-                  <h3 className="text-sm font-semibold">{t("settings.prompts.behavior.title")}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t("settings.prompts.behavior.hint")}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+              <SettingsDetails key={form.id} title={t("settings.prompts.behavior.title")}>
+                <p className="py-3 text-sm text-muted-foreground">{t("settings.prompts.behavior.hint")}</p>
+                <div className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
                     <div className="text-sm font-medium">{t("settings.prompts.behavior.inputTypeLabel")}</div>
                     <div className="mt-1 text-sm text-muted-foreground">
@@ -443,7 +437,7 @@ export function PromptsTab() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2">
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <div className="text-sm font-medium">{t("settings.prompts.behavior.targetLanguageTitle")}</div>
                       <div className="mt-1 text-sm text-muted-foreground">
@@ -464,7 +458,7 @@ export function PromptsTab() {
                     />
                   </label>
 
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <div className="text-sm font-medium">{t("settings.prompts.behavior.showDiffTitle")}</div>
                       <div className="mt-1 text-sm text-muted-foreground">
@@ -477,7 +471,7 @@ export function PromptsTab() {
 
                 {form.input === "audio" && (
                   <>
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-0 flex-1 basis-52">
                         <Label htmlFor="task-transcribe-style">
                           {t("settings.prompts.behavior.transcribeStyleLabel")}
@@ -512,7 +506,7 @@ export function PromptsTab() {
                       </Select>
                     </div>
 
-                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+                    <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <div className="text-sm font-medium">{t("settings.prompts.behavior.autoCorrectTitle")}</div>
                         <div className="mt-1 text-sm text-muted-foreground">
@@ -528,7 +522,7 @@ export function PromptsTab() {
                 )}
 
                 {form.useLanguage && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <Label htmlFor="task-default-language">
                       {t("settings.prompts.behavior.defaultLanguageLabel")}
                     </Label>
@@ -552,7 +546,7 @@ export function PromptsTab() {
                     </Select>
                   </div>
                 )}
-              </section>
+              </SettingsDetails>
 
               {/* d. Task model override (collapsible, collapsed by default) */}
               <Collapsible open={modelSectionOpen} onOpenChange={setModelSectionOpen} asChild>

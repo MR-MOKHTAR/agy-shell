@@ -30,6 +30,7 @@ import {
 import { useApp } from "@/lib/store";
 import type { TaskPreset } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
+import { findQuotaGroupForModel, groupRemaining } from "@/lib/quota";
 import { agyErrorMessage } from "@/lib/agyErrors";
 
 export interface ModelValue {
@@ -38,6 +39,8 @@ export interface ModelValue {
 }
 
 export interface ModelSelectProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   taskId?: string;
   value: ModelValue;
   onChange: (next: ModelValue) => void;
@@ -65,6 +68,8 @@ export interface ModelSelectProps {
  * Controlled cascading model & thinking-effort selector used by `ModelPicker` in the composer.
  */
 export const ModelSelect = memo(function ModelSelect({
+  open: controlledOpen,
+  onOpenChange,
   taskId,
   value,
   onChange,
@@ -88,11 +93,14 @@ export const ModelSelect = memo(function ModelSelect({
   const openSettings = useApp((s) => s.openSettings);
 
   const models = useAgyStatus((s) => s.models);
+  const quota = useAgyStatus((s) => s.apiKeyMode || s.quotaError ? null : s.quota);
   const modelsLoading = useAgyStatus((s) => s.modelsLoading);
   const modelsError = useAgyStatus((s) => s.modelsError);
   const loadModels = useAgyStatus((s) => s.loadModels);
 
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = onOpenChange ?? setLocalOpen;
 
   const families = useMemo(() => groupModels(models), [models, lang]);
 
@@ -312,6 +320,10 @@ export const ModelSelect = memo(function ModelSelect({
                 ) ?? pickDefaultVariant(fam, taskId, resolved.effortKey)
               : defaultClickVariant;
 
+            const group = findQuotaGroupForModel(quota, fam.name);
+            const exhausted = group && groupRemaining(group).remaining === 0 && (
+              <span className="shrink-0 text-xs text-warning">{t("quota.exhausted")}</span>
+            );
             const hasSubmenu = fam.variants.length > 1;
 
             if (!hasSubmenu) {
@@ -331,6 +343,7 @@ export const ModelSelect = memo(function ModelSelect({
                   >
                     {fam.name}
                   </bdi>
+                  {exhausted}
                   {only.labelFa && only.rank !== 50 && (
                     <span className="shrink-0 text-xs text-muted-foreground">{only.labelFa}</span>
                   )}
@@ -367,7 +380,7 @@ export const ModelSelect = memo(function ModelSelect({
                     >
                       {fam.name}
                     </bdi>
-                    <span className="shrink-0 text-xs text-muted-foreground">{rowVariant.labelFa}</span>
+                    {exhausted || <span className="shrink-0 text-xs text-muted-foreground">{rowVariant.labelFa}</span>}
                   </span>
                   {isFamilyActive && <Check className="size-4 shrink-0 text-primary" />}
                 </DropdownMenuSubTrigger>

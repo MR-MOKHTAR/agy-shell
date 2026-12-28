@@ -7,12 +7,14 @@ import {
   Plus,
   Square,
 } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { IconButton } from "@/components/app/IconButton";
 import { AudioAttachmentCard, DropOverlay, PasteAttachmentCard } from "@/components/Attachments";
+import { AgyNotice, SttNotice } from "@/components/ProviderNotice";
+import { useSttSetup } from "@/hooks/use-stt-setup";
 import { Chip } from "@/components/app/Chip";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ModelPicker } from "@/components/ModelPicker";
@@ -34,7 +36,7 @@ import { cancelActiveRun, inTauri, runFromComposer } from "@/lib/agy";
 import { pickAudioFile, pickTextFile, readClipboardText } from "@/lib/io";
 import { countWords, fa } from "@/lib/rtl";
 import { activeRun, composerText, focusInput, INPUT_ID, useActiveTask, useApp } from "@/lib/store";
-import { FOLLOW_UP_TASK, taskText } from "@/lib/tasks";
+import { FOLLOW_UP_TASK, taskText, taskUsesAgy } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 function SendButton({ ready }: { ready: boolean }) {
@@ -112,6 +114,8 @@ function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: st
 export function Composer({ large = false }: { large?: boolean }) {
   const { t, i18n } = useTranslation();
   const isRtl = isRtlLang(i18n.language);
+  // The + stays on the left in the LTR toolbar, but Radix aligns portals in the UI language.
+  const addAlign = isRtl ? "end" : "start";
   const task = useActiveTask();
   const text = useApp((s) => s.text);
   const file = useApp((s) => s.file);
@@ -126,6 +130,8 @@ export function Composer({ large = false }: { large?: boolean }) {
   const loadComposerText = useApp((s) => s.loadComposerText);
   const clearInput = useApp((s) => s.clearInput);
 
+  const [modelMenu, setModelMenu] = useState(false);
+  const { missing } = useSttSetup(task?.input === "audio");
   const caret = useRef<[number, number] | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -211,6 +217,15 @@ export function Composer({ large = false }: { large?: boolean }) {
       onKeyDown={onComposerKeyDown}
       className={cn("mx-auto w-full", large ? "max-w-4xl" : "max-w-3xl")}
     >
+      {!busy && (
+        <div className="mb-3 empty:hidden">
+          {usesOtherEngine && missing[sttEngine] ? (
+            <SttNotice provider={sttEngine} issue={missing[sttEngine]} />
+          ) : taskUsesAgy(task, sttEngine) ? (
+            <AgyNotice chooseModel={usesOtherEngine ? undefined : () => setModelMenu(true)} />
+          ) : null}
+        </div>
+      )}
       {/* Main rounded input box */}
       <section
         className={cn(
@@ -269,34 +284,41 @@ export function Composer({ large = false }: { large?: boolean }) {
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild disabled={busy}>
                     <Chip shape="icon" tone={needFile ? "primary" : "default"} aria-label={t("composer.addAria")}>
-                      <Plus className="size-4" />
+                      <Plus className="size-5" />
                     </Chip>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
-                <TooltipContent side="top" align="start" collisionPadding={8}>
+                <TooltipContent side="top" align={addAlign} collisionPadding={8}>
                   {isAudio ? t("composer.addTooltipAudio") : t("composer.addTooltipText")}
                 </TooltipContent>
               </Tooltip>
-              <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={8} className="w-64">
+              <DropdownMenuContent
+                side="top"
+                align={addAlign}
+                sideOffset={8}
+                collisionPadding={8}
+                className="w-72 p-2"
+              >
                 {isAudio && (
-                  <DropdownMenuItem onSelect={() => void attachAudio()}>
-                    <AudioLines />
+                  <DropdownMenuItem className="min-h-control gap-3" onSelect={() => void attachAudio()}>
+                    <AudioLines className="size-5" />
                     {file ? t("composer.replaceAudioEllipsis") : t("composer.selectAudioEllipsis")}
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onSelect={() => void loadTextFile()}>
-                  <FileText />
+                <DropdownMenuItem className="min-h-control gap-3" onSelect={() => void loadTextFile()}>
+                  <FileText className="size-5" />
                   {t("composer.readTextFile")}
                   <span className="ms-auto text-xs text-muted-foreground">
                     {t("composer.textExtensionsHint")}
                   </span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void paste()}>
-                  <ClipboardPaste />
+                <DropdownMenuItem className="min-h-control gap-3" onSelect={() => void paste()}>
+                  <ClipboardPaste className="size-5" />
                   {t("composer.pasteClipboard")}
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="mx-2" />
                 <DropdownMenuItem
+                  className="min-h-control gap-3"
                   variant="destructive"
                   disabled={!text && !file && pastes.length === 0}
                   onSelect={() => {
@@ -304,7 +326,7 @@ export function Composer({ large = false }: { large?: boolean }) {
                     focusInput();
                   }}
                 >
-                  <Eraser />
+                  <Eraser className="size-5" />
                   {t("composer.clearInput")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -343,7 +365,7 @@ export function Composer({ large = false }: { large?: boolean }) {
           {usesOtherEngine ? (
             <SttModelPicker />
           ) : (
-            <ModelPicker variant="plain" />
+            <ModelPicker variant="plain" open={modelMenu} onOpenChange={setModelMenu} />
           )}
         </div>
       </div>

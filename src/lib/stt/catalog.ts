@@ -162,6 +162,8 @@ export interface SttSettings {
   cohereLanguage: CohereLanguage;
   localEngine: string;
   localModel: string;
+  /** Explicit choices can include models awaiting download. Older settings preferred the first installed model. */
+  localModelPinned?: boolean;
   localDevice: LocalDevice;
   localLanguage: string;
   /** 0 = let the engine decide. */

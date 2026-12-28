@@ -489,57 +489,51 @@
     "navAria": "Settings sections",
     "tabs": {
       "model": {
-        "label": "Model & responses",
-        "hint": "Choose the default AI model and thinking effort"
-      },
-      "stt": {
-        "label": "Speech to text",
-        "hint": "Gemini, Groq and Cohere keys and the local engine"
-      },
-      "agy": {
-        "label": "Connect to <agy>agy</agy>",
-        "hint": "Installation status and <agy>agy</agy> executable path"
+        "label": "Models & providers",
+        "hint": "Chat model, transcription provider and agy connection"
       },
       "appearance": {
-        "label": "Appearance",
-        "hint": "Color mode and text size"
+        "label": "General",
+        "hint": "Language, appearance, window, documents and advanced settings"
       },
       "prompts": {
-        "label": "Tasks",
+        "label": "Tasks & prompts",
         "hint": "Edit prompts and create custom tasks"
       },
       "backup": {
-        "label": "Backup",
+        "label": "Backup & reset",
         "hint": "Export, import, and reset settings"
       },
       "updates": {
         "label": "Updates",
         "hint": "Check for and install new Scribely Studio and agy versions"
       },
-      "advanced": {
-        "label": "Advanced",
-        "hint": "Execution options, global preamble, and CLI flags"
+      "record": {
+        "label": "Recording",
+        "hint": "Microphone, storage, sound quality and automatic stop"
       }
     },
     "model": {
-      "title": "Model & responses",
-      "hint": "Choose the AI model and reasoning depth for new conversations.",
+      "hint": "Handles chat and text tasks.",
       "defaultModel": {
         "label": "Default model",
-        "hint": "In Smart mode, the best available model on your account is automatically chosen for each task.",
+        "hint": "Selects a model for each task.",
         "refreshAria": "Fetch and refresh model list",
-        "refresh": "Refresh list",
-        "smartAuto": "Smart (auto by task type)"
+        "smartAuto": "Smart selection"
       },
       "defaultEffort": {
-        "label": "Default thinking effort",
-        "hint": "Higher effort means more thorough but slower answers. In Default mode, the best level is chosen automatically.",
+        "label": "Thinking effort",
+        "hint": "More reasoning can improve answers but takes longer.",
         "auto": "Default (auto)"
+      },
+      "provider": "Text provider",
+      "customModel": {
+        "label": "Enter a model ID",
+        "hint": "Leave blank for smart selection.",
+        "placeholder": "Or type a model name…"
       }
     },
     "agy": {
-      "title": "Connect to <agy>agy</agy>",
-      "hint": "Status of the <agy>agy</agy> engine and its executable path on your computer.",
       "checking": "Checking <agy>agy</agy>…",
       "ready": "<agy>agy</agy> is ready",
       "notSignedIn": "Not signed in to your account",
@@ -560,15 +554,11 @@
       }
     },
     "appearance": {
-      "title": "Appearance",
-      "hint": "Choose light or dark mode and the text size.",
       "language": {
-        "title": "Interface language",
-        "hint": "Display language, numerals, and layout direction"
+        "title": "Interface language"
       },
       "themeMode": {
         "title": "Theme mode",
-        "hint": "Light, dark, or match system",
         "light": "Light",
         "dark": "Dark",
         "system": "System"
@@ -594,11 +584,23 @@
           "label": "Justify paragraphs",
           "hint": "Align both edges of body paragraphs in Word documents."
         }
+      },
+      "windowBehavior": {
+        "title": "Window behavior",
+        "closeToTray": {
+          "label": "Keep running in the system tray when the window is closed",
+          "hint": "Closing the window hides the app to the system tray instead of exiting, so you can reopen it quickly."
+        },
+        "quit": {
+          "label": "Exit completely",
+          "hint": "Closes the app and terminates all background processes.",
+          "button": "Quit <brand>Scribely Studio</brand>"
+        }
       }
     },
     "prompts": {
-      "title": "Tasks",
-      "hint": "Edit each task's prompt and options; modify built-in tasks or create your own.",
+      "title": "Tasks & prompts",
+      "hint": "Edit a task’s instructions or create a task.",
       "listAria": "Task list",
       "newTask": "New task",
       "taskFallback": "Task",
@@ -705,8 +707,8 @@
       "newTaskPlaceholder": "Type your text here…"
     },
     "backup": {
-      "title": "Backup",
-      "hint": "Export a backup of your tasks and prompts, or reset settings to defaults.",
+      "title": "Backup & reset",
+      "hint": "Back up tasks and prompts or restore defaults.",
       "toasts": {
         "exported": "Prompts exported",
         "exportFailed": "Export failed",
@@ -745,8 +747,6 @@
       }
     },
     "advanced": {
-      "title": "Advanced",
-      "hint": "Technical <agy>agy</agy> execution settings, CLI arguments, and global preamble.",
       "notice": "This section is for power users; you usually don't need to change it.",
       "mode": {
         "label": "Execution mode",
@@ -761,11 +761,6 @@
         "hint": "Default working directory for <agy>agy</agy>; if empty, uses your home folder or the audio file's folder.",
         "pickAria": "Choose working directory",
         "pickTooltip": "Choose folder"
-      },
-      "customModel": {
-        "label": "Custom model name",
-        "hint": "Enter an exact model slug manually if needed; leave empty for Smart mode.",
-        "placeholder": "Or type a model name…"
       },
       "extraArgs": {
         "label": "Extra arguments",
@@ -786,19 +781,6 @@
           "hint": "Checks in the background for new releases; nothing is downloaded or installed without your confirmation."
         }
       },
-      "windowBehavior": {
-        "title": "Window behavior",
-        "hint": "Control how the app behaves when closing the main window and exiting.",
-        "closeToTray": {
-          "label": "Keep running in the system tray when the window is closed",
-          "hint": "Closing the window hides the app to the system tray instead of exiting, so you can reopen it quickly."
-        },
-        "quit": {
-          "label": "Exit completely",
-          "hint": "Closes the app and terminates all background processes.",
-          "button": "Quit <brand>Scribely Studio</brand>"
-        }
-      },
       "skipPermissions": {
         "title": "Auto-approve all permissions",
         "description": "Enabling <code>--dangerously-skip-permissions</code> lets <agy>agy</agy> run any tool (commands or file edits) without asking. Enable only when needed and fully trusted."
@@ -811,7 +793,6 @@
       "agyTitle": "<agy>agy</agy> command-line tool",
       "agyMissing": "<agy>agy</agy> hasn't been found yet.",
       "openAgy": "<agy>agy</agy> connection settings",
-      "footerCheck": "Check for updates",
       "footerAvailable": "Version <ver>{{version}}</ver> is ready",
       "license": {
         "title": "License",
@@ -819,12 +800,20 @@
         "source": "Source code",
         "notices": "Licenses of models and libraries"
       }
+    },
+    "panels": {
+      "model": "Text & chat",
+      "stt": "Transcription",
+      "agy": "agy connection",
+      "appearance": "Appearance",
+      "export": "Documents",
+      "advanced": "Advanced"
     }
   },
   "setup": {
     "cards": {
       "notInstalledTitle": "<agy>agy</agy> is not installed on this computer",
-      "notInstalledHint": "Scribely Studio needs <agy>agy</agy> to run AI tasks. You can install it right here with one click.",
+      "notInstalledHint": "Install <agy>agy</agy> here to use this provider. If it’s installed already, check its path in Settings.",
       "notSignedInTitle": "Not connected to a <google>Google</google> account",
       "notSignedInHint": "Sign in to your <google>Google</google> account so <agy>agy</agy> can answer your requests."
     },
@@ -1046,18 +1035,46 @@
     "headerReady": "Restart",
     "headerDownloadingTooltip": "<brand>Scribely Studio</brand> <ver>{{version}}</ver> is downloading; click to see the details"
   },
+  "readiness": {
+    "messages": {
+      "no_keys": "Add a {{name}} API key to transcribe audio.",
+      "rejected": "{{name}} rejected the saved keys. Test them or add a new key.",
+      "engine_missing": "This model needs the CrispASR engine. Download a compatible version.",
+      "model_missing": "Download a model for offline transcription. TinyASR needs no separate engine.",
+      "unsupported": "Local transcription is unavailable on this device. Choose another provider.",
+      "quota": "Today's allowance for this Gemini model is used up. Choose another model or wait for the daily reset.",
+      "unavailable": "Could not check the setup for {{name}}. Try again."
+    },
+    "actions": {
+      "no_keys": "Add API key",
+      "rejected": "Manage keys",
+      "engine_missing": "Engine downloads",
+      "model_missing": "Download a model",
+      "unsupported": "Choose provider",
+      "quota": "Model settings",
+      "unavailable": "Try again"
+    },
+    "installAction": "Install agy",
+    "selectedModel": "{{model}} hasn’t been downloaded. Download it or select an installed model.",
+    "progress": "View download",
+    "broken": "agy was found but could not start. Check its path and permissions.",
+    "unverified": "Couldn’t verify the agy quota. Check your connection and retry.",
+    "exhausted": "The quota for {{group}} is used up",
+    "switchModel": "Change model",
+    "install": "Install agy before sending.",
+    "login": "Sign in to Google to use agy."
+  },
   "stt": {
     "title": "Speech to text",
-    "hint": "Besides agy, audio can be transcribed with your Gemini, Groq and Cohere keys, or with an engine that runs on this computer.",
-    "desktopOnly": "This section works only in the desktop app.",
+    "desktopOnly": "Recording, audio processing and key management require the desktop app.",
     "errorTitle": "Transcription with {{engine}} failed",
     "incomplete": "No complete transcript came back; this is the best result, and part of the audio may be missing. (Reason: {{reason}})",
     "noSpeech": "No speech was heard in this recording, so nothing was written.",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "engine": {
-      "label": "Default transcription engine",
-      "hint": "Audio tasks run on this engine. You can also switch it in the composer.",
+      "label": "Default transcription provider",
+      "hint": "Select a provider by name. Use its arrow to configure models and keys.",
       "agy": "agy (as before)",
       "gemini": "Gemini with Google AI Studio keys",
       "groq": "Whisper on Groq",
@@ -1069,13 +1086,17 @@
         "groq": "Groq",
         "cohere": "Cohere",
         "local": "Local"
-      }
+      },
+      "inUse": "Default"
     },
     "picker": {
       "aria": "Choose the transcription engine",
       "heading": "Which engine writes the transcript?",
       "settings": "Speech-to-text settings",
       "missing": {
+        "rejected": "Keys rejected",
+        "quota": "Daily quota used up",
+        "unavailable": "Check failed",
         "no_keys": "No key added yet",
         "engine_missing": "Engine not downloaded",
         "model_missing": "No model downloaded",
@@ -1089,7 +1110,7 @@
         "local": "Local"
       },
       "about": {
-        "agy": "Uses the task's model and prompt, as before",
+        "agy": "Uses the selected task’s model and prompt.",
         "gemini": "Google AI Studio keys, with the model you pick",
         "groq": "Whisper Large v3 and Turbo",
         "cohere": "Cohere Transcribe 2, no Persian",
@@ -1142,7 +1163,6 @@
       "title": "Gemini — Google AI Studio keys",
       "hint": "You can add several keys. They are used in this order, and when one key's daily allowance runs out or it is busy, the next one takes over.",
       "modelsTitle": "Gemini model",
-      "modelsHint": "Only the model you pick here or in the message box transcribes; it never switches on its own. A 503 (busy) is retried, a 429 (allowance used up) moves to the next key, and when every key is busy the run waits a little and tries again.",
       "promptTitle": "Gemini prompt",
       "group": {
         "primary": "Strong model",
@@ -1281,7 +1301,8 @@
       "installedBadge": "Downloaded",
       "downloaded": "Download complete.",
       "downloadFailed": "The download failed.",
-      "removeFailed": "Couldn't remove it."
+      "removeFailed": "Couldn't remove it.",
+      "downloads": "Manage model and engine downloads"
     },
     "progress": {
       "prepare": "Preparing the audio…",
@@ -1311,7 +1332,7 @@
       "cancelled": "Stopped.",
       "audio_missing": "The audio file wasn't found.",
       "audio_read": "The audio file couldn't be read.",
-      "no_keys": "No key is added for this service yet. Add one in Settings › Speech to text.",
+      "no_keys": "No key is added for this service yet. Add one in Settings › Models & providers › Transcription.",
       "no_models": "The chosen Gemini model is unknown; pick another one in the message box.",
       "location_blocked": "Google doesn't offer this service in your current location.",
       "api_error": "The service rejected the request.",
@@ -1319,8 +1340,8 @@
       "overloaded": "The service is busy and several attempts got no answer. Try again a little later.",
       "no_usable_keys": "None of the keys could be used. Test them in Settings.",
       "local_unsupported": "The local engine isn't available on this system.",
-      "engine_missing": "The local engine isn't downloaded. Download it in Settings › Speech to text.",
-      "model_missing": "No local model is downloaded. Download one in Settings › Speech to text.",
+      "engine_missing": "The local engine isn't downloaded. Download it in Settings › Models & providers › Transcription.",
+      "model_missing": "No local model is downloaded. Download one in Settings › Models & providers › Transcription.",
       "engine_unknown": "The chosen engine build is unknown.",
       "model_unknown": "The chosen model is unknown.",
       "engine_start_failed": "The local engine couldn't start.",
@@ -1331,7 +1352,6 @@
       "keys_rejected": "Google refused every Gemini key:"
     },
     "record": {
-      "hint": "The microphone button in the message box records audio and saves it in the folder below. When you stop, the file is attached to the message like an uploaded one, and Send transcribes it with the engine and model you picked.",
       "start": "Record audio",
       "starting": "Starting the microphone…",
       "stopping": "Saving the file…",
@@ -1401,15 +1421,6 @@
       "keepRecording": "Keep recording",
       "liveUnavailableBusy": "Another answer is being written, so this recording will be attached to the message when it stops instead of being written live."
     },
-    "panes": {
-      "aria": "Speech-to-text settings sections",
-      "gemini": "Gemini",
-      "groq": "Groq",
-      "cohere": "Cohere",
-      "local": "Local engine",
-      "record": "Recording",
-      "inUse": "In use"
-    },
     "liveView": {
       "aria": "Live transcription",
       "finishing": "Writing the last sentences…",
@@ -1424,7 +1435,7 @@
     "retryWhole": "Transcribe the whole recording again",
     "liveFailures": {
       "location": "Google doesn't offer the live model in your current location. If you use a VPN, try another country or turn it off.",
-      "invalid_key": "Google refused the key. Test it in Settings › Speech to text.",
+      "invalid_key": "Google refused the key. Test it in Settings › Models & providers › Transcription.",
       "quota": "Every key's allowance for the live model is used up.",
       "network": "The connection to Google kept failing.",
       "model_unavailable": "Google didn't accept the live model or its settings.",
@@ -1439,7 +1450,9 @@
       "SERVICE_ACCOUNT_DISABLED": "The service account behind this key was deleted or disabled; create a new key.",
       "PROJECT_DENIED": "Google has denied access to this key's project; create a key in another project or account.",
       "other": "Google refused this key; test it again."
-    }
+    },
+    "configure": "Configure {{name}}",
+    "options": "Configure"
   },
   "states": {
     "errorTitle": "Something went wrong"

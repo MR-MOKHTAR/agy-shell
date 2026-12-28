@@ -1,17 +1,19 @@
 import { Chip } from "@/components/app/Chip";
 import { OptionRow } from "@/components/app/OptionRow";
-import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
+import { Check, ChevronDown, Monitor, Moon, Power, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 
 import { SettingsRow, SettingsSection } from "@/components/app/Settings";
-import { PageHeader } from "@/components/settings/shared";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { UiLang } from "@/i18n";
+import { inTauri } from "@/lib/agy";
+import { quitApp } from "@/lib/tray";
 import { EXPORT_FONTS, EXPORT_FONT_SIZES } from "@/lib/export/exporting";
 import { fa } from "@/lib/rtl";
 import { useApp } from "@/lib/store";
@@ -139,13 +141,10 @@ export function AppearanceTab() {
   const activeLang: UiLang = settings.uiLanguage || "fa";
 
   return (
-    <div className="flex flex-col gap-section">
-      <PageHeader title={t("settings.appearance.title")} hint={t("settings.appearance.hint")} />
-
+    <div className="flex flex-col gap-4">
       <SettingsSection>
         <SettingsRow
           label={t("settings.appearance.language.title")}
-          description={t("settings.appearance.language.hint")}
           control={
             <ToggleGroup
               type="single"
@@ -166,7 +165,6 @@ export function AppearanceTab() {
         />
         <SettingsRow
           label={t("settings.appearance.themeMode.title")}
-          description={t("settings.appearance.themeMode.hint")}
           control={
             <ToggleGroup
               type="single"
@@ -214,67 +212,100 @@ export function AppearanceTab() {
         />
       </SettingsSection>
 
-      <SettingsSection title={t("settings.appearance.export.title")} description={t("settings.appearance.export.hint")}>
-        <div className="divide-y divide-border px-card">
-          <SettingsRow
-            flush
-            label={t("settings.appearance.export.font.label")}
-            htmlFor="settings-export-font"
-            description={t("settings.appearance.export.font.hint")}
-            control={
-              <>
-                <ExportFontCombobox
-                  id="settings-export-font"
-                  value={settings.exportFont}
-                  onChange={(font) => updateSettings({ exportFont: font })}
-                />
-              </>
-            }
-          />
-          <SettingsRow
-            flush
-            label={t("settings.appearance.export.fontSize.label")}
-            htmlFor="settings-export-font-size"
-            description={t("settings.appearance.export.fontSize.hint")}
-            control={
-              <>
-                <Select
-                  value={String(settings.exportFontSize)}
-                  onValueChange={(v) => updateSettings({ exportFontSize: Number(v) })}
-                >
-                  <SelectTrigger id="settings-export-font-size" className="min-w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    {EXPORT_FONT_SIZES.map((sz) => (
-                      <SelectItem key={sz} value={String(sz)}>
-                        <bdi dir="ltr" className="tabular-nums">
-                          {t("settings.appearance.export.fontSize.pt", { value: fa(sz) })}
-                        </bdi>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </>
-            }
-          />
-          <SettingsRow
-            flush
-            label={t("settings.appearance.export.justify.label")}
-            htmlFor="settings-export-justify"
-            description={t("settings.appearance.export.justify.hint")}
-            control={
-              <>
-                <Switch
-                  id="settings-export-justify"
-                  checked={settings.exportJustify}
-                  onCheckedChange={(v) => updateSettings({ exportJustify: v })}
-                />
-              </>
-            }
-          />
-        </div>
+      <SettingsSection title={t("settings.appearance.windowBehavior.title")}>
+        <SettingsRow
+          label={t("settings.appearance.windowBehavior.closeToTray.label")}
+          htmlFor="settings-close-to-tray"
+          description={t("settings.appearance.windowBehavior.closeToTray.hint")}
+          control={
+            <Switch
+              id="settings-close-to-tray"
+              checked={settings.closeToTray}
+              onCheckedChange={(v) => updateSettings({ closeToTray: v })}
+            />
+          }
+        />
+        <SettingsRow
+          label={t("settings.appearance.windowBehavior.quit.label")}
+          description={t("settings.appearance.windowBehavior.quit.hint")}
+          control={
+            <Button variant="outline" size="sm" disabled={!inTauri} onClick={() => void quitApp()}>
+              <Power data-icon="inline-start" />
+              <Trans i18nKey="settings.appearance.windowBehavior.quit.button" components={{ brand: <bdi dir="ltr" /> }} />
+            </Button>
+          }
+        />
       </SettingsSection>
     </div>
+  );
+}
+
+export function ExportTab() {
+  const { t } = useTranslation();
+  const settings = useApp((s) => s.settings);
+  const updateSettings = useApp((s) => s.updateSettings);
+
+  return (
+    <SettingsSection title={t("settings.appearance.export.title")} description={t("settings.appearance.export.hint")}>
+      <div className="divide-y divide-border px-card">
+        <SettingsRow
+          flush
+          label={t("settings.appearance.export.font.label")}
+          htmlFor="settings-export-font"
+          description={t("settings.appearance.export.font.hint")}
+          control={
+            <>
+              <ExportFontCombobox
+                id="settings-export-font"
+                value={settings.exportFont}
+                onChange={(font) => updateSettings({ exportFont: font })}
+              />
+            </>
+          }
+        />
+        <SettingsRow
+          flush
+          label={t("settings.appearance.export.fontSize.label")}
+          htmlFor="settings-export-font-size"
+          description={t("settings.appearance.export.fontSize.hint")}
+          control={
+            <>
+              <Select
+                value={String(settings.exportFontSize)}
+                onValueChange={(v) => updateSettings({ exportFontSize: Number(v) })}
+              >
+                <SelectTrigger id="settings-export-font-size" className="min-w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {EXPORT_FONT_SIZES.map((sz) => (
+                    <SelectItem key={sz} value={String(sz)}>
+                      <bdi dir="ltr" className="tabular-nums">
+                        {t("settings.appearance.export.fontSize.pt", { value: fa(sz) })}
+                      </bdi>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          }
+        />
+        <SettingsRow
+          flush
+          label={t("settings.appearance.export.justify.label")}
+          htmlFor="settings-export-justify"
+          description={t("settings.appearance.export.justify.hint")}
+          control={
+            <>
+              <Switch
+                id="settings-export-justify"
+                checked={settings.exportJustify}
+                onCheckedChange={(v) => updateSettings({ exportJustify: v })}
+              />
+            </>
+          }
+        />
+      </div>
+    </SettingsSection>
   );
 }

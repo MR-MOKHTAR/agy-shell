@@ -1,5 +1,9 @@
 import type * as React from "react";
 
+import { ChevronDown } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 
 /**
@@ -96,5 +100,30 @@ export function SettingsRow({
       </div>
       {children}
     </div>
+  );
+}
+
+/** Keep secondary controls accessible without showing every field on first visit. */
+export function SettingsDetails({
+  title,
+  children,
+  defaultOpen = false,
+}: {
+  title: React.ReactNode;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  return (
+    <Collapsible className="panel" defaultOpen={defaultOpen}>
+      <CollapsibleTrigger asChild>
+        <Button variant="ghost" className="group h-auto w-full justify-between px-card py-3 text-start whitespace-normal">
+          {title}
+          <ChevronDown className="transition-transform group-aria-expanded:rotate-180" />
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="divide-y divide-border border-t px-card">
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
