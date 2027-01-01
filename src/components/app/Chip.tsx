@@ -34,7 +34,7 @@ const chipVariants = cva(
 /**
  * A quiet button for toolbars, like the pickers under the message box (task, language, model).
  * It reads as text until hovered. For an icon-only chip, give it an aria-label and a tooltip.
- * `tone="outline"` makes a bordered choice for a row of choices (the task list in Prompts).
+ * `tone="outline"` makes a bordered choice for a row of choices.
  */
 export function Chip({
   className,
