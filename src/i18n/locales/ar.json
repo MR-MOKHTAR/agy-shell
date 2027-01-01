@@ -289,6 +289,8 @@
       "usingToolPrefix": "جارٍ استخدام الأداة",
       "agyProcessing": "agy قيد المعالجة…",
       "writingResponse": "جارٍ كتابة الرد…",
+      "done": "اكتمل",
+      "emptyAnswer": "لم يصل أي رد.",
       "loadingDiff": "جارٍ تحميل المقارنة…",
       "errorTitle": "خطأ في تشغيل <agy>agy</agy>",
       "tryAgain": "أعد المحاولة",
@@ -299,17 +301,15 @@
       "closeCliDetails": "إغلاق تفاصيل CLI",
       "cliDetails": "تفاصيل CLI",
       "regenerate": "إعادة التوليد",
-      "moreOptions": "خيارات إضافية",
+      "actions": "إجراءات",
       "sendToInput": "نقل الرد إلى الإدخال",
       "sendToTask": "إرسال إلى مهمة أخرى",
       "deleteExchange": "حذف هذا السؤال والرد",
       "nextSteps": {
-        "ariaLabel": "الخطوة التالية",
+        "label": "الخطوة التالية",
         "correct": "تصحيح كتابي",
         "translate": "ترجمة",
-        "summarize": "تلخيص",
-        "translateTitle": "ترجمة إلى {{language}}",
-        "chooseLanguageAria": "اختيار لغة الترجمة"
+        "summarize": "تلخيص"
       },
       "suggestions": {
         "toggle": "اقتراحات",
@@ -549,7 +549,6 @@
   "settings": {
     "title": "الإعدادات",
     "close": "إغلاق",
-    "backToChat": "العودة إلى المحادثة",
     "navAria": "أقسام الإعدادات",
     "tabs": {
       "model": {
@@ -1047,7 +1046,6 @@
     }
   },
   "export": {
-    "saveAs": "حفظ بصيغة {{format}}",
     "saveDialogTitle": "حفظ بصيغة {{format}}",
     "menuAria": "خيارات الحفظ والتصدير",
     "openInWord": "فتح في Word",
@@ -1404,16 +1402,19 @@
     },
     "progress": {
       "prepare": "تجهيز الملف الصوتي…",
-      "upload": "إرسال الصوت إلى <model>{{model}}</model> (المفتاح {{key}})…",
-      "reuse": "استخدام الصوت المرسل سابقًا إلى <model>{{model}}</model> (المفتاح {{key}})، دون إعادة الإرسال…",
-      "transcribe": "<model>{{model}}</model> يكتب النص…",
-      "part": "<model>{{model}}</model>: الجزء {{part}} من {{parts}}…",
-      "retry": "<model>{{model}}</model> مزدحم؛ المحاولة {{n}}…",
-      "wait": "<model>{{model}}</model>: كل المفاتيح مزدحمة أو عند حدّها مؤقتًا؛ انتظار {{n}} ثانية ثم المحاولة مجددًا…",
-      "local": "<model>{{model}}</model>: {{percent}}٪",
+      "upload": "إرسال الصوت…",
+      "uploadPart": "إرسال الجزء {{part}} من {{parts}}…",
+      "uploadAria": "ما أُرسل من الصوت",
+      "reuse": "سبق إرسال هذا الصوت…",
+      "answer": "بانتظار رد النموذج…",
+      "answerPart": "بانتظار نص الجزء {{part}} من {{parts}}…",
+      "transcribe": "جارٍ كتابة النص…",
+      "transcribeAria": "ما كُتب من الصوت",
+      "retry": "النموذج مزدحم؛ المحاولة {{n}}…",
+      "wait": "كل المفاتيح مزدحمة أو عند حدّها مؤقتًا؛ انتظار المحاولة التالية…",
       "live": {
         "connecting": "الاتصال بـ <model>{{model}}</model>…",
-        "listening": "<model>{{model}}</model> يكتب… {{percent}}٪",
+        "listening": "<model>{{model}}</model> يكتب…",
         "rotating": "<model>{{model}}</model>: بدء جلسة جديدة (حد ١٠ دقائق)…",
         "retrying": "<model>{{model}}</model>: انقطع الاتصال؛ إعادة الاتصال…",
         "retryingN": "<model>{{model}}</model>: انقطع الاتصال؛ المحاولة {{n}} للاتصال…",

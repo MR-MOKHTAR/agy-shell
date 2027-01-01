@@ -130,6 +130,34 @@ export interface LocalResult {
   elapsedMs: number;
 }
 
+/** How much of an upload was sent, in bytes (src-tauri/src/stt/remote.rs `UploadProgress`). */
+export interface UploadProgress {
+  sent: number;
+  total: number;
+}
+
+/** Gets the sent share of an upload in whole percents, each once; 100 means all of it was sent. */
+export type OnUpload = (percent: number) => void;
+
+/**
+ * Calls a command that uploads audio. Channel messages and the command's answer travel apart,
+ * so a report that arrives after the answer is dropped: it would bring back a finished stage.
+ */
+function invokeUpload<T>(command: string, args: Record<string, unknown>, onUpload?: OnUpload): Promise<T> {
+  let open = true;
+  let last = -1;
+  const ch = new Channel<UploadProgress>();
+  ch.onmessage = ({ sent, total }) => {
+    const percent = sent < total ? Math.floor((sent / total) * 100) : 100;
+    if (!open || percent === last) return;
+    last = percent;
+    onUpload?.(percent);
+  };
+  return invoke<T>(command, { ...args, onProgress: ch }).finally(() => {
+    open = false;
+  });
+}
+
 const EMPTY_KEYS: KeyList = { groq: [], gemini: [], cohere: [] };
 
 export async function listKeys(): Promise<KeyList> {
@@ -177,14 +205,13 @@ export function geminiUpload(
   mime: string,
   uploadId?: string,
   fingerprint?: string,
+  onUpload?: OnUpload,
 ): Promise<UploadedFile> {
-  return invoke<UploadedFile>("stt_gemini_upload", {
-    keyId,
-    path,
-    mime,
-    uploadId: uploadId ?? null,
-    fingerprint: fingerprint ?? null,
-  });
+  return invokeUpload<UploadedFile>(
+    "stt_gemini_upload",
+    { keyId, path, mime, uploadId: uploadId ?? null, fingerprint: fingerprint ?? null },
+    onUpload,
+  );
 }
 
 export interface CachedFile {
@@ -305,19 +332,24 @@ export function groqTranscribe(
   model: string,
   language?: string,
   prompt?: string,
+  onUpload?: OnUpload,
 ): Promise<HttpReply> {
-  return invoke<HttpReply>("stt_groq_transcribe", {
-    keyId,
-    path,
-    model,
-    language: language ?? null,
-    prompt: prompt ?? null,
-  });
+  return invokeUpload<HttpReply>(
+    "stt_groq_transcribe",
+    { keyId, path, model, language: language ?? null, prompt: prompt ?? null },
+    onUpload,
+  );
 }
 
 /** One Cohere Transcribe request; `language` is an ISO-639-1 code or "auto". */
-export function cohereTranscribe(keyId: string, path: string, model: string, language: string): Promise<HttpReply> {
-  return invoke<HttpReply>("stt_cohere_transcribe", { keyId, path, model, language });
+export function cohereTranscribe(
+  keyId: string,
+  path: string,
+  model: string,
+  language: string,
+  onUpload?: OnUpload,
+): Promise<HttpReply> {
+  return invokeUpload<HttpReply>("stt_cohere_transcribe", { keyId, path, model, language }, onUpload);
 }
 
 export async function localCatalog(): Promise<LocalCatalog | null> {

@@ -1,6 +1,5 @@
 import {
   Archive,
-  ArrowLeft,
   ArrowUpCircle,
   AudioLines,
   FileText,
@@ -25,9 +24,7 @@ import { ModelTab } from "@/components/settings/ModelTab";
 import { PromptsTab } from "@/components/settings/PromptsTab";
 import { RecordingTab, SttTab } from "@/components/settings/SttTab";
 import { UpdatesTab } from "@/components/settings/UpdatesTab";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAgyStatus } from "@/hooks/use-agy-status";
 import { useAppUpdate } from "@/hooks/use-app-update";
@@ -52,17 +49,15 @@ const GROUP_PANELS = {
   advanced: { icon: SlidersHorizontal, content: AdvancedTab },
 };
 
-/** Settings, shown in place of the chat. Esc or the Back button returns to the chat. */
+/** The sections of Settings beside the open one. `SettingsDialog` shows it over the chat. */
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const isRtl = isRtlLang(i18n.language);
   const activeTab = useApp((s) => s.settingsTab);
-  const closeSettings = useApp((s) => s.closeSettings);
   const setSettingsTab = useApp((s) => s.setSettingsTab);
   const updateAvailable = useAgyStatus((s) => !!s.info?.version && !s.info.error && !!s.update?.available);
   const currentAppVersion = useAppUpdate((s) => s.currentVersion);
   const availableAppVersion = useAppUpdate((s) => s.availableVersion);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -75,47 +70,17 @@ export function SettingsPage() {
     }
   }, [currentAppVersion]);
 
-  // Move focus to the page heading when it opens, so the keyboard and screen readers start
-  // here. (Focusing the Back button opened its tooltip over the heading.)
-  useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
-  }, []);
-
-  // Esc closes the page, unless a menu, list or dialog above it takes the key first.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
-      closeSettings();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [closeSettings]);
-
   const section = SECTIONS.find(({ panels }) => panels.some((id) => id === activeTab));
   const group = section?.id === "model" || section?.id === "appearance" ? section : null;
   const appVersion = currentAppVersion || __APP_VERSION__;
 
   return (
-    <div className="flex min-h-0 flex-1" aria-label={t("settings.title")} role="region">
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {t(`settings.tabs.${section?.id ?? "updates"}.label`)}
-      </h1>
+    <div className="flex min-h-0 flex-1">
+      <h2 className="sr-only">{t(`settings.tabs.${section?.id ?? "updates"}.label`)}</h2>
       <nav
         aria-label={t("settings.navAria")}
         className="flex w-52 shrink-0 flex-col gap-1 overflow-y-auto border-e border-border bg-sidebar/40 p-3"
       >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="sm" onClick={closeSettings} className="mb-2 justify-start">
-              <ArrowLeft className="rtl:rotate-180" />
-              {t("settings.backToChat")}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side={isRtl ? "left" : "right"}>
-            {t("settings.backToChat")} <Kbd dir="ltr">Esc</Kbd>
-          </TooltipContent>
-        </Tooltip>
         {SECTIONS.map(({ id, icon: Icon }) => (
           <Tooltip key={id}>
             <TooltipTrigger asChild>
@@ -160,7 +125,7 @@ export function SettingsPage() {
         </div>
       ) : (
         <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-gutter-stable">
-          <div className="mx-auto w-full max-w-3xl p-page">
+          <div className="p-page">
             {group && (
               <Tabs value={activeTab} onValueChange={(value) => setSettingsTab(value as SettingsTab)}>
                 <TabsList

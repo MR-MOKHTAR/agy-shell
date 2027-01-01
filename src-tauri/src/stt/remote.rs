@@ -259,14 +259,64 @@ impl<R: Read> Read for CancelReader<'_, R> {
     }
 }
 
+/// How much of an upload has been written to the connection so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadProgress {
+    pub sent: u64,
+    pub total: u64,
+}
+
+/// At most this often, besides the first and the last report.
+const PROGRESS_EVERY: Duration = Duration::from_millis(100);
+
+/// A request body that reports how much of it was sent. The next piece is only asked for once
+/// the one before was written, so a report never counts bytes that were read but not sent; the
+/// last one (`sent == total`) comes when the whole body is written.
+struct ProgressReader<'a, R> {
+    inner: R,
+    now: UploadProgress,
+    last: Option<(Instant, u64)>,
+    report: &'a dyn Fn(UploadProgress),
+}
+
+impl<'a, R> ProgressReader<'a, R> {
+    fn new(inner: R, total: u64, report: &'a dyn Fn(UploadProgress)) -> Self {
+        Self {
+            inner,
+            now: UploadProgress { sent: 0, total },
+            last: None,
+            report,
+        }
+    }
+}
+
+impl<R: Read> Read for ProgressReader<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let due = match self.last {
+            None => true,
+            Some((_, sent)) if sent == self.now.sent => false,
+            Some((at, _)) => self.now.sent >= self.now.total || at.elapsed() >= PROGRESS_EVERY,
+        };
+        if due {
+            (self.report)(self.now);
+            self.last = Some((Instant::now(), self.now.sent));
+        }
+        let n = self.inner.read(buf)?;
+        self.now.sent += n as u64;
+        Ok(n)
+    }
+}
+
 /// Uploads a file with the Files API (resumable protocol) and waits until it can be used.
 /// Files belong to the key's project, so each key needs its own upload. `cancel` stops it at
-/// any step, also in the middle of sending the file.
+/// any step, also in the middle of sending the file. `report` follows the sending.
 pub fn gemini_upload(
     key: &str,
     path: &str,
     mime: &str,
     cancel: &AtomicBool,
+    report: &dyn Fn(UploadProgress),
 ) -> Result<UploadedFile, RemoteError> {
     if !mime.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '.' | '+')) {
         return Err(RemoteError::invalid("bad mime type"));
@@ -319,7 +369,7 @@ pub fn gemini_upload(
         .set("Content-Length", &size.to_string())
         .set("X-Goog-Upload-Offset", "0")
         .set("X-Goog-Upload-Command", "upload, finalize")
-        .send(CancelReader { inner: file, cancel });
+        .send(ProgressReader::new(CancelReader { inner: file, cancel }, size, report));
     if cancel.load(Ordering::SeqCst) {
         return Err(cancelled_error());
     }
@@ -446,12 +496,33 @@ fn boundary() -> String {
     format!("----agyshell{nanos:x}")
 }
 
+/// Posts a multipart body with the key and reports how much of it was sent.
+fn post_audio(
+    agent: &ureq::Agent,
+    url: &str,
+    key: &str,
+    boundary: &str,
+    body: &[u8],
+    report: &dyn Fn(UploadProgress),
+) -> Result<HttpReply, RemoteError> {
+    let total = body.len() as u64;
+    finish(
+        agent
+            .post(url)
+            .set("Authorization", &format!("Bearer {key}"))
+            .set("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
+            .set("Content-Length", &total.to_string())
+            .send(ProgressReader::new(body, total, report)),
+    )
+}
+
 pub fn groq_transcribe(
     key: &str,
     path: &str,
     model: &str,
     language: Option<&str>,
     prompt: Option<&str>,
+    report: &dyn Fn(UploadProgress),
 ) -> Result<HttpReply, RemoteError> {
     if !GROQ_MODEL_IDS.contains(&model) {
         return Err(RemoteError::invalid(format!("unknown model {model}")));
@@ -474,18 +545,18 @@ pub fn groq_transcribe(
         fields.push(("prompt", p));
     }
     let body = multipart(&boundary, &fields, &file_name, mime, &data);
-    finish(
-        agent(Duration::from_secs(300))
-            .post(GROQ_TRANSCRIBE)
-            .set("Authorization", &format!("Bearer {key}"))
-            .set("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
-            .send_bytes(&body),
-    )
+    post_audio(&agent(Duration::from_secs(300)), GROQ_TRANSCRIBE, key, &boundary, &body, report)
 }
 
 /// Cohere's audio transcription (`POST /v2/audio/transcriptions`, multipart). `language` is
 /// an ISO-639-1 code or `auto`; the API requires one, so anything else becomes `auto`.
-pub fn cohere_transcribe(key: &str, path: &str, model: &str, language: Option<&str>) -> Result<HttpReply, RemoteError> {
+pub fn cohere_transcribe(
+    key: &str,
+    path: &str,
+    model: &str,
+    language: Option<&str>,
+    report: &dyn Fn(UploadProgress),
+) -> Result<HttpReply, RemoteError> {
     if !COHERE_MODEL_IDS.contains(&model) {
         return Err(RemoteError::invalid(format!("unknown model {model}")));
     }
@@ -499,13 +570,7 @@ pub fn cohere_transcribe(key: &str, path: &str, model: &str, language: Option<&s
     ];
     let boundary = boundary();
     let body = multipart(&boundary, &fields, &file_name, mime, &data);
-    finish(
-        agent(Duration::from_secs(300))
-            .post(COHERE_TRANSCRIBE)
-            .set("Authorization", &format!("Bearer {key}"))
-            .set("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
-            .send_bytes(&body),
-    )
+    post_audio(&agent(Duration::from_secs(300)), COHERE_TRANSCRIBE, key, &boundary, &body, report)
 }
 
 fn cohere_language(language: Option<&str>) -> String {
@@ -552,6 +617,72 @@ mod tests {
         assert!(r.read(&mut buf).is_err());
     }
 
+    /// Reads one HTTP request and answers it; returns the head and the body it got.
+    fn answer_once(listener: std::net::TcpListener) -> (String, Vec<u8>) {
+        use std::io::Write;
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut head = String::new();
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            if line == "\r\n" {
+                break;
+            }
+            head.push_str(&line.to_ascii_lowercase());
+        }
+        let len = head
+            .lines()
+            .find_map(|l| l.strip_prefix("content-length: "))
+            .map(|v| v.trim().parse::<usize>().unwrap())
+            .expect("a content-length header");
+        let mut body = vec![0u8; len];
+        reader.read_exact(&mut body).unwrap();
+        let reply = r#"{"text":"salam"}"#;
+        write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}", reply.len()).unwrap();
+        (head, body)
+    }
+
+    #[test]
+    fn audio_is_sent_whole_and_its_progress_ends_at_the_total() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/transcriptions", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || answer_once(listener));
+        let data: Vec<u8> = (0..3_000_000u32).map(|i| i as u8).collect();
+        let body = multipart("BND", &[("model", "m")], "audio.mp3", "audio/mpeg", &data);
+        let seen = std::cell::RefCell::new(Vec::new());
+        // A plain agent: the app's own would follow a proxy set in the environment.
+        let reply = post_audio(&ureq::Agent::new(), &url, "secret", "BND", &body, &|p| seen.borrow_mut().push(p)).unwrap();
+        let (head, got) = server.join().unwrap();
+
+        assert_eq!(reply.status, 200);
+        assert_eq!(reply.body, r#"{"text":"salam"}"#);
+        assert!(head.contains("authorization: bearer secret"));
+        assert!(head.contains("content-type: multipart/form-data; boundary=bnd"));
+        assert!(!head.contains("transfer-encoding"));
+        assert!(got == body, "the body arrives byte for byte");
+        let seen = seen.into_inner();
+        let total = body.len() as u64;
+        assert_eq!(seen.first(), Some(&UploadProgress { sent: 0, total }));
+        assert_eq!(seen.last(), Some(&UploadProgress { sent: total, total }));
+        assert!(seen.windows(2).all(|w| w[0].sent < w[1].sent));
+    }
+
+    #[test]
+    fn upload_progress_counts_only_what_was_already_taken() {
+        let data = [1u8; 10];
+        let seen = std::cell::RefCell::new(Vec::new());
+        let report = |p: UploadProgress| seen.borrow_mut().push(p.sent);
+        let mut r = ProgressReader::new(&data[..], 10, &report);
+        let mut buf = [0u8; 10];
+        assert_eq!(r.read(&mut buf).unwrap(), 10);
+        // The piece is read but not yet written: nothing is counted as sent.
+        assert_eq!(*seen.borrow(), vec![0]);
+        assert_eq!(r.read(&mut buf).unwrap(), 0);
+        assert_eq!(r.read(&mut buf).unwrap(), 0);
+        assert_eq!(*seen.borrow(), vec![0, 10]);
+    }
+
     #[test]
     fn gemini_paths_stay_on_v1beta() {
         assert!(valid_gemini_path("v1beta/models/gemini-3.6-flash:generateContent"));
@@ -577,7 +708,7 @@ mod tests {
 
     #[test]
     fn cohere_rejects_unknown_models() {
-        let e = cohere_transcribe("k", "/nope.wav", "whisper-large-v3", None).unwrap_err();
+        let e = cohere_transcribe("k", "/nope.wav", "whisper-large-v3", None, &|_| {}).unwrap_err();
         assert_eq!(e.kind, "invalid");
     }
 

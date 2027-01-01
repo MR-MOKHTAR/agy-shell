@@ -69,20 +69,22 @@ export async function runGroq({ prepared, settings, control, onProgress, onText 
           continue;
         }
         for (let attempt = 0; ; attempt++) {
-          onProgress({
-            stage: "transcribe",
-            model: model.label,
-            key: key.label,
-            part: i + 1,
-            parts: prepared.parts.length,
-            attempt: attempt + 1,
-          });
+          // One request both sends the part and waits for its text: the upload first, then,
+          // once all of it was sent, the model's work.
+          const stage = { model: model.label, key: key.label, part: i + 1, parts: prepared.parts.length };
+          const onUpload = (percent: number) =>
+            onProgress(
+              percent < 100
+                ? { stage: "upload", ...stage, percent }
+                : { stage: "transcribe", ...stage, attempt: attempt + 1 },
+            );
+          onProgress({ stage: "upload", ...stage, percent: 0 });
           recordRequest(key.id, model.id);
           let status = 0;
           let body = "";
           let retryAfter: number | null = null;
           try {
-            const reply = await groqTranscribe(key.id, part.path, model.id, language, prompt);
+            const reply = await groqTranscribe(key.id, part.path, model.id, language, prompt, onUpload);
             status = reply.status;
             body = reply.body;
             retryAfter = reply.retryAfter;
@@ -131,7 +133,7 @@ export async function runGroq({ prepared, settings, control, onProgress, onText 
       }
       if (!done && pass === 0 && sawLimit) {
         // Wait for the earliest resting key, up to a minute, before the second pass.
-        onProgress({ stage: "wait", model: model.label, seconds: 30 });
+        onProgress({ stage: "wait", model: model.label, until: Date.now() + 30_000 });
         await sleep(30_000, control);
       }
     }

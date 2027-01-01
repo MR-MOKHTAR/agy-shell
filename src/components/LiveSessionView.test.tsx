@@ -135,12 +135,15 @@ describe("SttProgressText", () => {
         />
       </p>,
     );
-    expect(container.textContent).toBe(`${MODEL} is writing… 40% · 12 s waiting to be sent`);
+    expect(container.textContent).toBe(`${MODEL} is writing… · 12 s waiting to be sent`);
     expect(container.querySelector('bdi[dir="ltr"]')?.textContent).toBe(MODEL);
   });
 
-  it("names the model while every key is busy", () => {
-    const { container } = render(<SttProgressText p={{ stage: "wait", model: "Gemini 2.5 Flash", seconds: 30 }} />);
-    expect(container.textContent).toContain("Gemini 2.5 Flash: every key is busy");
+  it("waits for the model until its text begins", () => {
+    const p: SttProgress = { stage: "transcribe", model: "Gemini 3.6 Flash" };
+    const { container, rerender } = render(<SttProgressText p={p} />);
+    expect(container.textContent).toBe("Waiting for the model…");
+    rerender(<SttProgressText p={p} writing />);
+    expect(container.textContent).toBe("Writing the transcript…");
   });
 });

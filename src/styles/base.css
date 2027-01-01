@@ -73,6 +73,8 @@
   --border-radius: var(--radius);
   --width: 22rem;
   font-family: var(--font-ui);
+  /* an open dialog turns clicks off for the rest of the page; "Undo" and the like still have to work */
+  pointer-events: auto;
 }
 .toaster .cn-toast {
   box-shadow: var(--overlay-shadow);

@@ -80,35 +80,51 @@ function SendButton({ ready }: { ready: boolean }) {
   );
 }
 
-// The row count and CSS max-height follow the UI scale. Remeasure when wrapping changes.
-function fitTextArea(el: HTMLTextAreaElement) {
+/**
+ * The box is one row (+, text, Send) while the text fits beside the buttons, and puts the text
+ * on rows of its own above them once it does not. Whether it fits is always measured in the
+ * one-row layout: the other one is wider, so measuring there would flip back and forth.
+ */
+function fitTextArea(el: HTMLTextAreaElement, row: HTMLElement) {
+  row.removeAttribute("data-multiline");
   el.style.height = "auto";
+  // An empty box is one row even when its placeholder is longer than that.
+  if (!el.value) return;
+  row.toggleAttribute("data-multiline", el.value.includes("\n") || el.scrollHeight > el.clientHeight);
   el.style.height = `${el.scrollHeight}px`;
 }
 
-function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: string) {
+// The row height and CSS max-height follow the UI scale. Remeasure when wrapping changes.
+function useAutoGrow(
+  ref: React.RefObject<HTMLTextAreaElement | null>,
+  rowRef: React.RefObject<HTMLDivElement | null>,
+  value: string,
+) {
   useLayoutEffect(() => {
-    if (ref.current) fitTextArea(ref.current);
-  }, [ref, value]);
+    if (ref.current && rowRef.current) fitTextArea(ref.current, rowRef.current);
+  }, [ref, rowRef, value]);
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    const row = rowRef.current;
+    if (!el || !row || typeof ResizeObserver === "undefined") return;
     let width = el.offsetWidth;
     let frame = 0;
     const observer = new ResizeObserver(() => {
       if (el.offsetWidth === width) return;
-      width = el.offsetWidth;
       // Changing height during ResizeObserver delivery would notify this observer again.
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => fitTextArea(el));
+      frame = requestAnimationFrame(() => {
+        fitTextArea(el, row);
+        width = el.offsetWidth;
+      });
     });
     observer.observe(el);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [ref]);
+  }, [ref, rowRef]);
 }
 
 export function Composer({ large = false }: { large?: boolean }) {
@@ -134,9 +150,10 @@ export function Composer({ large = false }: { large?: boolean }) {
   const { missing } = useSttSetup(task?.input === "audio");
   const caret = useRef<[number, number] | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useAutoGrow(box, text);
+  useAutoGrow(box, row, text);
 
   // What Send sends: the cards of long text above the box, then the typed text.
   const message = composerText({ pastes, text });
@@ -244,46 +261,47 @@ export function Composer({ large = false }: { large?: boolean }) {
               ))}
             </div>
           )}
-          <textarea
-            id={INPUT_ID}
-            ref={box}
-            dir={text ? "auto" : isRtl ? "rtl" : "ltr"}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onPaste={(e) => {
-              // Long text becomes a card above the box instead of filling it.
-              const clip = e.clipboardData.getData("text/plain");
-              if (clip && attachLongText(clip)) e.preventDefault();
-            }}
-            onFocus={() => {
-              caret.current = null;
-            }}
-            onBlur={(e) => {
-              caret.current = [e.currentTarget.selectionStart, e.currentTarget.selectionEnd];
-            }}
-            placeholder={placeholder}
-            spellCheck={false}
-            rows={large ? 2 : 1}
-            className={cn(
-              "block w-full resize-none overflow-y-auto bg-transparent px-2 py-1 text-sm leading-6 outline-none placeholder:text-muted-foreground",
-              large ? "max-h-56" : "max-h-50",
-            )}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                if (e.nativeEvent.isComposing) return;
-                if (ready && !busy) {
-                  e.preventDefault();
-                  void runFromComposer();
+          <div ref={row} className="group/row flex flex-wrap items-center gap-x-2 gap-y-1">
+            <textarea
+              id={INPUT_ID}
+              ref={box}
+              dir={text ? "auto" : isRtl ? "rtl" : "ltr"}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onPaste={(e) => {
+                // Long text becomes a card above the box instead of filling it.
+                const clip = e.clipboardData.getData("text/plain");
+                if (clip && attachLongText(clip)) e.preventDefault();
+              }}
+              onFocus={() => {
+                caret.current = null;
+              }}
+              onBlur={(e) => {
+                caret.current = [e.currentTarget.selectionStart, e.currentTarget.selectionEnd];
+              }}
+              placeholder={placeholder}
+              spellCheck={false}
+              rows={1}
+              className={cn(
+                "order-2 block min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-1 text-sm leading-6 outline-none placeholder:truncate placeholder:text-muted-foreground",
+                "group-data-multiline/row:order-first group-data-multiline/row:w-full group-data-multiline/row:flex-none",
+                large ? "max-h-56" : "max-h-50",
+              )}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                  if (e.nativeEvent.isComposing) return;
+                  if (ready && !busy) {
+                    e.preventDefault();
+                    void runFromComposer();
+                  }
                 }
-              }
-            }}
-          />
-          <div className="flex items-center gap-2">
+              }}
+            />
             <DropdownMenu>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild disabled={busy}>
-                    <Chip shape="icon" tone={needFile ? "primary" : "default"} aria-label={t("composer.addAria")}>
+                    <Chip shape="icon" className="order-1" tone={needFile ? "primary" : "default"} aria-label={t("composer.addAria")}>
                       <Plus className="size-5" />
                     </Chip>
                   </DropdownMenuTrigger>
@@ -331,10 +349,10 @@ export function Composer({ large = false }: { large?: boolean }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="min-w-0 flex-1" />
-
-            {isAudio && !file && inTauri && <RecordButton disabled={busy} />}
-            <SendButton ready={ready} />
+            <div className="order-3 ms-auto flex items-center gap-2">
+              {isAudio && !file && inTauri && <RecordButton disabled={busy} />}
+              <SendButton ready={ready} />
+            </div>
           </div>
         </div>
 

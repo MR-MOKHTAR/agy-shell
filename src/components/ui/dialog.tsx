@@ -55,23 +55,39 @@ function DialogContent({
   children,
   showCloseButton = true,
   size = "default",
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  /** Width: default 448px, lg 672px (forms with steps), xl 768px (logs, long content). */
-  size?: "default" | "lg" | "xl"
+  /**
+   * Width: default 448px, lg 672px (forms with steps), xl 768px (logs, long content).
+   * `window` is a 1024×736px panel of fixed height, clear of the title bar, whose parts scroll on
+   * their own (Settings). It has no padding, and the window can still be dragged above it.
+   */
+  size?: "default" | "lg" | "xl" | "window"
 }) {
   const { t } = useTranslation()
   return (
     <DialogPortal>
       <DialogOverlay />
+      {size === "window" && (
+        <div data-tauri-drag-region data-window-chrome className="pointer-events-auto fixed inset-x-0 top-0 z-50 h-10" />
+      )}
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-size={size}
         className={cn(
           "fixed top-1/2 start-1/2 z-50 grid max-h-[calc(100%-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-sm text-popover-foreground shadow-overlay outline-none rtl:translate-x-1/2 sm:max-w-md data-[size=lg]:sm:max-w-2xl data-[size=xl]:sm:max-w-3xl duration-200 ease-out data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          size === "window" &&
+            "top-[calc(50%+1.25rem)] flex h-[min(46rem,calc(100%-4.5rem))] max-h-none flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(64rem,calc(100%-2rem))]",
           className
         )}
+        onInteractOutside={(e) => {
+          // The window's own buttons and the toasts sit above the dialog: using them does not dismiss it.
+          const target = e.detail.originalEvent.target
+          if (target instanceof Element && target.closest("[data-window-chrome], [data-sonner-toaster]")) e.preventDefault()
+          onInteractOutside?.(e)
+        }}
         {...props}
       >
         {children}

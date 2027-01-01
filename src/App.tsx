@@ -6,11 +6,11 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { AgyUpdateConfirmDialog } from "@/components/AgyUpdateConfirmDialog";
 import { AppHeader } from "@/components/AppHeader";
 import { AppShell } from "@/components/app/AppShell";
-import { DialogErrorFallback, ErrorBoundary, SectionErrorFallback } from "@/components/app/ErrorBoundary";
-import { LoadingState } from "@/components/app/states";
+import { DialogErrorFallback, ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { ChatView } from "@/components/ChatView";
 import { LanguageOnboarding } from "@/components/LanguageOnboarding";
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog";
+import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { SplashScreen } from "@/components/SplashScreen";
 import { AppSidebar } from "@/components/sidebar/AppSidebar";
 import { DirectionProvider } from "@/components/ui/direction";
@@ -26,10 +26,6 @@ import { AUDIO_EXTENSIONS, copyText, extOf, getFileAttachment, nameOf, readTextF
 import { activeRun, focusInput, useApp } from "@/lib/store";
 import { useApplyTheme } from "@/lib/theme";
 import { useTray } from "@/lib/tray";
-
-const SettingsPage = lazy(() =>
-  import("@/components/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })),
-);
 
 const AgySetupDialog = lazy(() =>
   import("@/components/AgySetupDialog").then((m) => ({ default: m.AgySetupDialog })),
@@ -162,20 +158,18 @@ function useShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       const ctrl = e.ctrlKey || e.metaKey;
       if (!ctrl || e.altKey) return;
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
-
       const s = useApp.getState();
-      // In Settings only Ctrl+, (close), Ctrl+B and Esc do anything; the rest act on the hidden chat.
+      const dialogs = document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length;
       if (s.settingsOpen) {
-        if (e.code === "KeyB" && !e.shiftKey) {
-          e.preventDefault();
-          s.toggleSidebar();
-        } else if (e.key === "," || (e.code === "Comma" && !e.shiftKey)) {
+        // Settings is a dialog itself: Ctrl+, closes it, unless another one is open above it.
+        if (dialogs <= 1 && (e.key === "," || (e.code === "Comma" && !e.shiftKey))) {
           e.preventDefault();
           s.closeSettings();
         }
         return;
       }
+      if (dialogs > 0) return;
+
       if (e.key === "Enter") {
         e.preventDefault();
         if (activeRun(s)) {
@@ -257,13 +251,8 @@ export default function App() {
   useShortcuts();
   useApplyTheme();
   const { dir, isRtl, needsLanguagePicker } = useUiLanguage();
-  const settingsOpen = useApp((s) => s.settingsOpen);
-  const savedSidebarOpen = useApp((s) => s.sidebarOpen);
-  const settingsRailOpen = useApp((s) => s.settingsRailOpen);
+  const sidebarOpen = useApp((s) => s.sidebarOpen);
   const setSidebarOpen = useApp((s) => s.setSidebarOpen);
-  // While Settings is open the sidebar shows as its icon rail, so the page has the whole width.
-  // Leaving Settings brings back the saved state.
-  const sidebarOpen = settingsOpen ? settingsRailOpen : savedSidebarOpen;
   const setupDialogKind = useAgyStatus((s) => s.setupDialogKind);
   const appUpdateDialogOpen = useAppUpdate((s) => s.dialogOpen);
 
@@ -276,26 +265,9 @@ export default function App() {
           sidebarOpen={sidebarOpen}
           onSidebarOpenChange={setSidebarOpen}
         >
-          {settingsOpen ? (
-            <ErrorBoundary
-              fallback={(caught) => (
-                <SectionErrorFallback
-                  {...caught}
-                  onBack={() => {
-                    caught.reset();
-                    useApp.getState().closeSettings();
-                  }}
-                />
-              )}
-            >
-              <Suspense fallback={<LoadingState variant="cards" className="mx-auto max-w-3xl p-page" />}>
-                <SettingsPage />
-              </Suspense>
-            </ErrorBoundary>
-          ) : (
-            <ChatView />
-          )}
+          <ChatView />
         </AppShell>
+        <SettingsDialog />
         <SplashScreen ready />
         {needsLanguagePicker && <LanguageOnboarding />}
         <DialogBoundary onBack={() => useAgyStatus.getState().cancelLogoutRequest()}>

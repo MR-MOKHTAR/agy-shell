@@ -9,6 +9,7 @@
   overflow-wrap: anywhere;
 }
 .doc > :first-child { margin-top: 0; }
+.doc > :last-child { margin-bottom: 0; }
 .doc p { margin: 0 0 0.7em; }
 .doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 {
   font-weight: 600;

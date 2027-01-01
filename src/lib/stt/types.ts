@@ -11,12 +11,15 @@ export interface SttRunControl {
 
 export type SttProgress =
   | { stage: "prepare" }
-  | { stage: "upload"; model: string; key: string }
+  /** The audio is on its way to the service; `percent` is what was sent of this file or part. */
+  | { stage: "upload"; model: string; key: string; percent: number; part?: number; parts?: number }
   /** The audio this key uploaded earlier is used again, without a new upload. */
   | { stage: "reuse"; model: string; key: string }
+  /** The service has the audio: the model works on it, and may already write (see the text). */
   | { stage: "transcribe"; model: string; key?: string; attempt?: number; part?: number; parts?: number }
   | { stage: "retry"; model: string; key: string; attempt: number }
-  | { stage: "wait"; model: string; seconds: number }
+  /** Every key is busy or resting; the next try starts at `until` (a `Date.now()` time). */
+  | { stage: "wait"; model: string; until: number }
   | { stage: "local"; model: string; percent: number }
   | {
       stage: "live";

@@ -239,8 +239,7 @@ export function ChatsSidebarSection({ onNavigate }: { onNavigate?: () => void })
   const sessions = useApp((s) => s.sessions);
   const tasks = useApp((s) => s.tasks);
   const groups = useApp((s) => s.settings.groups);
-  // While Settings is open no chat is the current page, so none is highlighted.
-  const activeSessionId = useApp((s) => (s.settingsOpen ? null : s.activeSessionId));
+  const activeSessionId = useApp((s) => s.activeSessionId);
   const selectSession = useApp((s) => s.selectSession);
   const clearAllSessions = useApp((s) => s.clearAllSessions);
   const createGroup = useApp((s) => s.createGroup);

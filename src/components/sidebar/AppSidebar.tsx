@@ -25,7 +25,6 @@ export function AppSidebar() {
   const { open } = useSidebar();
   const newChat = useApp((s) => s.newChat);
   const openSettings = useApp((s) => s.openSettings);
-  const settingsOpen = useApp((s) => s.settingsOpen);
   const updateAvailable = useAgyStatus((s) => !!s.info?.version && !s.info.error && !!s.update?.available);
   const settingsLabel = updateAvailable ? t("header.settingsUpdateAria") : t("header.settings");
   const toggleLabel = open ? t("sidebar.collapse") : t("sidebar.expand");
@@ -83,9 +82,8 @@ export function AppSidebar() {
                   </>
                 ),
               }}
-              className="relative data-active:bg-primary/10 data-active:text-primary"
-              isActive={settingsOpen}
-              aria-current={settingsOpen ? "page" : undefined}
+              className="relative"
+              aria-haspopup="dialog"
               onClick={() => openSettings(updateAvailable ? "updates" : undefined)}
             >
               <Settings />

@@ -9,6 +9,8 @@ import {
   Bold,
   Check,
   ChevronDown,
+  CircleAlert,
+  CircleStop,
   Copy,
   Cpu,
   Download,
@@ -28,6 +30,7 @@ import {
   Underline,
   Upload,
   TextQuote,
+  TriangleAlert,
 } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -38,12 +41,13 @@ import { Chip } from "@/components/app/Chip";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
 import { LiveSessionErrorFallback } from "@/components/LiveSessionView";
+import { RunDone, RunNote, RunStatus } from "@/components/chat/RunStatus";
 import { SttProgressText } from "@/components/chat/SttProgressText";
 import { ErrorDetails } from "@/components/app/ErrorDetails";
 import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { IconButton } from "@/components/app/IconButton";
-import { MessageAction, SplitAction, SplitActionDivider, SplitActionPart } from "@/components/app/MessageAction";
+import { MessageAction } from "@/components/app/MessageAction";
 import { NavItem } from "@/components/app/NavItem";
 import { OptionRow } from "@/components/app/OptionRow";
 import { PageBody, PageHeader } from "@/components/app/PageHeader";
@@ -216,7 +220,7 @@ const COPY = {
     chipNew: "New task",
     compare: "Compare with the original",
     saveWord: "Save as Word",
-    moreFormats: "More formats",
+    answerActions: "Actions",
     navModel: "Model",
     navUpdates: "Updates",
     varLanguage: "Language",
@@ -342,7 +346,7 @@ const COPY = {
     chipNew: "کار تازه",
     compare: "مقایسه با متن اصلی",
     saveWord: "ذخیره به‌صورت Word",
-    moreFormats: "قالب‌های دیگر",
+    answerActions: "اقدام‌ها",
     navModel: "مدل",
     navUpdates: "به‌روزرسانی‌ها",
     varLanguage: "زبان",
@@ -468,7 +472,7 @@ const COPY = {
     chipNew: "مهمة جديدة",
     compare: "المقارنة بالنص الأصلي",
     saveWord: "الحفظ بصيغة Word",
-    moreFormats: "صيغ أخرى",
+    answerActions: "إجراءات",
     navModel: "النموذج",
     navUpdates: "التحديثات",
     varLanguage: "اللغة",
@@ -885,6 +889,8 @@ function CardsAlerts({ c }: { c: Copy }) {
   );
 }
 
+const KIT_START = Date.now();
+
 function ProgressKit({ c }: { c: Copy }) {
   return (
     <div className="flex flex-col gap-4">
@@ -901,6 +907,40 @@ function ProgressKit({ c }: { c: Copy }) {
           <bdi className="text-warning">
             <SttProgressText p={{ stage: "live", model: "Gemini Transcribe Live 1", state: "retrying", percent: 0, attempt: 2 }} />
           </bdi>
+        </div>
+      </Row>
+      <Row label="RunStatus: one plain line outside the answer card, one look per step; RunDone for a moment at the end">
+        <div className="flex w-full flex-col">
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "prepare" }} />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "upload", model: "M", key: "K", percent: 42 }} />
+          <RunStatus
+            startedAt={KIT_START}
+            writing
+            progress={{ stage: "upload", model: "M", key: "K", percent: 7, part: 2, parts: 3 }}
+          />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "transcribe", model: "M" }} />
+          <RunStatus startedAt={KIT_START} writing progress={{ stage: "transcribe", model: "M" }} />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "retry", model: "M", key: "K", attempt: 2 }} />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "wait", model: "M", until: KIT_START + 30_000 }} />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "local", model: "M", percent: 65 }} />
+          <RunStatus startedAt={KIT_START} writing={false} />
+          <RunStatus startedAt={KIT_START} writing={false} tool="read_file" />
+          <RunStatus startedAt={KIT_START} writing />
+          <RunDone />
+        </div>
+      </Row>
+      <Row label="RunNote: how a run ended (destructive, warning, muted), in the same place">
+        <div className="flex w-full flex-col gap-3">
+          <RunNote
+            tone="destructive"
+            icon={<CircleAlert />}
+            title={c.failed}
+            actions={<Button variant="outline" size="sm">{c.retry}</Button>}
+          >
+            <p className="text-muted-foreground">{c.installFailedDesc}</p>
+          </RunNote>
+          <RunNote tone="warning" icon={<TriangleAlert />} title={c.alertWarnDesc} />
+          <RunNote icon={<CircleStop />} title={c.working} />
         </div>
       </Row>
       <Row label="Progress: 0 · 40 · 100 · unknown · tones">
@@ -1099,6 +1139,20 @@ function Overlays({ c, open }: { c: Copy; open: string | null }) {
         </DialogContent>
       </Dialog>
 
+      <Dialog defaultOpen={open === "dialog-window"}>
+        <DialogTrigger asChild>
+          <Button variant="outline">{c.openDialog} (window)</Button>
+        </DialogTrigger>
+        <DialogContent size="window">
+          <DialogHeader className="h-14 shrink-0 justify-center border-b border-border px-6">
+            <DialogTitle>{c.dialogTitle}</DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-page">
+            <DialogDescription>{c.dialogDesc}</DialogDescription>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <ConfirmDemo c={c} defaultOpen={open === "alert"} />
       <DiscardRecordingDemo defaultOpen={open === "discard"} />
 
@@ -1202,30 +1256,38 @@ function Patterns({ c }: { c: Copy }) {
           removeLabel={c.attachRemove}
         />
       </Row>
-      <Row label="MessageAction · SplitAction (actions under an answer)">
+      <Row label="MessageAction · Chip with a menu (the row under an answer)">
         <MessageAction label={c.copy}>
           <Copy />
         </MessageAction>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <MessageAction label={c.saveWord}>
+              <Download />
+            </MessageAction>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>{c.saveWord}</DropdownMenuItem>
+            <DropdownMenuItem>{c.export}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Chip>
+              {c.answerActions}
+              <ChevronDown className="size-3" />
+            </Chip>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56">
+            <DropdownMenuItem onSelect={() => setCompare((v) => !v)}>
+              <GitCompareArrows />
+              {c.compare}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <MessageAction label={c.compare} active={compare} onClick={() => setCompare((v) => !v)}>
           <GitCompareArrows />
         </MessageAction>
-        <SplitAction>
-          <SplitActionPart aria-label={c.saveWord} onClick={() => toast(c.saveWord)}>
-            <Download />
-          </SplitActionPart>
-          <SplitActionDivider />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <SplitActionPart aria-label={c.moreFormats} className="px-1">
-                <ChevronDown />
-              </SplitActionPart>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem>{c.saveWord}</DropdownMenuItem>
-              <DropdownMenuItem>{c.export}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </SplitAction>
       </Row>
       <div className="grid gap-4 md:grid-cols-3">
         <Row label="NavItem">
