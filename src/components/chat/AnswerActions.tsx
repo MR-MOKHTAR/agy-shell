@@ -207,7 +207,7 @@ export function AnswerActions({
   return (
     <div
       className={cn(
-        "mt-2 flex flex-wrap items-center gap-1 transition-opacity duration-200",
+        "flex flex-wrap items-center gap-1 transition-opacity duration-200",
         // An open menu takes the focus and the pointer away from the row, so it is named here too.
         !(isLatest || diff?.on || details?.on) &&
           "opacity-0 group-hover/answer:opacity-100 focus-within:opacity-100 has-aria-expanded:opacity-100",

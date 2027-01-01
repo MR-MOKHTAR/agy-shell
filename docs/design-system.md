@@ -124,6 +124,7 @@ App components (`src/components/app`):
 | `ErrorDetails` | A collapsible "Details" block under an error message, for the raw text a user can copy for a bug report |
 | `MessageAction` | Icon button in a message's action row (copy, retry, edit): ghost, 32px, tooltip on top, `active` for a toggled state |
 | `AnswerActions` (`src/components/chat`) | The row under an answer: Copy, Save (a menu of formats) and one Actions menu. New answer actions go into that menu, not into the row; only a view that is on (comparison, CLI details) shows its button there, to turn it off |
+| `RunStatus`, `RunDone`, `RunNote` (`src/components/chat`) | The state of a run, as plain text outside the answer card. `RunStatus` is one line that changes with each step (icon, short sentence, and one detail: a bar with a percent, a countdown, or the elapsed time). `RunDone` is a tick that goes away after a moment. `RunNote` says in the same place how a run ended otherwise (error, stop, missing text). The card holds the answer only |
 | `NavItem` | A row in a side list such as the Settings sections; `active` sets `aria-current="page"` |
 | `OptionRow` | A selectable row in a list of choices (`role="radio"` or `"option"`), such as the language list or the Gemini models |
 | `VariableChip` | A `{{variable}}` button with a tooltip that inserts it into a prompt |
@@ -132,6 +133,8 @@ App components (`src/components/app`):
 Settings is a large dialog (`SettingsDialog`, `size="window"`) over the chat while `settingsOpen` is true; the chat stays as it was behind it. Esc, the close button, Ctrl+, or a click outside closes it, after asking about unsaved changes. The window buttons (`data-window-chrome`) and toasts stay usable over an open dialog and do not dismiss it.
 
 Its side list groups related destinations. Models & providers contains Text & chat, Transcription and the agy connection. Selecting a transcription provider sets the default. Its arrow opens the provider’s settings independently. Recording has its own page. General contains Appearance, Documents and Advanced. The Updates link sits next to the version at the bottom of the list. Use `openSettings(tab)` for direct links to a specific panel.
+
+The message box (`Composer`) is one row (+, text, microphone, Send) while the text fits beside the buttons. Longer text, or a second line, gets rows of its own above them. Cards of attached files sit above the text in both layouts.
 
 Utilities in `styles/base.css` and `styles/motion.css`: `no-scrollbar`, `scrollbar-thin`, `scroll-gutter-stable`, `bidi-isolate`, `expand-rows` (open and close a block by its grid row; set `data-open`), `quota-ring-arc`.
 
@@ -142,7 +145,7 @@ The dev-only **UI Kit** page (`?ui-kit` in development builds) shows every compo
 - Interactive elements: hover, `focus-visible` ring, active, disabled, loading (spinner + disabled).
 - Data views: loading (Skeleton), empty (EmptyState with one action), error (ErrorState that says what to do next).
 - Icon-only buttons: `IconButton` (tooltip + aria-label). Everything reachable by keyboard.
-- Long tasks: progress (Progress or TaskCard). Results: a sonner toast.
+- Long tasks: progress (Progress or TaskCard; `RunStatus` for an answer in the chat). Results: a sonner toast.
 
 ## Writing
 

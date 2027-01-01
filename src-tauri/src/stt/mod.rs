@@ -198,7 +198,8 @@ fn unregister_cancel(state: &SttState, id: &Option<String>) {
 /// Uploads an audio file for Gemini. With `upload_id`, `local_stt_cancel(upload_id)` stops it,
 /// also in the middle of sending the file. With `fingerprint` (from
 /// [`stt_gemini_cached_file`]), the upload is kept so a later run with this key can use it
-/// again instead of uploading once more.
+/// again instead of uploading once more. `on_progress` follows the sending.
+#[allow(clippy::too_many_arguments)]
 pub async fn stt_gemini_upload(
     state: State<'_, SttState>,
     key_id: String,
@@ -206,6 +207,7 @@ pub async fn stt_gemini_upload(
     mime: String,
     upload_id: Option<String>,
     fingerprint: Option<String>,
+    on_progress: Channel<remote::UploadProgress>,
 ) -> Result<remote::UploadedFile, remote::RemoteError> {
     let key = state
         .keys
@@ -216,7 +218,9 @@ pub async fn stt_gemini_upload(
     let file_path = path.clone();
     let secret = key.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        remote::gemini_upload(&secret, &file_path, &mime, &flag)
+        remote::gemini_upload(&secret, &file_path, &mime, &flag, &|p| {
+            let _ = on_progress.send(p);
+        })
     })
     .await
     .map_err(|e| remote::RemoteError::invalid(e.to_string()));
@@ -436,13 +440,16 @@ pub async fn stt_groq_transcribe(
     model: String,
     language: Option<String>,
     prompt: Option<String>,
+    on_progress: Channel<remote::UploadProgress>,
 ) -> Result<remote::HttpReply, remote::RemoteError> {
     let key = state
         .keys
         .secret(Provider::Groq, &key_id)
         .map_err(remote::RemoteError::invalid)?;
     tauri::async_runtime::spawn_blocking(move || {
-        remote::groq_transcribe(&key, &path, &model, language.as_deref(), prompt.as_deref())
+        remote::groq_transcribe(&key, &path, &model, language.as_deref(), prompt.as_deref(), &|p| {
+            let _ = on_progress.send(p);
+        })
     })
     .await
     .map_err(|e| remote::RemoteError::invalid(e.to_string()))?
@@ -455,13 +462,16 @@ pub async fn stt_cohere_transcribe(
     path: String,
     model: String,
     language: Option<String>,
+    on_progress: Channel<remote::UploadProgress>,
 ) -> Result<remote::HttpReply, remote::RemoteError> {
     let key = state
         .keys
         .secret(Provider::Cohere, &key_id)
         .map_err(remote::RemoteError::invalid)?;
     tauri::async_runtime::spawn_blocking(move || {
-        remote::cohere_transcribe(&key, &path, &model, language.as_deref())
+        remote::cohere_transcribe(&key, &path, &model, language.as_deref(), &|p| {
+            let _ = on_progress.send(p);
+        })
     })
     .await
     .map_err(|e| remote::RemoteError::invalid(e.to_string()))?

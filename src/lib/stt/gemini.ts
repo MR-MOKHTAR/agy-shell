@@ -385,8 +385,12 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
       if (isRemoteError(e) && (e.kind === "network" || e.kind === "timeout" || (e.status ?? 0) >= 429)) throw e;
     }
     if (control.cancelled) throw new SttError("cancelled");
-    onProgress({ stage: "upload", model: model.label, key: key.label });
-    const file = await geminiUpload(key.id, part.path, part.mime, uploadId, fingerprint);
+    const stage = { model: model.label, key: key.label };
+    onProgress({ stage: "upload", ...stage, percent: 0 });
+    const file = await geminiUpload(key.id, part.path, part.mime, uploadId, fingerprint, (percent) =>
+      // Once all of it was sent, the service still prepares the file before it can be used.
+      onProgress(percent < 100 ? { stage: "upload", ...stage, percent } : { stage: "transcribe", ...stage }),
+    );
     if (!fingerprint) unkept.set(key.id, file);
     return file;
   };
@@ -526,7 +530,7 @@ export async function runGemini(args: GeminiRunArgs): Promise<SttResult> {
       }
       if (!mayRecover || round >= ROUND_WAIT_MS.length) break;
       const wait = ROUND_WAIT_MS[round];
-      onProgress({ stage: "wait", model: model.label, seconds: Math.round(wait / 1000) });
+      onProgress({ stage: "wait", model: model.label, until: Date.now() + wait });
       await sleep(wait, control);
       if (control.cancelled) throw new SttError("cancelled");
     }

@@ -9,6 +9,8 @@ import {
   Bold,
   Check,
   ChevronDown,
+  CircleAlert,
+  CircleStop,
   Copy,
   Cpu,
   Download,
@@ -28,6 +30,7 @@ import {
   Underline,
   Upload,
   TextQuote,
+  TriangleAlert,
 } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +41,7 @@ import { Chip } from "@/components/app/Chip";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { DiscardRecordingDialog } from "@/components/DiscardRecordingDialog";
 import { LiveSessionErrorFallback } from "@/components/LiveSessionView";
+import { RunDone, RunNote, RunStatus } from "@/components/chat/RunStatus";
 import { SttProgressText } from "@/components/chat/SttProgressText";
 import { ErrorDetails } from "@/components/app/ErrorDetails";
 import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
@@ -885,6 +889,8 @@ function CardsAlerts({ c }: { c: Copy }) {
   );
 }
 
+const KIT_START = Date.now();
+
 function ProgressKit({ c }: { c: Copy }) {
   return (
     <div className="flex flex-col gap-4">
@@ -901,6 +907,40 @@ function ProgressKit({ c }: { c: Copy }) {
           <bdi className="text-warning">
             <SttProgressText p={{ stage: "live", model: "Gemini Transcribe Live 1", state: "retrying", percent: 0, attempt: 2 }} />
           </bdi>
+        </div>
+      </Row>
+      <Row label="RunStatus: one plain line outside the answer card, one look per step; RunDone for a moment at the end">
+        <div className="flex w-full flex-col">
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "prepare" }} />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "upload", model: "M", key: "K", percent: 42 }} />
+          <RunStatus
+            startedAt={KIT_START}
+            writing
+            progress={{ stage: "upload", model: "M", key: "K", percent: 7, part: 2, parts: 3 }}
+          />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "transcribe", model: "M" }} />
+          <RunStatus startedAt={KIT_START} writing progress={{ stage: "transcribe", model: "M" }} />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "retry", model: "M", key: "K", attempt: 2 }} />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "wait", model: "M", until: KIT_START + 30_000 }} />
+          <RunStatus startedAt={KIT_START} writing={false} progress={{ stage: "local", model: "M", percent: 65 }} />
+          <RunStatus startedAt={KIT_START} writing={false} />
+          <RunStatus startedAt={KIT_START} writing={false} tool="read_file" />
+          <RunStatus startedAt={KIT_START} writing />
+          <RunDone />
+        </div>
+      </Row>
+      <Row label="RunNote: how a run ended (destructive, warning, muted), in the same place">
+        <div className="flex w-full flex-col gap-3">
+          <RunNote
+            tone="destructive"
+            icon={<CircleAlert />}
+            title={c.failed}
+            actions={<Button variant="outline" size="sm">{c.retry}</Button>}
+          >
+            <p className="text-muted-foreground">{c.installFailedDesc}</p>
+          </RunNote>
+          <RunNote tone="warning" icon={<TriangleAlert />} title={c.alertWarnDesc} />
+          <RunNote icon={<CircleStop />} title={c.working} />
         </div>
       </Row>
       <Row label="Progress: 0 · 40 · 100 · unknown · tones">
