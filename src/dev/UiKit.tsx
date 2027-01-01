@@ -43,7 +43,7 @@ import { ErrorDetails } from "@/components/app/ErrorDetails";
 import { ErrorBoundary, MessageErrorCard, SectionErrorFallback } from "@/components/app/ErrorBoundary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { IconButton } from "@/components/app/IconButton";
-import { MessageAction, SplitAction, SplitActionDivider, SplitActionPart } from "@/components/app/MessageAction";
+import { MessageAction } from "@/components/app/MessageAction";
 import { NavItem } from "@/components/app/NavItem";
 import { OptionRow } from "@/components/app/OptionRow";
 import { PageBody, PageHeader } from "@/components/app/PageHeader";
@@ -216,7 +216,7 @@ const COPY = {
     chipNew: "New task",
     compare: "Compare with the original",
     saveWord: "Save as Word",
-    moreFormats: "More formats",
+    answerActions: "Actions",
     navModel: "Model",
     navUpdates: "Updates",
     varLanguage: "Language",
@@ -342,7 +342,7 @@ const COPY = {
     chipNew: "کار تازه",
     compare: "مقایسه با متن اصلی",
     saveWord: "ذخیره به‌صورت Word",
-    moreFormats: "قالب‌های دیگر",
+    answerActions: "اقدام‌ها",
     navModel: "مدل",
     navUpdates: "به‌روزرسانی‌ها",
     varLanguage: "زبان",
@@ -468,7 +468,7 @@ const COPY = {
     chipNew: "مهمة جديدة",
     compare: "المقارنة بالنص الأصلي",
     saveWord: "الحفظ بصيغة Word",
-    moreFormats: "صيغ أخرى",
+    answerActions: "إجراءات",
     navModel: "النموذج",
     navUpdates: "التحديثات",
     varLanguage: "اللغة",
@@ -1202,30 +1202,38 @@ function Patterns({ c }: { c: Copy }) {
           removeLabel={c.attachRemove}
         />
       </Row>
-      <Row label="MessageAction · SplitAction (actions under an answer)">
+      <Row label="MessageAction · Chip with a menu (the row under an answer)">
         <MessageAction label={c.copy}>
           <Copy />
         </MessageAction>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <MessageAction label={c.saveWord}>
+              <Download />
+            </MessageAction>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>{c.saveWord}</DropdownMenuItem>
+            <DropdownMenuItem>{c.export}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Chip>
+              {c.answerActions}
+              <ChevronDown className="size-3" />
+            </Chip>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56">
+            <DropdownMenuItem onSelect={() => setCompare((v) => !v)}>
+              <GitCompareArrows />
+              {c.compare}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <MessageAction label={c.compare} active={compare} onClick={() => setCompare((v) => !v)}>
           <GitCompareArrows />
         </MessageAction>
-        <SplitAction>
-          <SplitActionPart aria-label={c.saveWord} onClick={() => toast(c.saveWord)}>
-            <Download />
-          </SplitActionPart>
-          <SplitActionDivider />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <SplitActionPart aria-label={c.moreFormats} className="px-1">
-                <ChevronDown />
-              </SplitActionPart>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem>{c.saveWord}</DropdownMenuItem>
-              <DropdownMenuItem>{c.export}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </SplitAction>
       </Row>
       <div className="grid gap-4 md:grid-cols-3">
         <Row label="NavItem">

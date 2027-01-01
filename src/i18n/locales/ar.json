@@ -299,17 +299,15 @@
       "closeCliDetails": "إغلاق تفاصيل CLI",
       "cliDetails": "تفاصيل CLI",
       "regenerate": "إعادة التوليد",
-      "moreOptions": "خيارات إضافية",
+      "actions": "إجراءات",
       "sendToInput": "نقل الرد إلى الإدخال",
       "sendToTask": "إرسال إلى مهمة أخرى",
       "deleteExchange": "حذف هذا السؤال والرد",
       "nextSteps": {
-        "ariaLabel": "الخطوة التالية",
+        "label": "الخطوة التالية",
         "correct": "تصحيح كتابي",
         "translate": "ترجمة",
-        "summarize": "تلخيص",
-        "translateTitle": "ترجمة إلى {{language}}",
-        "chooseLanguageAria": "اختيار لغة الترجمة"
+        "summarize": "تلخيص"
       },
       "suggestions": {
         "toggle": "اقتراحات",
@@ -1047,7 +1045,6 @@
     }
   },
   "export": {
-    "saveAs": "حفظ بصيغة {{format}}",
     "saveDialogTitle": "حفظ بصيغة {{format}}",
     "menuAria": "خيارات الحفظ والتصدير",
     "openInWord": "فتح في Word",

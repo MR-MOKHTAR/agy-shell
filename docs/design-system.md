@@ -123,7 +123,7 @@ App components (`src/components/app`):
 | `ErrorBoundary` | Catches a render error in its subtree. Fallbacks: `ErrorFallback` (whole app), `SectionErrorFallback` (a page or panel), `DialogErrorFallback` (inside a dialog, with Back), `MessageErrorCard` (one chat message). Each offers Try again and Copy details; pass `resetKeys` to retry when the data changes |
 | `ErrorDetails` | A collapsible "Details" block under an error message, for the raw text a user can copy for a bug report |
 | `MessageAction` | Icon button in a message's action row (copy, retry, edit): ghost, 32px, tooltip on top, `active` for a toggled state |
-| `SplitAction`, `SplitActionPart`, `SplitActionDivider` | Two joined buttons (the action and its menu), as in "Translate ▾" under an answer |
+| `AnswerActions` (`src/components/chat`) | The row under an answer: Copy, Save (a menu of formats) and one Actions menu. New answer actions go into that menu, not into the row; only a view that is on (comparison, CLI details) shows its button there, to turn it off |
 | `NavItem` | A row in a side list such as the Settings sections; `active` sets `aria-current="page"` |
 | `OptionRow` | A selectable row in a list of choices (`role="radio"` or `"option"`), such as the language list or the Gemini models |
 | `VariableChip` | A `{{variable}}` button with a tooltip that inserts it into a prompt |

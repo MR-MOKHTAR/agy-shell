@@ -263,17 +263,15 @@
       "closeCliDetails": "بستن جزئیات CLI",
       "cliDetails": "جزئیات CLI",
       "regenerate": "پاسخ دوباره",
-      "moreOptions": "گزینه‌های بیشتر",
+      "actions": "اقدام‌ها",
       "sendToInput": "انتقال پاسخ به ورودی",
       "sendToTask": "ارسال به وظیفهٔ دیگر",
       "deleteExchange": "حذف این پرسش و پاسخ",
       "nextSteps": {
-        "ariaLabel": "قدم بعدی",
+        "label": "قدم بعدی",
         "correct": "تصحیح کتابی",
         "translate": "ترجمه",
-        "summarize": "تلخیص",
-        "translateTitle": "ترجمه به {{language}}",
-        "chooseLanguageAria": "انتخاب زبان ترجمه"
+        "summarize": "تلخیص"
       },
       "suggestions": {
         "toggle": "پیشنهادها",
@@ -979,7 +977,6 @@
     }
   },
   "export": {
-    "saveAs": "ذخیره به‌صورت {{format}}",
     "saveDialogTitle": "ذخیره به‌صورت {{format}}",
     "menuAria": "گزینه‌های ذخیره و خروجی",
     "openInWord": "باز کردن در Word",

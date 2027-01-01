@@ -263,17 +263,15 @@
       "closeCliDetails": "Hide CLI details",
       "cliDetails": "CLI details",
       "regenerate": "Regenerate",
-      "moreOptions": "More options",
+      "actions": "Actions",
       "sendToInput": "Send response to input",
       "sendToTask": "Send to another task",
       "deleteExchange": "Delete this exchange",
       "nextSteps": {
-        "ariaLabel": "Next step",
+        "label": "Next step",
         "correct": "Bookish correction",
         "translate": "Translate",
-        "summarize": "Summarize",
-        "translateTitle": "Translate to {{language}}",
-        "chooseLanguageAria": "Choose translation language"
+        "summarize": "Summarize"
       },
       "suggestions": {
         "toggle": "Suggestions",
@@ -979,7 +977,6 @@
     }
   },
   "export": {
-    "saveAs": "Save as {{format}}",
     "saveDialogTitle": "Save as {{format}}",
     "menuAria": "Save & export options",
     "openInWord": "Open in Word",
