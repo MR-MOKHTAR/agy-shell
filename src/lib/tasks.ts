@@ -414,6 +414,36 @@ export function taskText(task: TaskPreset, field: TaskTextField): string {
   return stored;
 }
 
+/** Whether two tasks match in every field the task form edits. */
+export function tasksEqual(a: TaskPreset, b: TaskPreset): boolean {
+  return (
+    a.name === b.name &&
+    a.description === b.description &&
+    a.icon === b.icon &&
+    a.input === b.input &&
+    a.prompt === b.prompt &&
+    !!a.useLanguage === !!b.useLanguage &&
+    (a.defaultLanguage ?? "") === (b.defaultLanguage ?? "") &&
+    (a.transcribeStyle ?? "tidy") === (b.transcribeStyle ?? "tidy") &&
+    !!a.autoCorrect === !!b.autoCorrect &&
+    !!a.showDiff === !!b.showDiff &&
+    (a.model ?? "") === (b.model ?? "") &&
+    (a.effort ?? "") === (b.effort ?? "")
+  );
+}
+
+/**
+ * Whether a built-in task differs from the default the app ships, i.e. whether restoring it would
+ * change anything. Always false for the user's own tasks, which have no default.
+ */
+export function isBuiltinModified(task: TaskPreset): boolean {
+  const def = DEFAULT_TASKS.find((d) => d.id === task.id);
+  if (!def) return false;
+  // Compare the texts as shown, so an untouched text saved by an older version is not an edit.
+  const shown = (t: TaskPreset) => ({ ...t, name: taskText(t, "name"), description: taskText(t, "description") });
+  return !tasksEqual(shown(task), shown(def));
+}
+
 /** Resolve the displayed task title for a stored chat message in the active UI language. */
 export function taskTitleForMessage(
   taskId: string | undefined,

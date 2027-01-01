@@ -120,7 +120,8 @@ export const TaskPicker = memo(function TaskPicker() {
           <DropdownMenuItem
             onSelect={() => {
               skipFocusRef.current = true;
-              openSettings("prompts", task.id);
+              // Straight to the user's own task; a built-in one opens for editing only from the list.
+              openSettings("prompts", isBuiltinTaskId(task.id) ? null : task.id);
             }}
             className="gap-2 py-2 text-xs text-muted-foreground"
           >

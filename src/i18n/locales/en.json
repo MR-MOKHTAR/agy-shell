@@ -191,7 +191,7 @@
     },
     "taskPicker": {
       "heading": "What would you like to do?",
-      "managePrompts": "Edit & manage prompts…"
+      "managePrompts": "Create & manage tasks…"
     },
     "languagePicker": {
       "label": "Target language",
@@ -498,7 +498,7 @@
       },
       "prompts": {
         "label": "Tasks & prompts",
-        "hint": "Edit prompts and create custom tasks"
+        "hint": "Create tasks and manage the ones you have"
       },
       "backup": {
         "label": "Backup & reset",
@@ -601,7 +601,6 @@
     "prompts": {
       "title": "Tasks & prompts",
       "hint": "Edit a task’s instructions or create a task.",
-      "listAria": "Task list",
       "newTask": "New task",
       "taskFallback": "Task",
       "unnamed": "Untitled",
@@ -614,7 +613,8 @@
         "saved": "Task changes saved",
         "duplicated": "Task duplicated",
         "reset": "Task restored to default",
-        "deleted": "Task deleted"
+        "deleted": "Task deleted",
+        "resetAll": "All built-in tasks restored to default"
       },
       "promptCard": {
         "label": "Prompt",
@@ -690,7 +690,13 @@
         "save": "Save changes",
         "duplicate": "Duplicate",
         "resetDefault": "Restore default",
-        "delete": "Delete task"
+        "delete": "Delete task",
+        "create": "Create task",
+        "edit": "Edit",
+        "editNamed": "Edit {{name}}",
+        "deleteNamed": "Delete {{name}}",
+        "resetNamed": "Restore {{name}} to default",
+        "resetAll": "Restore all"
       },
       "deleteDialog": {
         "title": "Delete \"{{name}}\"?",
@@ -704,7 +710,28 @@
         "save": "Save"
       },
       "newTaskDescription": "Your own prompt",
-      "newTaskPlaceholder": "Type your text here…"
+      "newTaskPlaceholder": "Type your text here…",
+      "backToList": "All tasks",
+      "custom": {
+        "title": "My tasks",
+        "description": "Tasks you make yourself, with your own prompt.",
+        "emptyTitle": "You haven't made a task yet",
+        "emptyDescription": "Make a task for work you repeat often, and it shows up in the chat's task list."
+      },
+      "builtin": {
+        "title": "Built-in tasks",
+        "description": "These are ready to use and rarely need changes. If you edit one, you can always bring back the original.",
+        "resetAllLabel": "Defaults",
+        "modified": "Edited",
+        "editorHint": "This is one of the app's built-in tasks. Its original is always kept, and “Restore default” brings it back."
+      },
+      "resetDialog": {
+        "title": "Restore \"{{name}}\" to default?",
+        "titleAll": "Restore all built-in tasks?",
+        "description": "The prompt, name, behavior and model of this task go back to the original, and your changes to it are lost.",
+        "descriptionAll": "The prompt, name, behavior and model of the built-in tasks go back to the original, and your changes to them are lost. Tasks you made yourself stay as they are.",
+        "confirm": "Restore"
+      }
     },
     "backup": {
       "title": "Backup & reset",
