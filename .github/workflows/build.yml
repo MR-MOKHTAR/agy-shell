@@ -77,7 +77,7 @@ jobs:
         with:
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/main' && 'v__VERSION__' || '') }}
           releaseName: ${{ (startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main') && 'Scribely Studio v__VERSION__' || '' }}
-          releaseBody: ${{ (startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main') && 'Settings cards now start directly with their controls, with fewer repeated headings and descriptions. A vertical divider separates the window controls from the rest of the title bar. Linux (.deb, .rpm, .AppImage) and Windows (.exe, .msi) installers for Scribely Studio. See the assets below to download.' || '' }}
+          releaseBody: ${{ (startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main') && 'Transcription now shows each step as it happens, with a live bar while the audio is sent. The buttons under an answer are folded into Copy, Save and one Actions menu. The message box is a single row until the text needs more. Settings open in a window over the chat, and your own tasks come first in Tasks and prompts. Linux (.deb, .rpm, .AppImage) and Windows (.exe, .msi) installers for Scribely Studio. See the assets below to download.' || '' }}
           releaseDraft: false
           prerelease: false
           uploadUpdaterJson: true
