@@ -32,8 +32,7 @@ describe("desktop navigation", () => {
     const settings = screen.getByRole("button", { name: "Settings" });
     const newChat = screen.getByRole("button", { name: "New chat" });
     fireEvent.click(settings);
-    expect(useApp.getState().settingsTab).toBe("appearance");
-    expect(settings.getAttribute("aria-current")).toBe("page");
+    expect(useApp.getState()).toMatchObject({ settingsOpen: true, settingsTab: "appearance" });
     fireEvent.click(newChat);
     expect(useApp.getState().settingsOpen).toBe(false);
   });

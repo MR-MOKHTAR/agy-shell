@@ -223,15 +223,6 @@ export function focusInput() {
   requestAnimationFrame(() => tryFocus(1));
 }
 
-/**
- * True while Settings is open: the chat sidebar then shows as its icon rail, so the
- * settings page has the whole width. The saved `sidebarOpen` is left as it is, so the
- * sidebar comes back as it was when Settings closes.
- */
-export function isSettingsRail(s: Pick<AppState, "settingsOpen">): boolean {
-  return s.settingsOpen;
-}
-
 interface AppState {
   settings: Settings;
   tasks: TaskPreset[];
@@ -246,11 +237,6 @@ interface AppState {
   languages: Record<string, string>;
 
   sidebarOpen: boolean;
-  /**
-   * While Settings is open the sidebar shows as its icon rail; this is whether the user
-   * opened it anyway (Ctrl+B or the rail's toggle). Not saved, and the saved `sidebarOpen` stays as it is.
-   */
-  settingsRailOpen: boolean;
   settingsOpen: boolean;
   settingsTab: SettingsTab;
   setupTarget: SetupTarget | null;
@@ -390,7 +376,6 @@ export const useApp = create<AppState>()(
       languages: {},
 
       sidebarOpen: true,
-      settingsRailOpen: false,
       settingsOpen: false,
       settingsTab: "model",
       setupTarget: null,
@@ -480,9 +465,8 @@ export const useApp = create<AppState>()(
         focusInput();
       },
 
-      setSidebarOpen: (open) => set(isSettingsRail(get()) ? { settingsRailOpen: open } : { sidebarOpen: open }),
-      toggleSidebar: () =>
-        set((s) => (isSettingsRail(s) ? { settingsRailOpen: !s.settingsRailOpen } : { sidebarOpen: !s.sidebarOpen })),
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
+      toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
       openSettings: (tab, taskId = null, target) => {
         const s = get();
         const next = tab ?? s.settingsTab;
@@ -492,7 +476,6 @@ export const useApp = create<AppState>()(
             settingsTab: next,
             setupTarget: target ?? null,
             editingTaskId: taskId,
-            ...(s.settingsOpen ? {} : { settingsRailOpen: false }),
           });
         if (s.settingsOpen && (next !== s.settingsTab || taskId)) runGuarded(apply);
         else apply();

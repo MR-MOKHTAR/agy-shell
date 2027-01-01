@@ -16,7 +16,6 @@ import { isRtlLang } from "@/i18n";
 import { fa } from "@/lib/rtl";
 import { useActiveSession, useApp, anyRun } from "@/lib/store";
 import { useResolvedTheme } from "@/lib/theme";
-import { cn } from "@/lib/utils";
 
 /** Shown while an agy install / update keeps downloading after its dialog was closed. */
 function AgyBackgroundDownloadPill({ uiDir }: { uiDir: "rtl" | "ltr" }) {
@@ -63,8 +62,6 @@ export function AppHeader() {
   const running = useApp(anyRun);
   const updateSettings = useApp((s) => s.updateSettings);
   const openSettings = useApp((s) => s.openSettings);
-  const settingsOpen = useApp((s) => s.settingsOpen);
-  const closeSettings = useApp((s) => s.closeSettings);
   const { info, checking, update, check, checkUpdate, loadModels, loadQuota } = useAgyStatus();
   // The header button is the daily notice; Settings always shows the available version.
   const appUpdateVersion = useAppUpdate((s) =>
@@ -86,9 +83,7 @@ export function AppHeader() {
   const showRecheck = !running && !checking && info !== null && !agyOk;
   const updateAvailable = agyOk && !!update?.available;
 
-  const title = settingsOpen ? (
-    <span className="pointer-events-none truncate text-sm font-medium text-foreground">{t("settings.title")}</span>
-  ) : session?.title ? (
+  const title = session?.title ? (
     <>
       {group && (
         <Badge variant="secondary" className="pointer-events-none hidden sm:inline-flex">
@@ -190,11 +185,9 @@ export function AppHeader() {
               aria-label={updateAvailable ? t("header.settingsUpdateAria") : t("header.settings")}
               shortcut="Ctrl+,"
               side="bottom"
-              aria-pressed={settingsOpen}
-              onClick={() =>
-                settingsOpen ? closeSettings() : openSettings(updateAvailable ? "updates" : undefined)
-              }
-              className={cn("relative", settingsOpen && "bg-accent text-foreground")}
+              aria-haspopup="dialog"
+              onClick={() => openSettings(updateAvailable ? "updates" : undefined)}
+              className="relative"
             >
               <Settings />
               {updateAvailable && (

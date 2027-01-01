@@ -1099,6 +1099,20 @@ function Overlays({ c, open }: { c: Copy; open: string | null }) {
         </DialogContent>
       </Dialog>
 
+      <Dialog defaultOpen={open === "dialog-window"}>
+        <DialogTrigger asChild>
+          <Button variant="outline">{c.openDialog} (window)</Button>
+        </DialogTrigger>
+        <DialogContent size="window">
+          <DialogHeader className="h-14 shrink-0 justify-center border-b border-border px-6">
+            <DialogTitle>{c.dialogTitle}</DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-page">
+            <DialogDescription>{c.dialogDesc}</DialogDescription>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <ConfirmDemo c={c} defaultOpen={open === "alert"} />
       <DiscardRecordingDemo defaultOpen={open === "discard"} />
 

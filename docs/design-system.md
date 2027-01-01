@@ -103,7 +103,7 @@ Avoid half steps (`gap-1.5`, `py-2.5`) in feature code.
 
 ## Components
 
-Primitives (`src/components/ui`) follow shadcn's API with our tokens: `Button` sizes `sm` 32 / `default` 36 / `lg` 40 and matching `icon-*` sizes, variants `default` (primary), `secondary`, `outline`, `ghost`, `destructive`, `link`, and a `loading` prop. `DialogContent` takes `size`: `default` (448px), `lg` (672px) or `xl` (768px). `Progress` takes `tone` (`primary`, `success`, `warning`, `destructive`, `muted`) and `value={null}` for unknown length.
+Primitives (`src/components/ui`) follow shadcn's API with our tokens: `Button` sizes `sm` 32 / `default` 36 / `lg` 40 and matching `icon-*` sizes, variants `default` (primary), `secondary`, `outline`, `ghost`, `destructive`, `link`, and a `loading` prop. `DialogContent` takes `size`: `default` (448px), `lg` (672px), `xl` (768px) or `window` (1024×736px, fixed height, no padding: a header over parts that scroll on their own, as in Settings). `Progress` takes `tone` (`primary`, `success`, `warning`, `destructive`, `muted`) and `value={null}` for unknown length.
 
 App components (`src/components/app`):
 
@@ -129,9 +129,9 @@ App components (`src/components/app`):
 | `VariableChip` | A `{{variable}}` button with a tooltip that inserts it into a prompt |
 | `SwatchPicker` | A radio group of colour swatches (group colours) |
 
-Settings replaces the chat while `settingsOpen` is true. Esc or Back returns to the chat. Selecting a chat or starting one also closes Settings.
+Settings is a large dialog (`SettingsDialog`, `size="window"`) over the chat while `settingsOpen` is true; the chat stays as it was behind it. Esc, the close button, Ctrl+, or a click outside closes it, after asking about unsaved changes. The window buttons (`data-window-chrome`) and toasts stay usable over an open dialog and do not dismiss it.
 
-The sidebar groups related destinations. Models & providers contains Text & chat, Transcription and the agy connection. Selecting a transcription provider sets the default. Its arrow opens the provider’s settings independently. Recording has its own page. General contains Appearance, Documents and Advanced. The Updates link sits next to the version in the sidebar footer. Use `openSettings(tab)` for direct links to a specific panel.
+Its side list groups related destinations. Models & providers contains Text & chat, Transcription and the agy connection. Selecting a transcription provider sets the default. Its arrow opens the provider’s settings independently. Recording has its own page. General contains Appearance, Documents and Advanced. The Updates link sits next to the version at the bottom of the list. Use `openSettings(tab)` for direct links to a specific panel.
 
 Utilities in `styles/base.css` and `styles/motion.css`: `no-scrollbar`, `scrollbar-thin`, `scroll-gutter-stable`, `bidi-isolate`, `expand-rows` (open and close a block by its grid row; set `data-open`), `quota-ring-arc`.
 
